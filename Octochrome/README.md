@@ -1,5 +1,5 @@
 # OCTOCHROME
-### v0.1 · all 8 colours at once in the VZ300's 128×64 mode · VIBED BY BPM 2026
+### v0.2 · all 8 colours at once in the VZ300's 128×64 mode · VIBED BY BPM 2026
 
 A raster demo inspired by Dave's split-CSS experiments in the VZ200 / VZ300 / Laser 210 / 310 group. The
 colour set (CSS) is switched in the middle of every scanline, so colour set 0 (green, yellow, blue, red)
@@ -14,6 +14,14 @@ sample every two scanlines). Standard VZ300, no expansion. `release/OCTO.VZ`, 9.
 | Scroller | FLD bounce; left of a moving split it is yellow on blue, right of it cyan on magenta |
 | Colour bars | two bands with opposite palettes, their splits swinging opposite ways: 8 colours |
 | Title "OCTOCHROME" | colour set 1, while the CPU does the frame's work |
+
+## Fixed in 0.2
+- **The bounce and the moving splits work.** In 0.1 they were frozen: the sine table wasn't page-aligned.
+- **No snow on the title.** 0.1 wrote the scroller to video RAM while the title was being drawn. Now
+  `u_copy` kernel units copy it in the top border, with the music still playing. (Pressing `,` or `.`
+  still writes the phase number during the picture.)
+- 0.1 could overrun its frame now and then (2 of 6,300 fields). The bars are 8 lines shorter to make room.
+- The kernel started 6 T early after the fine phase was re-centred.
 
 ## Fine phase (keys `,` and `.`)
 The split is placed to 1 T-state (1 pixel). That needs the program to know, to the T-state, when field
@@ -38,7 +46,6 @@ steadiest at the right one. Please report the number so the next version can def
 - `py octo\build.py` builds everything. It generates the kernel and asserts each unit is exactly 456 T.
 
 ## Checked (in vzemu / VZonPC only)
-- The split write lands on T 127/128 on every frame (1 T jitter). A phase 6 steps off shows all 4
-  values, so the fine sync works.
-- No crash; audio is steady; the VZonPC window runs at 50 fps.
+- 6,300 fields (two loops of the tune): no field out of place, no video RAM access during the picture.
+- Bounce and split values logged over time, and screenshots at different moments compared.
 - **Not yet tried on a real VZ300.**

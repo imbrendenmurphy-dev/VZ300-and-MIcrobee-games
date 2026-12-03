@@ -28,11 +28,12 @@ IM2VEC      equ $B6B6                   ; JP irq
 STACK       equ $B500
 
 N_TOP       equ 27                      ; units before the fine sync
+N_COPY      equ 26                      ; the first ones copy the scroller, 10 bytes each
 N_BORDER    equ 30                      ; units after it, before the picture
 N_LOGO      equ 24
 N_HOLD      equ 17                      ; hold1 + hold2 units
 N_SCR       equ 14
-N_BAR       equ 10                      ; each band
+N_BAR       equ 8                      ; each band
 PIC_FIRST   equ N_TOP+1+N_BORDER        ; unit index of the first picture unit
 MID_FIRST   equ PIC_FIRST+N_LOGO        ; first hold unit
 N_UNITS     equ MID_FIRST+N_HOLD+N_SCR+2*N_BAR
@@ -87,6 +88,11 @@ start:
             ld hl,u_barb_ra
             ld de,sl_barb
             call set_split
+            ld hl,shadow                ; empty scroller: blue
+            ld de,shadow+1
+            ld bc,259
+            ld (hl),$AA
+            ldir
             call build_ktab
             ld hl,scr_text
             ld (sc_ptr),hl
@@ -233,15 +239,38 @@ set_split:
 ; ---------------------------------------------------------------------
 ; the stack table for the kernel: [addr of unit 0] then [data][addr] per unit
 build_ktab:
+            ld ix,shadow
+            ld iy,VRAM+17*32
             ld hl,ktab
-            ld de,u_plain
-            ld (hl),e
+            ld b,N_COPY
+            jr .first
+.copy:      ld (hl),LOW(D_PLAIN)
             inc hl
-            ld (hl),d
+            ld (hl),HIGH(D_PLAIN)
             inc hl
-            ld b,N_TOP-1
-            ld de,u_plain
+.first:     ld (hl),LOW(u_copy)
+            inc hl
+            ld (hl),HIGH(u_copy)
+            inc hl
+            ld a,ixl
+            ld (hl),a
+            inc hl
+            ld a,ixh
+            ld (hl),a
+            inc hl
+            ld a,iyl
+            ld (hl),a
+            inc hl
+            ld a,iyh
+            ld (hl),a
+            inc hl
+            ld de,10
+            add ix,de
+            add iy,de
+            djnz .copy
             ld ix,D_PLAIN
+            ld de,u_plain
+            ld b,N_TOP-N_COPY
             call .put
             ld de,fsu
             ld b,1
@@ -280,7 +309,7 @@ build_ktab:
             ret
 
 ; build_mid: hold1 (fld_u units), scroller (14), hold2 (17 - fld_u), written by PUSH from the end
-ENTRY_MID   equ ktab+2+(MID_FIRST-1)*4
+ENTRY_MID   equ ktab+2+N_COPY*4+(MID_FIRST-1)*4
 ENTRY_BARS  equ ENTRY_MID+(N_HOLD+N_SCR)*4
 build_mid:
             ld (sp_save),sp
@@ -311,7 +340,7 @@ build_mid:
             ret
 
 ; logo_bands: the logo's 24 units alternate colour sets in bands of 8 that roll down
-ENTRY_LOGO  equ ktab+2+(PIC_FIRST-1)*4
+ENTRY_LOGO  equ ktab+2+N_COPY*4+(PIC_FIRST-1)*4
 logo_bands:
             ld hl,ENTRY_LOGO
             ld a,(frame)
@@ -337,7 +366,7 @@ logo_bands:
 
 ; ---------------------------------------------------------------------
 ; the scroller: rows 17-24, one byte (4 pixels) left every other field
-SROW        equ VRAM+17*32
+SROW        equ shadow                  ; moved here, shown by the copy units
 scroll:
             ld hl,SROW+1
             ld de,SROW
@@ -549,6 +578,7 @@ sc_ptr:     ds 2
 sc_gp:      ds 2
 sc_colx:    ds 1
 sc_cnt:     ds 1
-ktab:       ds 2+N_UNITS*4
+shadow:     ds 260                      ; the scroller's 8 rows (+4 bytes of the blank row)
+ktab:       ds 2+N_COPY*4+N_UNITS*4
 vars_end:
             EMIT
