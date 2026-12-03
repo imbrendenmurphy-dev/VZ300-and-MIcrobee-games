@@ -21,7 +21,7 @@ BennVenn SD. It loops forever. **SPACE** skips to the next part.
 - `release/CHUNKY_music_preview.wav`: the whole loop's audio, recorded in vzemu.
 
 ## Building
-`py tools\build.py` makes `out\CHUNKY.VZ` (plus `chunky.sym` / `chunky.lst`). Python 3, no packages.
+`py src/tools/build.py` makes `out\CHUNKY.VZ` (plus `chunky.sym` / `chunky.lst`). Python 3, no packages.
 
 - `src/tools/songs.py`: the tune (64 bars; the build checks the length). `tools/music.py` is the Crownfall compiler.
 - `src/tools/gfx.py`: font, logo, sine, plasma palette, tunnel tables.

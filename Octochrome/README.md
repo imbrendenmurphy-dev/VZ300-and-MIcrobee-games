@@ -43,7 +43,7 @@ steadiest at the right one. Please report the number so the next version can def
   byte (4 pixels a step).
 - The bottom 38 lines run the frame's work: music tick + patch the steps and duties into the 4 unit copies,
   FLD amount, splits, scroller (one byte every other field), logo bands, keys. Then EI / HALT.
-- `py octo\build.py` builds everything. It generates the kernel and asserts each unit is exactly 456 T.
+- `py src/octo/build.py` builds everything. It generates the kernel and asserts each unit is exactly 456 T.
 
 ## Checked (in vzemu / VZonPC only)
 - 6,300 fields (two loops of the tune): no field out of place, no video RAM access during the picture.
