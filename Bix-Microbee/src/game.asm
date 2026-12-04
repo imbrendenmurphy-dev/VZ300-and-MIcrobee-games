@@ -61,7 +61,13 @@ SFX_POWER   equ 16
 ; ---------------------------------------------------------------------
 g_start:
         ld sp,STACK
+        xor a
+        ld (demo),a
         call title
+        or a
+        jr nz,g_demo
+g_new:  xor a
+        ld (demo),a
         call new_game
 .stage: call stage_card
         call level_start
@@ -79,9 +85,47 @@ g_start:
         cp NSTAGE
         jr c,.stage
         call end_screen
+        call hs_check
         jr g_start
 .over:  call over_screen
+        call hs_check
         jr g_start
+
+; the attract demos: a stage of each world in turn, played from a recording,
+; until it ends, Bix's lives run out, or a key. Title, demo, high scores,
+; demo, title...
+g_demo: call demo_play
+        ld a,(demokey)
+        or a
+        jp nz,g_start           ; a key: to the title
+        ld hl,demotog
+        ld a,(hl)
+        xor 1
+        ld (hl),a
+        jp z,g_start
+        call hs_show
+        jr z,g_demo
+        call t_release          ; SPACE at the high scores: a game
+        jr g_new
+
+demo_play:
+        call new_game
+        call demo_start         ; (its stage)
+        ld a,1
+        ld (demo),a
+        call stage_card
+        call level_start
+        call game_loop
+        jp e_music_off
+
+; (tools/demosearch.py comes here: the recording it has put in demo_room)
+g_dtest: ld sp,STACK
+        ld a,NDEMO
+        ld (demo_i),a
+        call demo_play
+        ld a,$A5
+        ld (nmend),a
+.h:     jr .h
 
 ; A = stage -> B = world (0..), A = its act (0..3: the boss)
 stage_wp:
@@ -152,76 +196,6 @@ t_b4:   db 14,"THUNDERHAWK",0
 t_b5:   db 12,"THE MAGMA DRAGON",0
 
 ; ---------------------------------------------------------------- front end
-title:  xor a
-        call e_text
-        ld hl,t_1
-        ld de,$040D
-        ld c,YELLOW
-        call e_print
-        ld hl,t_2
-        ld de,$060C
-        ld c,BGREEN
-        call e_print
-        ld hl,t_3
-        ld de,$0A07
-        ld c,GREY
-        call e_print
-        ld hl,t_4
-        ld de,$0C04
-        ld c,GREY
-        call e_print
-        ld hl,t_5
-        ld de,$0F03
-        ld c,BCYAN
-        call e_print
-        ld hl,t_5b
-        ld de,$1003
-        ld c,BCYAN
-        call e_print
-        ld hl,t_5c
-        ld de,$1103
-        ld c,BCYAN
-        call e_print
-        ld hl,t_7
-        ld de,$170B
-        ld c,BRED
-        call e_print
-.mon:   ld hl,t_6c
-        ld a,(mono)
-        or a
-        jr z,.m1
-        ld hl,t_6m
-.m1:    ld de,$1402
-        ld c,WHITE
-        call e_print
-.k:     ld a,1
-        call e_wait
-        call rnd8
-        call e_menukeys
-        ld a,(padnew)
-        bit 6,a                 ; M
-        jr z,.k1
-        ld a,1
-        ld (mono),a
-        jr .mon
-.k1:    bit 5,a                 ; C
-        jr z,.k2
-        xor a
-        ld (mono),a
-        jr .mon
-.k2:    and K_J
-        jr z,.k
-        ret
-
-t_1:    db "BIX THE BILBY",0
-t_2:    db "THE STAR DIGGER",0
-t_3:    db "MICROBEE PREMIUM PLUS VERSION",0
-t_4:    db "  THE LOST LEVELS: 20 STAGES",0
-t_5:    db "O P OR ARROWS: RUN   SPACE: JUMP",0
-t_5b:   db "A OR DOWN: DIG IN, THEN TUNNEL",0
-t_5c:   db "HOLD SPACE UNDERGROUND: BURST OUT",0
-t_6c:   db "MONITOR: COLOUR  (M = MONO)   SPACE",0
-t_6m:   db "MONITOR: MONO  (C = COLOUR)   SPACE",0
 t_7:    db "VIBED BY BPM 2026",0
 t_clr:  db "WORLD 1 CLEAR!",0
 t_end1: db "THE STARS ARE HOME!",0
@@ -367,6 +341,7 @@ lv_world  db 1
 lv_sx     dw 0
 lv_sy     db 0
 demo      db 0
+mus_user  db 1
 mode      db 0
 colgen    db 0
 pgrav     db 0
@@ -407,11 +382,17 @@ logic:  call read_input
 
 read_input:
         call e_input            ; C = keys
-        ld a,(padnew)
+        ld a,(demo)
+        or a
+        jr z,.nd
+        call demo_keys          ; the demo: the recording's keys
+        jr .nm
+.nd:    ld a,(padnew)
         and K_MUS
         jr z,.nm
-        ld a,(mus_on)
+        ld a,(mus_user)
         xor 1
+        ld (mus_user),a
         ld (mus_on),a
 .nm:    ld a,(keys)
         ld (keysold),a
@@ -590,8 +571,12 @@ level_start:
         ld de,tunebuf
         ld bc,TUNELEN
         ldir
+        ; fall through
+respawn_tune:                   ; (after a life is lost too: the tune again)
         ld hl,tunebuf
         call e_music
+        ld a,(mus_user)         ; (unless the player turned it off)
+        ld (mus_on),a
         ; fall through
 respawn:
         ; the floating logs are part of the background: take them out of it
@@ -712,7 +697,7 @@ die_update:
         ld hl,lives
         dec (hl)
         jr z,.go
-        jp respawn
+        jp respawn_tune
 .go:    ld a,1
         ld (gameover),a
         ret
@@ -778,8 +763,10 @@ cam_ytarget:
         cp b
         jr c,.t4
         ld b,a
-.t4:    ld a,b
-        cp CAMYMAX+1
+.t4:    ld a,b                  ; to a whole cell (4 VZ pixels = 10 lines): the
+        and $FC                 ; tops of the ground and the platforms are then
+        cp CAMYMAX+1            ; on the screen's cells, and the feet of whoever
+                                ; stands there have cells of their own (no clash)
         ret c
         ld a,CAMYMAX
         ret

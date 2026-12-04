@@ -102,5 +102,7 @@ rb_ink:     ds 1
         ALIGN 8
 scratch:    ds 10
 perf_late:  ds 1
+flost:      ds 1            ; a flip found no room: e_frame draws the picture again
+nmend:      ds 1            ; times that happened
 vars_end:
         ASSERT vars_end <= ROWTAB

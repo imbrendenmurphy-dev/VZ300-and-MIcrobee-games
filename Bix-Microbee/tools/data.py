@@ -146,6 +146,11 @@ def stages():
             g, e = tall(g12, ents, w)
             out.append(dict(g=g, W=len(g), ents=e, boss=0, world=w, act=k + 1))
         out.append(dict(arena(w), act=4))
+    # 5-1: a floating log and a lift ran a tile over a fixed star and a fixed
+    # log and rubbed them out (a moving platform clears the cells it leaves)
+    e = out[16]['ents']
+    e[e.index((41, 8, 5, 3))] = (41, 8, 5, 2)
+    e[e.index((198, 8, 6, 4))] = (197, 8, 6, 4)
     for L in out:
         L['start'] = [(x, y) for (x, y, t, p) in L['ents'] if t == E_START][0]
     return out

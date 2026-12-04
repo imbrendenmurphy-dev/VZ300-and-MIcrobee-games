@@ -1,7 +1,7 @@
 ; =====================================================================
-;  BIX THE BILBY - THE STAR DIGGER          VIBED BY BPM 2026
+;  BIX THE BILBY: STAR DIGGER               VIBED BY BPM 2026
 ;  for the Microbee Premium Plus (1MB RAM, 32K PCG)
-;  a native version of the VZ300 game and its Lost Levels: 20 stages
+;  a native version of the VZ300 game: 5 worlds, 20 stages
 ; =====================================================================
         DEVICE NOSLOT64K
         INCLUDE "hw.inc"
@@ -29,6 +29,7 @@ prog_end:
 ; ---- the game: block BLK_GAME in the lower window
         ORG $0100
         INCLUDE "game.asm"
+        INCLUDE "front.asm"
         INCLUDE "logic.asm"
         ALIGN 256
 tattr:  INCBIN "../build/tattr.bin"

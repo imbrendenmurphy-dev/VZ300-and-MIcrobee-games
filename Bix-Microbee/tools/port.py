@@ -72,5 +72,19 @@ rep('        cp 8\n        jr c,.flip\n        cp 97\n        jr nc,.flip', '   
 rep('ROBO_TOP equ 34', 'ROBO_TOP equ 50')
 rep('        and 63\n        ld b,a\n        call random\n        and 31\n', '        and 63\n        ld b,a\n        call random\n        and 63\n')
 rep('        ld (iy+4),16\n        ld (iy+13),16', '        ld (iy+4),32\n        ld (iy+13),32')
+# a buried star touched from the side leaves a tunnel, not a hole of sky
+a = """        and A_STAR
+        jr z,.ns
+        ld a,T_SKY
+        call set_tile_log"""
+assert s.count(a) == 1, 'body_tile changed: see the buried-star fix in src/logic.asm'
+s = s.replace(a, """        and A_STAR
+        jr z,.ns
+        ld a,b                  ; a buried star leaves a tunnel, as when it is
+        cp T_BSTAR              ; dug out (not a hole of sky in the earth)
+        ld a,T_SOILD
+        jr z,.sst
+        ld a,T_SKY
+.sst:   call set_tile_log""")
 Path(sys.argv[1]).write_text(s)
 print(len(s.split('\n')), 'lines')

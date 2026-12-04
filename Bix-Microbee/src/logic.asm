@@ -775,8 +775,12 @@ body_tile:
 .nh:    ld a,c
         and A_STAR
         jr z,.ns
+        ld a,b                  ; a buried star leaves a tunnel, as when it is
+        cp T_BSTAR              ; dug out (not a hole of sky in the earth)
+        ld a,T_SOILD
+        jr z,.sst
         ld a,T_SKY
-        call set_tile_log
+.sst:   call set_tile_log
         jp got_star
 .ns:    ld a,c
         and A_SPECIAL

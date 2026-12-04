@@ -18,7 +18,7 @@ SRC = ROOT / 'src'
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / 'vz'))
 BUILD.mkdir(exist_ok=True)
-import gfx, data, font, night
+import gfx, data, font, night, critters
 import art as vz
 import level1
 import art2
@@ -83,14 +83,23 @@ def tall(a):
     return a[[r * h // n for r in range(n)]]
 
 
-def sprites(first_blk):
+def sprite_frames():
+    """every sprite at its final size: ({name: (ink, cut)}, the order)"""
     F = {}
     order = list(vz.BIX_ORDER)
     F.update(gfx.bix_frames())
     for w in range(1, data.NWORLD + 1):
         src = art2.w1_enemies() if w == 1 else getattr(art2, 'W%d_ENEMY' % w)
         for n in ENEMIES:
-            F['e%d_%s' % (w, n)] = gfx.sprite_from(src[n])
+            k = 'e%d_%s' % (w, n)
+            if n in ('oneup', 'boom') or n[:4] == 'glow' and w != 4:
+                F[k] = gfx.sprite_from(src[n])
+            elif w in (3, 4):                       # their bodies are blue on the VZ
+                F[k] = critters.lit(src[n], 'b' if w == 4 and n[:3] in ('ant', 'dro', 'glo', 'fly') else 'yr')
+            elif n[:4] == 'worm' and w == 2 or n[:3] in ('ant', 'toa') and w == 5:
+                F[k] = critters.lit(src[n], 'yb')   # yellow eyes in red bodies
+            else:
+                F[k] = gfx.sprite_from(src[n])
             order.append('e%d_%s' % (w, n))
     for w in range(1, data.NWORLD + 1):
         B, bo = BOSSES[w]
@@ -99,13 +108,19 @@ def sprites(first_blk):
             if w == 1:
                 # King Cane: his red mouth, warts and belly become dark lines in the ink; his toes stay lit
                 rows = [r.replace('r', 'b') if y < len(rows) - 3 else r for y, r in enumerate(rows)]
-            F['b%d_%s' % (w, n)] = gfx.boss_sprite(rows, w)
+            F['b%d_%s' % (w, n)] = critters.lit(rows, small=99 if w == 3 else 4) if w in (3, 4) else gfx.boss_sprite(rows, w)
             order.append('b%d_%s' % (w, n))
+    F = {n: tuple(tall(a) for a in f) for n, f in F.items()}
+    F.update((n, critters.native(n)) for n in critters.NATIVE)
+    return F, order
+
+
+def sprites(first_blk):
+    F, order = sprite_frames()
     banks = [bytearray()]
     tab = []
     for name in order:
         ink, cut = F[name]
-        ink, cut = tall(ink), tall(cut)
         for face in (0, 1):
             i2, c2 = (ink[:, ::-1], cut[:, ::-1]) if face else (ink, cut)
             vs = gfx.variants(i2, c2)
@@ -234,7 +249,7 @@ def sound():
     (SRC / 'snd.inc').write_text('\n'.join(L) + '\n')
 
 
-ENGSYMS = ('snd_tick', 'snd_wait', 'vpoll', 'blast', 'cg_col', 'cg_row', 'cg_put', 'cg_quad', 'list_reset', 'qdb_put', 'qdb_load', 'e_upload', 'up_max')
+ENGSYMS = ('snd_tick', 'snd_wait', 'vpoll', 'blast', 'cg_col', 'cg_row', 'cg_put', 'cg_quad', 'list_reset', 'qdb_put', 'qdb_load', 'e_upload', 'up_max', 'stg_hdr')
 
 
 def assemble(spr, stg):
@@ -276,5 +291,9 @@ if __name__ == '__main__':
     stg, nextblk = level()
     spr = sprites(nextblk)
     sound()
+    import title, tmusic, demo
+    title.build()
+    tmusic.build()
+    demo.build()
     names = assemble(spr, stg)
     disk(names)

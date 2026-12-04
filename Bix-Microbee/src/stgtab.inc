@@ -3,40 +3,40 @@ stg_tab:
 	db 8
 	dw $0000
 	db 8
-	dw $40A7
+	dw $3BAF
 	db 9
 	dw $0000
 	db 9
-	dw $39C6
+	dw $352E
 	db 9
-	dw $44DE
+	dw $3FFE
 	db 10
 	dw $0000
 	db 10
-	dw $35EA
+	dw $3290
 	db 10
-	dw $6870
+	dw $622E
 	db 11
 	dw $0000
 	db 11
-	dw $3A52
+	dw $36C5
 	db 12
 	dw $0000
 	db 12
-	dw $3762
+	dw $34DA
 	db 12
-	dw $4224
+	dw $3F6C
 	db 13
 	dw $0000
 	db 13
-	dw $337B
+	dw $318F
 	db 13
-	dw $693B
+	dw $6519
 	db 14
 	dw $0000
 	db 14
-	dw $335E
+	dw $2FEC
 	db 15
 	dw $0000
 	db 15
-	dw $35BB
+	dw $323D

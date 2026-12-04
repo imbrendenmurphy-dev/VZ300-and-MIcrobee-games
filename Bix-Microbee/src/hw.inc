@@ -88,11 +88,15 @@ ROW40       EQU $9E80       ; screen row -> row x 40 (2 bytes)
 MUL10       EQU $9F00       ; n -> n * 10: low bytes, high at +128 (n < 128)
 FLIPL       EQU $A000       ; flips: address, code, attribute, colour, flags (6)
 FLIPEND     EQU $A3F0
-NFLIPMAX    EQU 168
+FLIPB       EQU $B400       ; (at the show) the flips of rows 13-24: NFLIPALL x 6 bytes, to B9DC
+                            ; (SLOTPAT is only used while a stage loads)
+NFLIPMAX    EQU 168         ; playfield cells a frame (the sprites' come on top, 80 at most)
+NFLIPALL    EQU 250         ; and the restores, up to this (the list has room to SCRSH)
 CELLMAP     EQU $D000       ; ring offset (0-7FFh) -> this frame's pool slot there
 SCRSH       EQU $A800       ; ring: the code of the background quad shown there
-CFLIPL      EQU $B000       ; colour flips: address, colour, - (4)
-NCFLIPMAX   EQU 126
+CFLIPL      EQU $C800       ; colour flips: address, colour, - (4): NCFLIPMAX of them, to CBE8
+CFLIPB      EQU $BA00       ; (at the show) those of rows 13-24: to BDE8
+NCFLIPMAX   EQU 250
 DIV10       EQU $B200       ; n -> n / 10, then n mod 10 at +256 (n < 256)
 SLOTPAT     EQU $B400       ; (while a stage loads) its data, a part at a time
 SLRA        EQU $EE00       ; slot -> its record's address (low; high at +80h)

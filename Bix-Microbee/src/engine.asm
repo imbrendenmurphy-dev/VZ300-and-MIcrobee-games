@@ -209,14 +209,16 @@ cg_col: ld a,BLK_CGM
         ld de,CGBUF
         ld bc,CGROWS2
         ldir
-        xor a
+        ld a,(cg_below)
         ld (de),a
         inc de
         ld bc,CGROWS2
         ldir
-        xor a
         ld (de),a
         jp map_map
+cg_below: db 0                  ; the cell glyph under the level's last row: earth
+                                ; (it never shows; the last row's quads are then
+                                ; ones in use already)
 CGROWS2 EQU 32
 
 ; CGBUF = row (m_r), 41 columns from camcell, then row (m_r) + 1 (at +41)
@@ -234,7 +236,7 @@ cg_row: ld a,BLK_CGM
         ld (de),a
         ld a,(m_r)
         cp CGROWS2-1
-        ld a,0
+        ld a,(cg_below)
         jr nc,.z
         inc hl
         ld a,(hl)
@@ -278,9 +280,10 @@ cg_quad:
         call cg_here
         ld b,(hl)
         inc hl
+        ld a,(cg_below)
+        ld d,a
         ld a,(m_r)
         cp CGROWS2-1
-        ld d,0
         jr nc,.d
         ld d,(hl)
 .d:     ld a,(m_r)
@@ -294,7 +297,8 @@ cg_quad:
         inc hl
         ld a,e
         cp CGROWS2-1
-        ld e,0
+        ld a,(cg_below)
+        ld e,a
         jr nc,.e
         ld e,(hl)
 .e:     jp map_map
@@ -660,6 +664,8 @@ e_stage:
         ld de,M_TCELL
         ld bc,256
         ldir
+        ld a,(M_TCELL+T_SOIL*4)
+        ld (cg_below),a
         ld hl,stg_hdr+32
         ld de,M_LOGCG
         ld bc,6
@@ -960,6 +966,7 @@ e_snap: call display_off
         ld (nslots),a
         ld (nold),a
         ld (sdirty),a
+        ld (flost),a
         call map_map
         call M_SNAP
         call display_on
@@ -981,7 +988,17 @@ list_reset:
 ;  its sprites (DRAWQ) and its map requests (MAPQ).
 ; ---------------------------------------------------------------------
 e_frame:
-        call frame_begin
+        ld a,(flost)            ; last frame lost some changes: start afresh
+        or a
+        jr z,.ok
+        ld hl,nmend
+        inc (hl)
+        ld a,(ndraw)            ; (the sprites queued are kept)
+        push af
+        call e_snap
+        pop af
+        ld (ndraw),a
+.ok:    call frame_begin
         call list_reset
         call vpoll
         call map_map

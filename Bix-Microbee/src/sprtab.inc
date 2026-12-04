@@ -68,325 +68,325 @@ sprtab:
 	db 16,0
 	dw $42B4
 	db 16,0
-	dw $445A
+	dw $4406
 	db 16,0
-	dw $4600
+	dw $4558
 	db 16,0
-	dw $47A6
+	dw $46A0
 	db 16,0
-	dw $494C
+	dw $47E8
 	db 16,0
-	dw $4B08
+	dw $4934
 	db 16,0
-	dw $4CC4
+	dw $4A80
 	db 16,0
-	dw $4E28
+	dw $4BA4
 	db 16,0
-	dw $4F8C
+	dw $4CC8
 	db 16,0
-	dw $5142
+	dw $4E7E
 	db 16,0
-	dw $52F8
+	dw $5034
 	db 16,0
-	dw $54CE
+	dw $520A
 	db 16,0
-	dw $56A4
+	dw $53E0
 	db 16,0
-	dw $5816
+	dw $5552
 	db 16,0
-	dw $5988
+	dw $56C4
 	db 16,0
-	dw $5B38
+	dw $5874
 	db 16,0
-	dw $5CE8
+	dw $5A24
 	db 16,0
-	dw $5DF4
+	dw $5B30
 	db 16,0
-	dw $5F02
+	dw $5C3E
 	db 16,0
-	dw $609E
+	dw $5DDA
 	db 16,0
-	dw $623C
+	dw $5F78
 	db 16,0
-	dw $63AA
+	dw $60E6
 	db 16,0
-	dw $6518
+	dw $6254
 	db 16,0
-	dw $6618
+	dw $6354
 	db 16,0
-	dw $671A
+	dw $6456
 	db 16,0
-	dw $6872
+	dw $65AE
 	db 16,0
-	dw $69CA
+	dw $6706
 	db 16,0
-	dw $6B8C
+	dw $68C8
 	db 16,0
-	dw $6D4E
+	dw $6A8A
 	db 16,0
-	dw $6E68
+	dw $6BA4
 	db 16,0
-	dw $6F84
+	dw $6CC0
 	db 16,0
-	dw $7104
+	dw $6E40
 	db 16,0
-	dw $7284
+	dw $6FC0
 	db 16,0
-	dw $7404
+	dw $7140
 	db 16,0
-	dw $7584
+	dw $72C0
 	db 16,0
-	dw $76D6
+	dw $73CC
 	db 16,0
-	dw $7828
+	dw $74D8
 	db 16,0
-	dw $7962
+	dw $75E0
 	db 16,0
-	dw $7A9C
+	dw $76E8
 	db 16,0
-	dw $7C0C
+	dw $7858
 	db 16,0
-	dw $7D7C
+	dw $79C8
 	db 16,0
-	dw $7EA2
+	dw $7AEE
+	db 16,0
+	dw $7C14
+	db 16,0
+	dw $7D86
 	db 17,0
 	dw $0000
 	db 17,0
+	dw $01B0
+	db 17,0
+	dw $0360
+	db 17,0
+	dw $046C
+	db 17,0
+	dw $057A
+	db 17,0
+	dw $0716
+	db 17,0
+	dw $08B4
+	db 17,0
+	dw $0A22
+	db 17,0
+	dw $0B90
+	db 17,0
+	dw $0C90
+	db 17,0
+	dw $0D92
+	db 17,0
+	dw $0EEA
+	db 17,0
+	dw $1042
+	db 17,0
+	dw $1204
+	db 17,0
+	dw $13C6
+	db 17,0
+	dw $14E0
+	db 17,0
+	dw $15FC
+	db 17,0
+	dw $17C0
+	db 17,0
+	dw $1984
+	db 17,0
+	dw $1B4A
+	db 17,0
+	dw $1D10
+	db 17,0
+	dw $1E7E
+	db 17,0
+	dw $1FEC
+	db 17,0
+	dw $215A
+	db 17,0
+	dw $22C8
+	db 17,0
+	dw $2476
+	db 17,0
+	dw $2624
+	db 17,0
+	dw $27D2
+	db 17,0
+	dw $2980
+	db 17,0
+	dw $2AE6
+	db 17,0
+	dw $2C4C
+	db 17,0
+	dw $2E12
+	db 17,0
+	dw $2FD8
+	db 17,0
+	dw $30E4
+	db 17,0
+	dw $31F2
+	db 17,0
+	dw $338E
+	db 17,0
+	dw $352C
+	db 17,0
+	dw $369A
+	db 17,0
+	dw $3808
+	db 17,0
+	dw $3908
+	db 17,0
+	dw $3A0A
+	db 17,0
+	dw $3B62
+	db 17,0
+	dw $3CBA
+	db 17,0
+	dw $3E7C
+	db 17,0
+	dw $403E
+	db 17,0
+	dw $4146
+	db 17,0
+	dw $4250
+	db 17,0
+	dw $43E8
+	db 17,0
+	dw $4580
+	db 17,0
+	dw $471A
+	db 17,0
+	dw $48B4
+	db 17,0
+	dw $4A00
+	db 17,0
+	dw $4B4C
+	db 17,0
+	dw $4C70
+	db 17,0
+	dw $4D94
+	db 17,0
+	dw $4EFC
+	db 17,0
+	dw $5064
+	db 17,0
+	dw $518A
+	db 17,0
+	dw $52B0
+	db 17,0
+	dw $5420
+	db 17,0
+	dw $5590
+	db 17,0
+	dw $573E
+	db 17,0
+	dw $58EC
+	db 17,0
+	dw $59E0
+	db 17,0
+	dw $5AD6
+	db 17,0
+	dw $5C86
+	db 17,0
+	dw $5E38
+	db 17,0
+	dw $5F76
+	db 17,0
+	dw $60B4
+	db 17,0
+	dw $61D4
+	db 17,0
+	dw $62F4
+	db 17,0
+	dw $644C
+	db 17,0
+	dw $65A4
+	db 17,0
+	dw $6766
+	db 17,0
+	dw $6928
+	db 17,0
+	dw $6AEA
+	db 17,0
+	dw $6CAC
+	db 17,0
+	dw $6E46
+	db 17,0
+	dw $6FE0
+	db 17,0
+	dw $717A
+	db 17,0
+	dw $7314
+	db 17,0
+	dw $7420
+	db 17,0
+	dw $752C
+	db 17,0
+	dw $7634
+	db 17,0
+	dw $773C
+	db 17,0
+	dw $78A0
+	db 17,0
+	dw $7A04
+	db 17,0
+	dw $7BB6
+	db 17,0
+	dw $7D68
+	db 18,0
+	dw $0000
+	db 18,0
 	dw $0172
-	db 17,0
-	dw $02E4
-	db 17,0
-	dw $0494
-	db 17,0
-	dw $0644
-	db 17,0
-	dw $0750
-	db 17,0
-	dw $085E
-	db 17,0
-	dw $09FA
-	db 17,0
-	dw $0B98
-	db 17,0
-	dw $0D06
-	db 17,0
-	dw $0E74
-	db 17,0
-	dw $0F74
-	db 17,0
-	dw $1076
-	db 17,0
-	dw $11CE
-	db 17,0
-	dw $1326
-	db 17,0
-	dw $14E8
-	db 17,0
-	dw $16AA
-	db 17,0
-	dw $17C4
-	db 17,0
-	dw $18E0
-	db 17,0
-	dw $1AA4
-	db 17,0
-	dw $1C68
-	db 17,0
-	dw $1E2E
-	db 17,0
-	dw $1FF4
-	db 17,0
-	dw $2162
-	db 17,0
-	dw $22D0
-	db 17,0
-	dw $243E
-	db 17,0
-	dw $25AC
-	db 17,0
-	dw $275A
-	db 17,0
-	dw $2908
-	db 17,0
-	dw $2AB6
-	db 17,0
-	dw $2C64
-	db 17,0
-	dw $2DCA
-	db 17,0
-	dw $2F30
-	db 17,0
-	dw $30F6
-	db 17,0
-	dw $32BC
-	db 17,0
-	dw $33C8
-	db 17,0
-	dw $34D6
-	db 17,0
-	dw $3672
-	db 17,0
-	dw $3810
-	db 17,0
-	dw $397E
-	db 17,0
-	dw $3AEC
-	db 17,0
-	dw $3BEC
-	db 17,0
-	dw $3CEE
-	db 17,0
-	dw $3E46
-	db 17,0
-	dw $3F9E
-	db 17,0
-	dw $4160
-	db 17,0
-	dw $4322
-	db 17,0
-	dw $442A
-	db 17,0
-	dw $4534
-	db 17,0
-	dw $46CC
-	db 17,0
-	dw $4864
-	db 17,0
-	dw $49FE
-	db 17,0
-	dw $4B98
-	db 17,0
-	dw $4CE2
-	db 17,0
-	dw $4E2C
-	db 17,0
-	dw $4F68
-	db 17,0
-	dw $50A4
-	db 17,0
-	dw $520C
-	db 17,0
-	dw $5374
-	db 17,0
-	dw $549A
-	db 17,0
-	dw $55C0
-	db 17,0
-	dw $5730
-	db 17,0
-	dw $58A0
-	db 17,0
-	dw $5A4E
-	db 17,0
-	dw $5BFC
-	db 17,0
-	dw $5CF0
-	db 17,0
-	dw $5DE6
-	db 17,0
-	dw $5F96
-	db 17,0
-	dw $6148
-	db 17,0
-	dw $6286
-	db 17,0
-	dw $63C4
-	db 17,0
-	dw $64E4
-	db 17,0
-	dw $6604
-	db 17,0
-	dw $675C
-	db 17,0
-	dw $68B4
-	db 17,0
-	dw $6A76
-	db 17,0
-	dw $6C38
-	db 17,0
-	dw $6DFA
-	db 17,0
-	dw $6FBC
-	db 17,0
-	dw $7156
-	db 17,0
-	dw $72F0
-	db 17,0
-	dw $748A
-	db 17,0
-	dw $7624
-	db 17,0
-	dw $7776
-	db 17,0
-	dw $78C8
-	db 17,0
-	dw $7A02
-	db 17,0
-	dw $7B3C
-	db 17,0
-	dw $7CA0
-	db 17,0
-	dw $7E04
 	db 18,0
-	dw $0000
+	dw $0322
 	db 18,0
-	dw $01B2
+	dw $04D2
 	db 18,0
-	dw $0324
+	dw $05D6
 	db 18,0
-	dw $0496
+	dw $06DA
 	db 18,0
-	dw $0646
+	dw $0860
 	db 18,0
-	dw $07F6
+	dw $09E6
 	db 18,0
-	dw $08FA
+	dw $0B54
 	db 18,0
-	dw $09FE
+	dw $0CC2
 	db 18,0
-	dw $0B84
+	dw $0DC2
 	db 18,0
-	dw $0D0A
+	dw $0EC4
 	db 18,0
-	dw $0E78
+	dw $101C
 	db 18,0
-	dw $0FE6
+	dw $1174
 	db 18,0
-	dw $10E6
+	dw $1336
 	db 18,0
-	dw $11E8
+	dw $14F8
 	db 18,0
-	dw $1340
+	dw $15FA
 	db 18,0
-	dw $1498
+	dw $16FC
 	db 18,0
-	dw $165A
+	dw $1F2E
 	db 18,0
-	dw $181C
+	dw $2760
 	db 18,0
-	dw $191E
+	dw $2F92
 	db 18,0
-	dw $1A20
+	dw $37C4
 	db 18,0
-	dw $2252
+	dw $4150
 	db 18,0
-	dw $2A84
+	dw $4ADC
 	db 18,0
-	dw $32B6
+	dw $53B2
 	db 18,0
-	dw $3AE8
+	dw $5C88
 	db 18,0
-	dw $4474
+	dw $65AC
 	db 18,0
-	dw $4E00
-	db 18,0
-	dw $56D6
-	db 18,0
-	dw $5FAC
-	db 18,0
-	dw $68D0
-	db 18,0
-	dw $71F4
+	dw $6ED0
 	db 19,0
 	dw $0000
 	db 19,0
@@ -420,28 +420,28 @@ sprtab:
 	db 20,0
 	dw $0000
 	db 20,0
-	dw $0578
+	dw $057A
 	db 20,0
-	dw $0AF0
+	dw $0AF4
 	db 20,0
-	dw $12B6
+	dw $12BA
 	db 20,0
-	dw $1A7C
+	dw $1A80
 	db 20,0
-	dw $21F6
+	dw $21FA
 	db 20,0
-	dw $2970
+	dw $2974
 	db 20,0
-	dw $3080
+	dw $3084
 	db 20,0
-	dw $3790
+	dw $3794
 	db 20,0
-	dw $3E3C
+	dw $3E40
 	db 20,0
-	dw $44E8
+	dw $44EC
 	db 20,0
-	dw $4C14
+	dw $4C18
 	db 20,0
-	dw $5340
+	dw $5344
 	db 20,0
-	dw $5BCA
+	dw $5BCE

@@ -1,5 +1,5 @@
-BIX THE BILBY - THE STAR DIGGER
-Microbee Premium Plus: THE LOST LEVELS, 20 stages
+BIX THE BILBY: STAR DIGGER
+Microbee Premium Plus: 5 worlds, 20 stages
 (1MB RAM, 32K PCG)            VIBED BY BPM 2026
 
 At the A> prompt type:   BIX

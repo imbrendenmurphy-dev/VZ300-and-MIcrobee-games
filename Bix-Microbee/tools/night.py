@@ -33,7 +33,7 @@ VOFF = (0, 3, 7)
 NPH = 12
 NQ = 1024                       # quad table entries (a hash)
 SLOTS = 128
-BUDGET = 116                    # quads on show at once, leaving slots for digging and logs
+BUDGET = 110                    # quads on show at once (the painting is thinned to it), leaving slots for digging and logs
 
 BG_TILES = ('sky_tw', 'sky_tw2', 'cloudL', 'cloudM', 'cloudR', 'moonTL', 'moonTR', 'moonBL', 'moonBR',
             'hillL', 'hillM', 'hillR', 'hillB', 'hillBT')
@@ -182,14 +182,14 @@ STAR = [
 W1_STYLE = dict(gfx.STYLE)
 WORLDS = {
     1: dict(void='b', default=dict(gfx.DEF), style=W1_STYLE, earth=RED, turf=BGREEN, water=(BCYAN, BBLUE),
-            rock=GREY, leaf=GREEN, paint=BLUE, moon=WHITE),
+            rock=GREY, leaf=GREEN, paint=GREEN, moon=WHITE),   # (the far hills: dark green, owner's choice)
 }
 for w in (2, 3, 4, 5):
     Wd = gfx.WORLD[w]
     WORLDS[w] = dict(void=Wd['void'], default=Wd['default'], style=Wd['style'], earth=Wd['earth'], turf=Wd['turf'],
                      water=Wd['water'], rock={2: GREY, 3: DGREY, 4: GREY, 5: GREY}[w],
                      leaf={2: BLUE, 3: DGREY, 4: CYAN, 5: DGREY}[w],
-                     paint={2: BLUE, 3: DGREY, 4: DGREY, 5: RED}[w],
+                     paint={2: CYAN, 3: BROWN, 4: DGREY, 5: RED}[w],   # far scenery: in each world's own colours
                      moon={2: BCYAN, 3: CYAN, 4: YELLOW, 5: RED}[w])
 
 
@@ -244,9 +244,10 @@ def tiles(world):
     T['leaf'] = [b, i, 2]
     star = pic(STAR)
     T['star'] = [star, np.full((2, 2), YELLOW), PRIO['star']]
-    bs = star.copy()
-    bs[0, :] = bs[TH - 1, :] = True
-    T['bstar'] = [bs, np.full((2, 2), YELLOW), PRIO['bstar']]
+    # a buried star: the star alone; the earth round it is the cells' paper
+    # (star_inks). Priority 8 keeps its cell glyphs apart from the star's in
+    # the open.
+    T['bstar'] = [star.copy(), np.full((2, 2), YELLOW), 8]
     if Wd['water']:
         b, i = uniform(WATER, Wd['water'][1])
         T['water'] = [b, i, 3]
@@ -527,6 +528,31 @@ def quad_inks(C, q):
     return [first if i is None else i for i in inks]
 
 
+def star_inks(C, q, D):
+    """a quad with part of a buried star in it. Where any of the star's cells
+    is in the window the picture is the star only (earth and tunnel left out)
+    and the colour is yellow on the earth's colour: no black, so nothing for
+    the yellow to bleed into. (Yellow on black if it is mostly tunnel.) The
+    Z80 (rec_build) knows those phases by their yellow ink."""
+    inks = quad_inks(C, q)
+    S, E, U = D['star_ids'], D['earth_ids'], D['tunnel_ids']
+    earth = WORLDS[D['world']]['earth']
+    out = []
+    for vi in range(3):
+        for h in range(4):
+            w = (8 - 2 * h, 2 * h)
+            t = (CH - VOFF[vi], VOFF[vi])
+            area = [w[0] * t[0], w[1] * t[0], w[0] * t[1], w[1] * t[1]]
+            star = sum(a for a, i in zip(area, q) if i in S)
+            tun = sum(a for a, i in zip(area, q) if i in U or i == 0)
+            other = sum(a for a, i in zip(area, q) if i and i not in S | E | U)
+            if not star or other > 40:
+                out.append(inks[len(out)])
+            else:
+                out.append(YELLOW if tun > 40 else earth << 4 | YELLOW)
+    return out
+
+
 def dense(C, i):
     return sum(bin(b).count('1') for b in C.list[i][0]) >= 56
 
@@ -582,7 +608,9 @@ def build(L):
                 near[max(0, 2 * x - 1):2 * x + 3, max(0, 2 * y - 1):2 * y + 3] = True
 
     def cell(tiles_at, X, R):
-        if X >= CWn or R >= CHn:
+        if R >= CHn:
+            return tc['soil'][0]            # (as the engine's cg_below)
+        if X >= CWn:
             return 0
         t = tiles_at(X // 2, R // 2)
         i = tc[t][(R & 1) * 2 + (X & 1)]
@@ -595,10 +623,19 @@ def build(L):
     for X in range(CWn):
         for R in range(CHn):
             cg[X, R] = cell(base, X, R)
+    cg[:, CHn] = tc['soil'][0]
     painted = set(paint_ids[1:]) | {tw_id} | set(moon_ids)
     fit_painting(cg, CWn, CHn, painted, moon_ids)
     # the quads: every 2 x 2 neighbourhood, with each tile as it is and as it
     # can become (dug, collected...), and the logs at every place they go
+    # (fit_painting has thinned the painting in cg: a painted cell is what cg
+    # has there now, or the game would look for quads that are not listed and
+    # show nothing: that was the notch in the moon)
+    cell0 = cell
+
+    def cell(tiles_at, X, R):
+        i = cell0(tiles_at, X, R)
+        return int(cg[X, R]) if i in painted else i
     quads = {}
 
     def addq(q):
@@ -626,12 +663,15 @@ def build(L):
             def at(X, R, lc=lc, lr=lr):
                 if R == lr and lc <= X < lc + 6:
                     return log_ids[X - lc]
-                return cg[X, R] if X < CWn and R < CHn else 0
+                return cg[X, R]
             for X in range(lc - 1, lc + 6):
                 for R in (lr - 1, lr):
                     if X >= 0 and R >= 0:
                         addq((at(X, R), at(X + 1, R), at(X, R + 1), at(X + 1, R + 1)))
-    return dict(T=T, C=C, tc=tc, cg=cg, W=W, H=H, quads=quads, plats=plats, log_ids=log_ids,
+    star_ids = set(tc['bstar'])
+    earth_ids = set(tc['soil']) | set(tc['soil2']) | set(tc['grass'][2:])
+    tunnel_ids = set(tc['soilD']) | set(tc['grassD'][2:])
+    return dict(star_ids=star_ids, earth_ids=earth_ids, tunnel_ids=tunnel_ids, T=T, C=C, tc=tc, cg=cg, W=W, H=H, quads=quads, plats=plats, log_ids=log_ids,
                 paint_ids=paint_ids, moon_ids=moon_ids, tw_id=tw_id, world=world)
 
 
@@ -645,29 +685,35 @@ def quad_ids(cg, CWn, CHn):
     return Q
 
 
-def worst_window(Q, CWn, CHn):
+def worst_window(Q, CWn, CHn, ok=None):
+    """the 41 x 25 window with the most different quads (of those ok(x0, y0)
+    allows)"""
     best, where = 0, (0, 0)
     for x0 in range(0, max(1, CWn - 40)):
         for y0 in range(0, CHn - 24 + 1):
             s = np.unique(Q[x0:x0 + 41, y0:y0 + 25])
             n = len(s) - (1 if s[0] == -1 else 0)
-            if n > best:
+            if n > best and (ok is None or ok(x0, y0)):
                 best, where = n, (x0, y0)
     return best, where
 
 
 def fit_painting(cg, CWn, CHn, painted, moon_ids, budget=BUDGET):
     """thin the painting wherever too many different quads would be on show:
-    first the dots at the edges of the painted shapes (the moon goes last)"""
+    first the dots at the edges of the painted shapes (the moon stays whole)"""
     for it in range(200):
         Q = quad_ids(cg, CWn, CHn)
-        best, (x0, y0) = worst_window(Q, CWn, CHn)
+        # (only the windows with painting left to thin: a busy one without any
+        # must not end it for the rest)
+        # (and never the moon: a piece of it is worse than no dots)
+        P = np.isin(cg, list(painted - set(moon_ids)))
+        best, (x0, y0) = worst_window(Q, CWn, CHn, lambda x, y: P[x:min(CWn, x + 41), y:min(CHn, y + 25)].any())
         if best <= budget:
             return it
         cand = []
         for X in range(x0, min(CWn, x0 + 41)):
             for R in range(y0, min(CHn, y0 + 25)):
-                if cg[X, R] in painted:
+                if P[X, R]:
                     nb = sum(1 for dx in (-1, 0, 1) for dy in (-1, 0, 1)
                              if 0 <= X + dx < CWn and 0 <= R + dy < CHn and cg[X + dx, R + dy] in painted)
                     cand.append((cg[X, R] in moon_ids, nb, X, R))
@@ -799,6 +845,9 @@ def stage_blob(L, D):
         inks = quad_inks(C, q)
         busy = all(dense(C, i) for i in q)
         fl = 0x20 if busy else 0
+        if set(q) & D['star_ids']:
+            inks = star_inks(C, q, D)
+            fl |= 0x80                      # yellow ink: the picture is the star only
         if any(len(set(inks[4 * v:4 * v + 4])) > 1 for v in range(3)):
             fl |= 0x10                      # its ink changes across
         if any(len(set(inks[h::4])) > 1 for h in range(4)):
@@ -806,9 +855,10 @@ def stage_blob(L, D):
         if len(set(inks)) == 1:
             ink = inks[0]
         else:
-            ink = len(mix)
             fl |= 0x40
-            mix.append(inks)
+            if inks not in mix:
+                mix.append(inks)
+            ink = mix.index(inks)
         qrec += bytes(q) + bytes([ink, fl])
     assert len(mix) <= 256, len(mix)
     mixb = bytearray()
@@ -851,6 +901,9 @@ def stage_blob(L, D):
     for i, o in enumerate(offs):
         hdr[12 + 2 * i:14 + 2 * i] = o.to_bytes(2, 'little')
     hdr[26:28] = off.to_bytes(2, 'little')
+    blank = sorted(D['earth_ids'] | D['tunnel_ids'])
+    assert len(blank) <= 4 and off < 65536, blank
+    hdr[28:32] = bytes((blank + [0] * 4)[:4])   # left out of a buried star's pictures
     hdr[32:38] = bytes(D['log_ids'])
     blob = bytes(hdr) + b''.join(bytes(s) for s in secs)
     return blob, dict(ncg=ncg, nq=len(quads), nmix=len(mix), cgz=len(cgz), size=len(blob))

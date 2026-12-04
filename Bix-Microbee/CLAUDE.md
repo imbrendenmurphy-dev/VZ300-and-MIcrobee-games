@@ -1,4 +1,4 @@
-# Bix the Bilby: The Lost Levels (Microbee Premium Plus)
+# Bix the Bilby: Star Digger (Microbee Premium Plus)
 
 Notes for Claude Code picking this project up. The README is for players; this
 file is for working on the code.
@@ -11,6 +11,10 @@ file is for working on the code.
   monitor. Disk images are loaded from SD: boot `release/BIX.DS8`, type `BIX`
   at `A>`, press M for mono.
 - Credits read **VIBED BY BPM 2026**.
+- The title reads "BIX the Bilby: Star Digger". Never call the Microbee
+  version "The Lost Levels" (that was the VZ sequel's name; this is the only
+  Microbee Bix), and keep the title screen modest (no "5 worlds 20 stages",
+  no "for the Microbee").
 - FPS is king; colour clash takes the shine off. Hates instant death. Likes
   slow, suspenseful in-game music: short blips per note.
 - Commit and push only when asked. Save to GitHub means commit and push the
@@ -44,6 +48,41 @@ map-block jump-table entry (0, 3, 6, 9...) to tell frames apart.
 Always check a screenshot after an engine change: several bugs this project
 had (blank soil rows, garbage sprites) only showed in pictures.
 
+On this Windows PC (folder `Documents\Bix Microbee`): Python is `py` (3.13, numpy
+and Pillow installed); `py tools/fixjr.py` builds. The Python emulator tools
+(`bench.py`, `alltest.py`, `tour.py`...) need `libmbee.so`, which does not build
+here: test with the shared uBonPC emulator instead (`ubemu.exe`, see the global
+CLAUDE.md), which is raster-exact and reproduces the real machine's glitches.
+`ubemu` reads plain numbers as decimal: write addresses as `$9444`.
+Useful checks with it:
+- `watch F000 FFFF` logs every video write with the beam line (`line` counts
+  from VSYNC: picture lines are 32..281, blanking 282..311 and 0..31).
+- `py tools/ubtear.py LOG` (LOG = ubemu output with `watch $9422 $9423; watch
+  F000 FFFF`): cell writes made behind the beam (= a visible glitch) and their
+  fields. The level's own set-up (display off) shows up in the first ~30
+  fields after SPACE; ignore those.
+- Game-block addresses move with every build: look them up in
+  `build/main.sym` (e.g. `startstg`: `pokeb 4 $<addr> n` before SPACE on the
+  title starts at stage n; `frame` is the frame counter for frame rates).
+- `py tools/ubclobber.py LOG`: sprite cells whose bank the fill overwrote in
+  the same update (shows scenery where Bix should be). Run it with ubtear.
+- `py tools/demosearch.py`: how each attract demo ends (x, y, health, stars...),
+  poked in from `tools/demo.py` without a rebuild; `g_dtest` plays them.
+  `tools/demosearch_run.py STAGE...` beam-searches recordings.
+
+**After any engine, level or logic change run `py tools/ubstress.py DISK SYMDIR`**
+(SYMDIR = a folder with that build's main.sym and map.sym; `SEED=n` for other
+random play): all 20 stages, ten deaths and respawns in each, random play, and
+after each bit the WHOLE screen (codes, banks, PCG shapes, colours, status line)
+compared with the level's cell map (`tools/ubcheck.py`). It must say 0 wrong and
+0 hangs. ubtear and ubclobber only look at when things are written: they passed
+while checkpoints respawned into garbage. Cells under sprites are not compared:
+look at pictures for those. In bash heredocs `\r` can lose a backslash and BIX
+then never starts: check that the game is really running.
+
+The showcase pictures and GIF are from uBonPC (`screen F 1 colour picture native`,
+a picture every 4 fields, doubled down); BLURB.md has the specs and the memory map.
+
 ## Layout
 
 - `src/engine.asm` (upper 32K, 8000h): start-up, stage load, the frame
@@ -52,7 +91,16 @@ had (blank soil rows, garbage sprites) only showed in pictures.
 - `src/map.asm` (block 5, lower window, entered by the jump table at 0): the
   quad engine: scroll steps, `col_draw` / `row_draw` / `m_cell`, slots,
   recolour pass (`m_mixed`), `m_present` / `m_show`, status line, `m_snap`.
-- `src/game.asm` + `src/logic.asm` (block 4): front end, camera, HUD, Bix and
+- `src/front.asm` (block 4): the title (picture from `tools/title.py`, tune
+  from `tools/tmusic.py` on a 3-voice player ported from the VZ title), the
+  high scores (BEST STAR DIGGERS, initials typed after a game) and the attract
+  demos (`tools/demo.py`: 1-1, 2-1, 3-1, 4-1, 5-1 in turn, `demo_i`). Title and
+  tune -> demo -> scores -> next demo -> title ... SPACE at the title or the
+  scores starts a game, in a demo it goes to the title. The recordings depend
+  on the game's logic and the level data: after changing either, run
+  `py tools/demosearch.py` (each should end with 3 health) and search again
+  (`tools/demosearch_run.py STAGE`, about 15 minutes) if one has gone wrong.
+- `src/game.asm` + `src/logic.asm` (block 4): game flow, camera, HUD, Bix and
   the enemies (`logic.asm` is generated from the VZ source by `tools/port.py`).
 - `src/hw.inc`: memory map and constants. `src/vars.inc`: upper variables.
   `gen.inc`, `stgtab.inc`, `engsym.inc`, `tunes.inc`, `sprtab.inc`,
@@ -92,15 +140,63 @@ had (blank soil rows, garbage sprites) only showed in pictures.
   `e_present` (`M_SHOW`: start address, status line, fill, colour flips,
   cell flips in the second blanking).
 
+- The show's budget (Nov 2026 fix for the real-machine glitches): the
+  blanking is only 62 lines (13,400 T) and a running frame needed ~72, a row
+  step ~80; the overflow landed at the top of the picture, where every write
+  also costs a whole line (the CPU is held), so 10 lines over became 30-100
+  lines of torn picture. Now: (1) if the middle blanking is missed, the
+  sprites' glyphs (`blast`) and new slots' pictures go to the PCG straight
+  away during the picture (hidden pool / unused slots, so invisible; slow but
+  it is time the CPU spent waiting anyway); (2) `m_show` never starts a frame
+  with no blanking left (`spoilt`, or more than one slot still to upload:
+  the frame waits a field); (3) `m_split` estimates the show's cost
+  (`sp_cost`), and if it is over budget moves the flips of rows 13-24 to
+  FLIPB/CFLIPB so the show goes HUD, top half (fill, colour flips, flips),
+  bottom half: what spills over is below the beam. Frame rate cost ~2-3%.
+
+- Lists: FLIPL (A000) has room for NFLIPALL (250) entries, playfield cells
+  (168 at most), then sprites, then restores; FLIPB (B400), CFLIPL (C800) and
+  CFLIPB (BA00) are the show's and the recolouring's. A change that finds no
+  room sets `flost` and `e_frame` draws the whole picture again (it counts in
+  `nmend`; 0 in all tests). Cells that get no slot go on a list and are tried
+  again (`starve`, `m_retry`).
+
+- Colour clash (Dec 2026, owner's asks). Cells have an ink and a PAPER colour
+  (high nibble): a buried star is yellow on the earth's colour. Its quads have
+  flag 80h; at the phases where the star's cells show (`star_inks`) the ink is
+  yellow and `rec_build` leaves earth and tunnel out of the picture. Mono keeps
+  the dark pocket. A sprite over such a cell keeps its paper (`m_restores`).
+- Enemies (Dec 2026): `tools/critters.py` has the ones redrawn at 16 x 20 (bull
+  ant, magpie, bats, world 4's bird; they face right) and `lit`, for worlds 3
+  and 4, whose VZ bodies are blue (blue was cut out as dark, and only scraps of
+  them showed). Black at a sprite's edge is lost against the night: keep dark
+  patches inside. The red walker in world 1 is a bull ant, not a dingo.
+  `build.sprite_frames()` gives every frame for a contact sheet.
+- `fit_painting` never thins the moon.
+- The camera comes to rest on whole cells down (`cam_ytarget`: a multiple of 4
+  VZ pixels = 10 lines), so whoever stands on something has cells of his own.
+  Still shared: while the camera moves down or up, on slopes, in mid-air.
+
 ## Where it stands (Nov 2026)
 
-- 20 Lost Levels stages + 5 bosses play through by script. Emulator speed:
-  levels 22.9-24.2 fps, bosses 24.8-25 (`alltest.py`); bench 22.87.
+- 20 stages + 5 bosses play through by script. Speed in
+  uBonPC: up to 25 fps, the attract demos average 18-21 (`alltest.py`'s older
+  model says 22.9-24.2).
 - Slowest frames: vertical pans (a row of 40 cells + recolouring the
   two-ink cells as the offset moves down), and many new quads at once.
 - Sprite cell: about 1,600 T to build, plus restore and PCG write.
-- Not yet tested on the real machine since the 8x10 PAL screen and the speed
-  work: the owner was about to test. Ask what they found before more engine work.
+- Tested on the real machine (Nov 2026): graphics glitched (the overflow
+  above, also in uBonPC) and the music stopped after a life was lost (the
+  respawn skipped the tune; now `respawn_tune`, and the music key's choice is
+  kept in `mus_user`).
+- Dec 2026, from the owner's picture of a garbled screen and halts: (1) the
+  garbage was `m_snap` losing camx in `ink_base` (HL), so every respawn past
+  the first screens was drawn at the wrong column and the next frame's list
+  overflowed (in the first release too); (2) the halts were a crash of the
+  November build: FLIPB lay on the end of FLIPL; (3) also fixed: the notch in
+  the moon (quads listed before the painting was thinned), a stray character
+  in the status line on diagonal scrolls, 5-1's log and lift rubbing out
+  fixed tiles, buried stars leaving sky. Awaiting a hardware retest.
 
 ## Next, as discussed
 
@@ -113,5 +209,5 @@ had (blank soil rows, garbage sprites) only showed in pictures.
    trails) and deeper caverns below, in each world's style, so the camera
    has reason to scroll. Keep the 116-quads-a-screen budget.
 3. Still missing: logs and lifts move a whole cell at a time
-   (`m_platcells` is a stub), particles, level clock, title picture,
-   high scores, ending sequence.
+   (`m_platcells` is a stub), particles, level clock, ending sequence.
+   (Title picture, title tune, high scores and the demo were added Nov 2026.)
