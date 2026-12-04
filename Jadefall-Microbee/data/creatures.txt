@@ -1,0 +1,349 @@
+# JADEFALL creatures, items and props.  Facing right (left is mirrored).
+# . transparent  g colour 0  y colour 1  b colour 2  r colour 3
+
+# ---- snake: coiled, tongue out, striking
+frame snake0
+............
+.......rrr..
+......rr.rb.
+..rr..rr....
+.rrrrrrrr...
+rryryryryrr.
+
+frame snake1
+............
+.......rrr..
+......rr.rby
+..rr..rr....
+.rrrrrrrr...
+rryryryryrr.
+
+frame snake2
+.........rrr
+........rr.r
+.......rr..y
+..rr..rr....
+.rrrrrr.....
+rryryryr....
+
+# ---- crocodile: closed, opening, open
+frame croc0
+................
+..rr............
+.rbrbrbrbrbrbrr.
+rryrrrrrrrrrrrrr
+.rbrbrbrbrbrbrr.
+..r..r.....r..r.
+
+frame croc1
+...........rrr..
+..rr.......r.yr.
+.rrrrrrrrrr.....
+rryrrrrrrrrryryr
+.rbrbrbrbrbrbrr.
+..r..r.....r..r.
+
+frame croc2
+.........rrr....
+..rr....r..yr...
+.rrrrrrr........
+rryrrrrrr.y.y.y.
+.rbrbrbrbrbrbrr.
+..r..r.....r..r.
+
+# ---- bat: hanging, wings up, wings down
+frame bat0
+...yy...
+...yy...
+..yrry..
+..rrrr..
+...rr...
+
+frame bat1
+r......r
+rr.yy.rr
+.rrrrrr.
+...rr...
+........
+
+frame bat2
+........
+...yy...
+.rrrrrr.
+rr.rr.rr
+r......r
+
+# ---- monkey: sit, throw
+frame monkey0
+..rrr...
+.rryr...
+.rrrr...
+..rr....
+.rrrrr..
+r.rrr.r.
+..rrr...
+.rr.rr..
+.r...r..
+
+frame monkey1
+..rrr..y
+.rryr.r.
+.rrrrr..
+..rr....
+.rrrr...
+r.rrr...
+..rrr...
+.rr.rr..
+.r...r..
+
+# ---- coconut / thrown stone
+frame nut
+.rr.
+rrrr
+.rr.
+
+# ---- fish
+frame fish0
+...y....
+.yyyy.y.
+yyyyyyy.
+.yyyy.y.
+...y....
+
+frame fish1
+........
+.yyyy...
+yryyyyyy
+.yyyy...
+........
+
+# ---- spider
+frame spider0
+.r..r...
+r.rr.r..
+.rrrr...
+r.rr.r..
+.r..r...
+
+frame spider1
+r....r..
+.rrrr...
+r.rr.r..
+.rrrr...
+r....r..
+
+# ---- scorpion
+frame scorp0
+.....r..
+.....r..
+...rr...
+.rrrrrr.
+r.r.r.r.
+
+frame scorp1
+....rr..
+.....r..
+...rr...
+.rrrrrr.
+.r.r.r.r
+
+# ---- bird (perched, flying)
+frame bird0
+..yy....
+.yybyy..
+...yyyy.
+...r.r..
+
+frame bird1
+y.....y.
+.y.yy.y.
+..yyyy..
+...yy...
+
+# ---- firefly
+frame fly0
+y.
+..
+
+frame fly1
+..
+.y
+
+# ---- items
+frame idol
+..yy....
+.yyyy...
+.ybby...
+..yy....
+.yyyy...
+.yyyy...
+
+frame gem
+..bb....
+.bybb...
+bbbbbb..
+.bbbb...
+..bb....
+........
+
+frame mask
+.rrrr...
+rybryr..
+rrrrrr..
+r.rr.r..
+.rrrr...
+..rr....
+
+frame coin
+.yyy....
+yyryy...
+yryyy...
+yyryy...
+.yyy....
+........
+
+frame stone
+.byyb...
+byybyb..
+yybyyy..
+ybyyby..
+byyyb...
+.byb....
+
+frame page
+yyyyy...
+y...y...
+yyyyy...
+y...y...
+yyyyy...
+........
+
+frame lantern
+..r.....
+.rrr....
+ryyyr...
+ryyyr...
+.rrr....
+........
+
+frame grapnel
+.r.r....
+..r.....
+..r.....
+.yyy....
+y.y.y...
+........
+
+# ---- camp fire (two frames) and banked fire (saved)
+frame camp0
+...y....
+..yry...
+.yrrry..
+..rrr...
+.bbbbb..
+b.b.b.b.
+
+frame camp1
+..y.....
+...ry...
+.yrrry..
+.yrrr...
+.bbbbb..
+b.b.b.b.
+
+# ---- lever: off, on
+frame lever0
+.y..
+.y..
+..y.
+..y.
+rrrr
+rrrr
+
+frame lever1
+..y.
+..y.
+.y..
+.y..
+rrrr
+rrrr
+
+# ---- sign post
+frame sign
+yyyyyy..
+y.r.ry..
+yyyyyy..
+...r....
+...r....
+...r....
+
+# ---- moving platform (log / stone slab)
+frame plat
+rrrrrrrrrrrr
+yryryryryryr
+.r........r.
+
+# ---- stalactite, boulder
+frame stal
+rrrr
+.rr.
+.rr.
+..r.
+
+frame boulder0
+..rrrr..
+.rrrryr.
+rrrryyrr
+rrrrrrrr
+rrbrrrrr
+rrrbbrrr
+.rrrrrr.
+..rrrr..
+
+frame boulder1
+..rrrr..
+.ryrrrr.
+rryyrrrr
+rrrrrrrr
+rrrrrbrr
+rrrbbrrr
+.rrrrrr.
+..rrrr..
+
+# ---- dart
+frame dart
+yyyyr...
+
+# ---- hook ring (grapnel anchor)
+frame hook
+.yy.
+y..y
+.yy.
+
+# ---- gate bars (one cell column, drawn tall by code)
+frame bars
+y.y.
+y.y.
+y.y.
+y.y.
+
+# ---- pressure plate (up, pressed), a water drop
+frame plate0
+yrry
+rrrr
+
+frame plate1
+....
+yrry
+
+frame drop
+y.
+y.
+
+# ---- mine cart
+frame cart
+y..........y
+rrrrrrrrrrrr
+ryyryyryyryr
+.r........r.
+.bb......bb.
