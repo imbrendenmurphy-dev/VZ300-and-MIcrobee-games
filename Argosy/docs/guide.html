@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Argosy Pilot's Guide</title>
+<style>
+@page { size: A4; margin: 16mm 17mm 15mm; }
+:root { --ink:#1d1b2e; --blue:#4335ad; --rule:#cfcbe6; --soft:#f1f0fa; --yellow:#c1e500; }
+* { box-sizing: border-box; }
+body { font: 10.3pt/1.45 "Segoe UI", Arial, sans-serif; color: var(--ink); margin: 0; }
+h1,h2,h3 { font-family: Bahnschrift, "Segoe UI", sans-serif; line-height: 1.15; break-after: avoid; }
+h2 { font-size: 19pt; color: var(--blue); margin: 0 0 3mm; padding-bottom: 1.5mm; border-bottom: 2px solid var(--blue); }
+h3 { font-size: 12.5pt; margin: 5mm 0 1.2mm; color: var(--blue); }
+p { margin: 0 0 2.4mm; } ol,ul { margin: 0 0 2.4mm; padding-left: 5.5mm; } li { margin-bottom: 1.1mm; }
+section { break-before: page; } section.run { break-before: auto; margin-top: 8mm; }
+img { width: 100%; display: block; image-rendering: pixelated; border-radius: 1mm; }
+figure { margin: 0; break-inside: avoid; } figcaption { font-size: 8.6pt; color: #55516f; margin-top: 1mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; } .side { display: grid; grid-template-columns: 1fr 68mm; gap: 7mm; align-items: start; }
+.side > div > :first-child { margin-top: 0; }
+table { border-collapse: collapse; width: 100%; margin: 1mm 0 3mm; font-size: 9.6pt; break-inside: avoid; }
+th { text-align: left; font-weight: 600; color: var(--blue); border-bottom: 1.5px solid var(--blue); padding: 1mm 2mm 1mm 0; }
+td { border-bottom: 1px solid var(--rule); padding: 1mm 2mm 1mm 0; vertical-align: top; } .n { text-align: right; padding-right: 5mm; font-variant-numeric: tabular-nums; }
+kbd { font: 600 8.8pt Consolas, monospace; background: var(--soft); border: 1px solid #b6b0da; border-radius: 1mm; padding: 0 1.3mm; white-space: nowrap; }
+.tip { background: var(--soft); border-radius: 1.5mm; padding: 2.5mm 3.5mm; margin: 3mm 0; break-inside: avoid; }
+.cover { background: #4335ad; color: #fff; margin: 0 0 7mm; padding: 9mm 10mm 10mm; border-radius: 2mm; }
+.cover img { margin: 7mm auto 0; width: 136mm; }
+.cover h1 { font-size: 34pt; margin: 0; color: var(--yellow); } .cover p { margin: 2mm 0 0; font-size: 11.5pt; }
+</style></head><body>
+
+<div class="cover"><div><h1>ARGOSY</h1><p><b>Pilot's Guide</b><br>Dick Smith VZ300 · version @VERSION@</p>
+<p>Trade, fight and explore among 256 star systems, from one small ship and 100 credits.</p></div>
+<img src="guide/title.png" alt="Argosy's title screen"></div>
+
+<div class="two"><div>
+<h3 style="margin-top:0">What you need</h3>
+<ul><li>A PAL VZ300 with a BennVenn 128K SD loader.</li><li>VZDOS 2.32 on the card, to save your pilot.</li><li>A joystick if you like. The keyboard does everything.</li></ul>
+</div><div>
+<h3 style="margin-top:0">Setting up</h3>
+<ol><li>Copy <b>ARGOSY.VZ</b>, <b>ARGDATA.DAT</b> and <b>ARGPILOT.DAT</b> into one folder on the SD card.</li>
+<li>In VZ-DECK, choose ARGOSY.VZ and press <kbd>RETURN</kbd>.</li></ol>
+</div></div>
+<p class="tip"><b>Updating from an earlier version?</b> Copy only ARGOSY.VZ and ARGDATA.DAT. Your pilot lives in ARGPILOT.DAT, and replacing that file replaces your pilot.</p>
+
+<h3>On the title screen</h3>
+<p><kbd>SPACE</kbd> starts a new pilot, <kbd>L</kbd> loads your saved one, <kbd>J</kbd> turns the joystick on or off, and <kbd>:</kbd> turns the music on or off.</p>
+
+<section>
+<h2>Your first trip</h2>
+<div class="side"><div>
+<p>A courier job is the easiest way to learn the ropes. It costs nothing to take on, it needs no room, and it earns about half as much again as you start with.</p>
+<ol>
+<li><b>Take the job.</b> You start docked at Dracaqua. Press <kbd>C</kbd> for contracts. With COURIER chosen, press <kbd>M</kbd> to take it, then <kbd>SPACE</kbd>. Your hyperspace target is set for you.</li>
+<li><b>Launch</b> with <kbd>1</kbd>. You come out with the station behind you.</li>
+<li><b>Jump.</b> Press <kbd>H</kbd>, wait for the countdown and enjoy the view.</li>
+<li><b>Find the station.</b> Look at the round dial to the right of the scanner. Steer until its pip is yellow and in the middle. The station is now dead ahead.</li>
+<li><b>Close in.</b> Tap <kbd>SPACE</kbd> to speed up. If nothing is near, hold <kbd>J</kbd> to cover the distance quickly.</li>
+<li><b>Dock</b> (see below) and you are paid.</li>
+<li><b>Refuel</b> with <kbd>F</kbd>, save with <kbd>S</kbd>, and look for the next job.</li>
+</ol></div>
+<div><figure><img src="guide/contracts.png" alt="The contracts screen"><figcaption>Contracts at Dracaqua. Yours will differ.</figcaption></figure>
+<figure style="margin-top:4mm"><img src="guide/docked.png" alt="The station menu"><figcaption>The station menu: every key is on the screen.</figcaption></figure></div></div>
+
+<h3>Docking by hand</h3>
+<div class="two"><figure><img src="guide/station0.png" alt="The station's slot face from a distance"><figcaption>The slot is facing you: the dial shows a solid yellow station.</figcaption></figure>
+<figure><img src="guide/station1.png" alt="The station's slot close up"><figcaption>Keep the sights in the middle of the slot all the way in.</figcaption></figure></div>
+<p style="margin-top:3mm">Only one face has the slot. If the dial shows a <b>red outline</b>, you are at the back: fly round to the other side. Line up well away from the station, where corrections are easy, then come in slowly with the sights on the slot. Hitting the hull costs energy and bounces you off.</p>
+<p>Not enjoying it? An <b>auto-dock</b> costs 250 credits. With one fitted, press <kbd>C</kbd> in flight and it flies you in.</p>
+</section>
+
+<section>
+<h2>Flying</h2>
+<div class="two"><div>
+<table><tr><th>Key</th><th>In flight</th></tr>
+<tr><td><kbd>N</kbd> <kbd>M</kbd></td><td>Roll left, roll right</td></tr>
+<tr><td><kbd>S</kbd> <kbd>X</kbd></td><td>Dive, climb</td></tr>
+<tr><td><kbd>SPACE</kbd> <kbd>SHIFT</kbd></td><td>Faster, slower</td></tr>
+<tr><td><kbd>A</kbd></td><td>Lasers</td></tr>
+<tr><td><kbd>F</kbd></td><td>Fire a seeker missile</td></tr>
+<tr><td><kbd>E</kbd></td><td>Jammer, if fitted</td></tr>
+<tr><td><kbd>C</kbd></td><td>Auto-dock on or off, if fitted</td></tr></table>
+</div><div>
+<table><tr><th>Key</th><th>In flight</th></tr>
+<tr><td><kbd>H</kbd></td><td>Hyperspace to your target system</td></tr>
+<tr><td><kbd>J</kbd></td><td>Jump drive: hold to rush ahead</td></tr>
+<tr><td><kbd>1</kbd> to <kbd>4</kbd></td><td>Front, rear, left and right views</td></tr>
+<tr><td><kbd>5</kbd></td><td>Chase view, from behind your ship</td></tr>
+<tr><td><kbd>I</kbd> <kbd>O</kbd> <kbd>P</kbd></td><td>Galaxy, nearby systems, system data</td></tr>
+<tr><td><kbd>V</kbd></td><td>Help</td></tr>
+<tr><td><kbd>CTRL</kbd></td><td>Pause, then <kbd>Q</kbd> sound off, <kbd>S</kbd> sound on</td></tr></table>
+</div></div>
+<p><b>Joystick:</b> the stick steers, fire shoots the lasers and arm launches a seeker.</p>
+
+<h3>The cockpit</h3>
+<div class="side"><div>
+<p>The <b>scanner</b> in the middle shows ships around you, with you at its centre. Each is on a stalk. The foot of the stalk shows where the ship is, and the double dot at the other end shows how far above or below you it is.</p>
+<p>The <b>round dial</b> points to the station: yellow when it is ahead of you, red when it is behind.</p>
+<table><tr><th colspan="2">Left gauges</th><th colspan="2">Right gauges</th></tr>
+<tr><td><b>SP</b></td><td>Speed</td><td><b>FU</b></td><td>Fuel</td></tr>
+<tr><td><b>SH</b></td><td>Shields</td><td><b>CT</b></td><td>Cabin temperature</td></tr>
+<tr><td><b>EN</b></td><td>Energy</td><td><b>MS</b></td><td>Seeker missiles</td></tr>
+<tr><td><b>LS</b></td><td>Laser heat</td><td><b>HY</b></td><td>Hyperspace countdown</td></tr></table>
+</div><figure><img src="guide/chase.png" alt="The chase view"><figcaption>The chase view (key 5). Lasers work here as well as in the front view.</figcaption></figure></div>
+
+<h3>Staying alive</h3>
+<div class="side"><div><ul>
+<li>Shields take hits first, then energy. When energy runs out, so do you. Both recover slowly, so run if you must.</li>
+<li>Lasers stop when they overheat. Fire in bursts.</li>
+<li>Lasers reach about as far as a ship stays bigger than a speck. Seekers go farther, and they chase.</li>
+<li>INCOMING SEEKER? A jammer (<kbd>E</kbd>) destroys every missile in flight. It uses some energy.</li>
+<li>MASS LOCKED means something is too near for the jump drive.</li>
+<li>Stronger governments mean more traders and police, and fewer pirates. Raptors haunt lawless and warlord systems, and one jump in six is an ambush.</li></ul></div>
+<figure><img src="guide/fight.png" alt="Three pirates ahead"><figcaption>Trouble ahead.</figcaption></figure></div>
+</section>
+
+<section>
+<h2>Making a living</h2>
+<h3 style="margin-top:0">Contracts</h3>
+<p>Press <kbd>C</kbd> at any station. You can hold one contract at a time. <kbd>N</kbd> on the same screen gives it up, with no penalty.</p>
+<table><tr><th>Contract</th><th>The job</th><th>Pay (credits)</th></tr>
+<tr><td><b>Courier</b></td><td>Dock at a system within one full tank, in 3 jumps or fewer. Takes no room.</td><td>40, plus 4 a light year</td></tr>
+<tr><td><b>Freight</b></td><td>Carry 5 to 14 units up to two tanks away, in 6 jumps or fewer. Needs room in your hold.</td><td>50, plus 4 a light year and 4 a unit</td></tr>
+<tr><td><b>Hunt</b></td><td>Fly to the system and destroy a Raptor warlord. No deadline. Launch or arrive there and it comes for you. <b>Not a job for a new Kestrel.</b></td><td>150, plus 4 a light year, and its 60 bounty</td></tr></table>
+<p class="tip"><b>The Black Fleet.</b> Once you are a Veteran with five contracts behind you, stations start to offer a much bigger job: three captains to track down, each tougher than the last, for about 5,000 credits. Buy the twin laser, jammer and shield booster first. The last captain does not fly alone. Dock afterwards to finish the story. You can keep playing as long as you like.</p>
+
+<h3>Trading</h3>
+<div class="side"><div>
+<p>Buy with <kbd>2</kbd>, sell with <kbd>3</kbd>. In the market <kbd>S</kbd>/<kbd>X</kbd> choose, <kbd>M</kbd> buys and <kbd>N</kbd> sells. What a world makes is cheap there. These are typical prices:</p>
+<table><tr><th>Goods</th><th class="n">Farm</th><th class="n">Heavy industry</th></tr>
+<tr><td>Grain</td><td class="n"><b>4</b></td><td class="n">9</td></tr>
+<tr><td>Ore</td><td class="n"><b>7</b></td><td class="n">11</td></tr>
+<tr><td>Textiles</td><td class="n"><b>10</b></td><td class="n">13</td></tr>
+<tr><td>Spirits</td><td class="n"><b>17</b></td><td class="n">24</td></tr>
+<tr><td>Medicine</td><td class="n">35</td><td class="n"><b>28</b></td></tr>
+<tr><td>Machinery</td><td class="n">50</td><td class="n"><b>38</b></td></tr>
+<tr><td>Electronics</td><td class="n">78</td><td class="n"><b>60</b></td></tr>
+<tr><td>Artwork</td><td class="n"><b>86</b></td><td class="n">95</td></tr></table>
+</div><div><figure><img src="guide/market.png" alt="The market"><figcaption>Red marks banned goods.</figcaption></figure>
+<p style="margin-top:3mm">A good circuit: electronics or machinery out to a farm world, spirits or grain back. The charts (<kbd>I</kbd> and <kbd>O</kbd>) show each system's economy before you go.</p></div></div>
+
+<h3>Fuel</h3>
+<p>Refuel with <kbd>F</kbd> at a station. It is dearest at farm worlds and in lawless space, where it can be sold out. With a <b>fuel scoop</b> you can fill up for nothing by skimming the sun. Watch CT: too hot and you burn.</p>
+
+<h3>The law</h3>
+<p>STIMS and ARMS are banned. Every unit aboard when you launch adds to your record. Destroying a trader or firing on the police makes you WANTED at once. While you are, police follow you out of every station. Each jump to another system halves your record.</p>
+</section>
+
+<section>
+<h2>Moving up</h2>
+<h3 style="margin-top:0">Equipment (<kbd>4</kbd> at a station)</h3>
+<table><tr><th>Item</th><th class="n">Price</th><th class="n">Tech level</th><th>What it does</th></tr>
+<tr><td>Seeker missile</td><td class="n">30</td><td class="n">2</td><td>Homes in on the nearest ship</td></tr>
+<tr><td>Cargo pod</td><td class="n">80</td><td class="n">3</td><td>Room for 15 more units</td></tr>
+<tr><td>Cargo scoop</td><td class="n">90</td><td class="n">3</td><td>Picks up canisters, and ore from broken asteroids: fly into them</td></tr>
+<tr><td>Jammer</td><td class="n">60</td><td class="n">4</td><td>Destroys all seekers in flight</td></tr>
+<tr><td>Fuel scoop</td><td class="n">100</td><td class="n">5</td><td>Free fuel from the sun</td></tr>
+<tr><td>Auto-dock</td><td class="n">250</td><td class="n">6</td><td>Flies you in to dock</td></tr>
+<tr><td>Twin laser</td><td class="n">150</td><td class="n">7</td><td>Doubles your laser damage</td></tr>
+<tr><td>Shield booster</td><td class="n">120</td><td class="n">9</td><td>Shields recharge twice as fast</td></tr></table>
+<p>A station sells what its tech level allows. Your equipment moves with you when you change ships. <b>Good early buys:</b> the cargo pod, then the twin laser.</p>
+
+<h3>Ships (<kbd>5</kbd> at a station)</h3>
+<table><tr><th>Ship</th><th class="n">Price</th><th class="n">Hold</th><th class="n">Range</th><th class="n">Speed</th><th class="n">Seekers</th><th>Rank needed</th></tr>
+<tr><td>Kestrel</td><td class="n">600</td><td class="n">20</td><td class="n">7 ly</td><td class="n">32</td><td class="n">3</td><td>You start in one</td></tr>
+<tr><td>Swift</td><td class="n">1,100</td><td class="n">12</td><td class="n">12 ly</td><td class="n">44</td><td class="n">2</td><td>Pilot. Fast, and goes far</td></tr>
+<tr><td>Galleon</td><td class="n">1,800</td><td class="n">60</td><td class="n">9 ly</td><td class="n">24</td><td class="n">2</td><td>Gunner. The trader's ship, armoured</td></tr>
+<tr><td>Warhawk</td><td class="n">2,500</td><td class="n">15</td><td class="n">8 ly</td><td class="n">38</td><td class="n">4</td><td>Veteran. Armoured, with the quickest shields</td></tr></table>
+<p>Your old ship is worth 60% of its price in part exchange.</p>
+
+<div class="two"><div><h3>Ranks</h3>
+<table><tr><th>Rank</th><th class="n">Pirates destroyed</th></tr>
+<tr><td>Cadet</td><td class="n">0</td></tr><tr><td>Pilot</td><td class="n">3</td></tr><tr><td>Gunner</td><td class="n">8</td></tr><tr><td>Veteran</td><td class="n">20</td></tr>
+<tr><td>Ace</td><td class="n">45</td></tr><tr><td>Hotshot</td><td class="n">90</td></tr><tr><td>Legend</td><td class="n">170</td></tr></table></div>
+<div><h3>Bounties</h3>
+<table><tr><th>Pirate</th><th class="n">Credits</th></tr><tr><td>Dart: quick and fragile</td><td class="n">15</td></tr><tr><td>Mantis: carries a seeker</td><td class="n">25</td></tr><tr><td>Raptor: tough, with two seekers</td><td class="n">60</td></tr></table>
+<h3>Saving</h3>
+<p>Press <kbd>S</kbd> at a station and <kbd>L</kbd> to go back to that save. There is one save, so a new one replaces it. If your ship is destroyed, press <kbd>L</kbd> on the title screen to carry on from your last save. Your contract is saved too.</p></div></div>
+</section>
+</body></html>
