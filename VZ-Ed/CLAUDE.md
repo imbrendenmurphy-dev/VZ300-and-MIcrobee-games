@@ -876,3 +876,18 @@ Speed: 2,061 T a cell, about 15 frames for a full redraw (the first version took
 `hrb` once and only switches pages when a cell crosses one (row 5 and 10). Keep it that way.
 Without VZED.OVL there is no Save As (0.9), so a new untitled file can't be saved: the test cards carry it.
 Font: `src/hfont.py` (hand-drawn 5x7 + descenders) -> `hfont.inc`.
+
+## 14. Bold / underline (investigated 4 Dec 2026, not in VZ-ED yet)
+The user asked (after a suggestion in the VZ group) for bold and underline, also in the normal 32x16 mode.
+`tools/styletest/` (`py build.py` -> `STYLETST.VZ`) proves the 32x16 way in VZonPC: the colour set (latch
+bit 4) is switched while each scanline is drawn, so chosen letters are orange (lines 2-9 = bold) and the
+blank lines 10-11 under them are orange (underline). 1 character = 4 T, so it lands on whole characters
+(1 T = 2 pixels of shimmer at the edges). Beam lock as OCTOCHROME (IM2 + HALT + a FSREAD sample, fine phase
+`,` `.`): **not yet tried on a real VZ**; orange over composite may be hard to read there.
+Limits: two colour changes must be at least 2 characters apart (a single-letter style is too short: `LD (HL),r`
+is 7 T); every line of the picture needs the CPU (lines 118-309 of 312, and there is no interrupt between the
+field sync at line 0 and the picture, so the wait is lost too). In VZ-ED it could only run while waiting for a
+key: during a keystroke's work (1-3 fields) the styles would drop to plain green.
+Steady ways without timing: the hi-res style (double-struck letters, a real line), the 128x64 graphics style
+(another colour pair / its blank sixth row), PDF (Courier-Bold, a drawn line), Epson printers.
+Room: 8 bytes of main code are free, so resident code has to move to overlays first.

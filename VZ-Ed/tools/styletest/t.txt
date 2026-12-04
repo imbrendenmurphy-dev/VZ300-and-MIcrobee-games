@@ -1,0 +1,17 @@
+exp 16k
+sym styletst.sym
+vz STYLETST.VZ
+seconds 2
+snowreset
+screen a.png 2
+linelog 157
+frames 2
+linelog off
+frames 300
+screen b.png 2
+snow
+tap SPACE 4
+seconds 1
+screen c.png 2
+regs
+quit
