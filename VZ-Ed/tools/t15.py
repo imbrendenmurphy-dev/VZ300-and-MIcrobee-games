@@ -154,8 +154,32 @@ def part_edge():
     keys(m, [('CTRL', '-'), ('WAIT', 5), ('CTRL', '-'), ('WAIT', 5)], extra=10)
     check('NOTHING TO UNDO' in title(m), 'undo: only the changes in this part %r' % title(m))
 
+def part_deck():
+    print('== from VZ-DECK (PLAYTXT.VZ plug-in)')
+    shell = open('SHELL.VZ', 'rb').read(); plug = open('../out/PLAYTXT.VZ', 'rb').read(); ovl = open('../out/VZED.OVL', 'rb').read()
+    def txt(n): return ''.join('line %05d of a test file for VZ-DECK\r\n' % i for i in range(n)).encode()
+    files = [('A5K.TXT', txt(130)), ('B8K.TXT', txt(210)), ('C20K.TXT', txt(520))]
+    for i, (n, d) in enumerate(files):
+        c = Card(spc=8)
+        c.addfile(2, 'VZDOS.VZ', dos); c.addfile(2, 'SHELL.VZ', shell); c.addfile(2, 'PLAYTXT.VZ', plug); c.addfile(2, 'VZED.OVL', ovl)
+        for nn, dd in files: c.addfile(2, nn, dd)
+        c.finish()
+        m = VZ(dos[24:], c, maxlba=max(c.sec) + 5000); m.run(0x4004, frames=200); m.card = c
+        m.type_keys(['SPACE'] * i + ['RET']); m.run_script(extra=300)
+        t = buffer(m)[0]; big = n == 'C20K.TXT'
+        check(m.z.mem[sym['plugmode']] == 1 and len(t) > 0 and d.decode().replace('\r\n', '\n').startswith(t) and m.z.mem[sym['bigmode']] == big,
+              '%s (%d bytes) from VZ-DECK: opens%s %r' % (n, len(d), ' in parts' if big else '', title(m)))
+        if big:
+            nxt(m)
+            keys(m, ['X', ('CTRL', 'S'), ('WAIT', 300)], extra=100)
+            new = readf(m, '/C20K.TXT'); want = d.decode().replace('\r\n', '\n')
+            k = want.index('line 00157'); want = want[:k] + 'x' + want[k:]
+            check(new == want.replace('\n', '\r\n').encode() and readf(m, '/C20K.BAK') == d and cardok(m), '... part 2 edited and saved, .BAK, card clean')
+            keys(m, [('CTRL', 'Q'), ('WAIT', 300)], extra=200)
+            check('vz-deck' in m.text()[:40].lower(), '... CTRL+Q goes back to VZ-DECK')
+
 if __name__ == '__main__':
-    parts = {'walk': part_walk, 'save': part_save, 'edge': part_edge}
-    for p in (sys.argv[1:] or ['walk', 'save', 'edge']): parts[p]()
+    parts = {'walk': part_walk, 'save': part_save, 'edge': part_edge, 'deck': part_deck}
+    for p in (sys.argv[1:] or ['walk', 'save', 'edge', 'deck']): parts[p]()
     print('\n%d FAILED' % len(FAILS) if FAILS else '\nall passed')
     sys.exit(1 if FAILS else 0)

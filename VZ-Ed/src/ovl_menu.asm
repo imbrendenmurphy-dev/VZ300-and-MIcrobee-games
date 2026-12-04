@@ -278,13 +278,14 @@ zm_l2:  db 6
         db K_GOTO,"GO TO LINE   "
         db K_TOP,"GO TO TOP  ^T"
         db K_BOT,"GO TO END  ^B"
-zm_l3:  db 6
+zm_l3:  db 7
         db K_DISP,"DISPLAY    ^D"
         db K_WRAP,"WORD WRAP  ^W"
         db K_SHEET,"SHEET VIEW ^V"
         db K_INFO,"WORD COUNT   "
         db K_INS,"INS / OVR  ^L"
         db K_CAPS,"CAPS LOCK  ^U"
+        db K_COLR,"LIGHT/DARK   "
 zm_l4:  db 1
         db K_HELP,"KEYS       ^H"
 

@@ -27,6 +27,8 @@ init:
         ld (crlf),a
         ld (waitrel),a
         ld (cfg_ins),a
+        ld a,$40            ; (0.9) light green text unless VZED.CFG says dark
+        ld (tpol),a
         call clip_init
         ld hl,($FB45)       ; the folder VZ-DECK / the DOS is in
         ld (cwd),hl
@@ -35,6 +37,7 @@ init:
         call fs_init
         call cfg_load
         call joy_detect
+        call hr_detect      ; (0.9) a hi-res mod?
         call set_display
         call buf_clear
         ld a,(plugin)
@@ -431,10 +434,16 @@ cl_1:   ld a,(SECBUF+6)
         and 1
         ld (caps),a
         ld (cfg_caps),a
-        ld a,(SECBUF+7)     ; bit 0 insert mode, bit 1 word wrap (0.2)
-        and 3
+        ld a,(SECBUF+7)     ; bit 0 insert mode, bit 1 word wrap (0.2), bit 2 dark (0.9)
+        and 7
         ld (cfg_ins),a
         ld b,a
+        and 4
+        ld a,$40
+        jr z,cl_lt
+        xor a
+cl_lt:  ld (tpol),a
+        ld a,b
         and 1
         ld (insmode),a
         ld a,b
@@ -443,3 +452,46 @@ cl_1:   ld a,(SECBUF+6)
         ld (wrap),a
         ret
 
+
+; (0.9) hi-res mods: hires = 1 if OUT 32 pages the video RAM (Australian SHRG),
+; 2 if OUT ($D0) does (German), else 0.  A test byte is written to page 3 and
+; must read back there while page 0 keeps its own byte (a fourth 2K page is
+; needed: the font lives there).  On a VZ without a mod the write lands in the
+; normal video RAM and is put back at once.
+hr_detect:
+        ld a,1
+        ld (hires),a
+        call hd_try
+        ret z
+        ld a,8              ; not usable: back to its normal mode in case there is one
+        out (32),a
+        ld a,2
+        ld (hires),a
+        call hd_try
+        ret z
+        xor a
+        ld (hires),a
+        ret
+hd_try: ld hl,VRAM
+        ld b,(hl)           ; page 0's byte
+        ld a,3
+        call hr_page
+        ld a,b
+        cpl
+        ld (hl),a
+        xor a
+        call hr_page
+        ld a,(hl)
+        cp b
+        jr nz,hd_no         ; it went to page 0: no paging
+        ld a,3
+        call hr_page
+        ld c,(hl)
+        xor a
+        call hr_page
+        ld a,b
+        cpl
+        cp c                ; Z: page 3 kept it
+        ret
+hd_no:  ld (hl),b
+        ret

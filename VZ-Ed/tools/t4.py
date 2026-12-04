@@ -36,11 +36,11 @@ run('512B clusters, fragmented', dict(spc=1,fatsz=64), s2,
 def s3(c):
     for i in range(16-4): c.addfile(2,'F%02d.TXT'%i,b'f')   # root cluster: 16 entries (spc=1)
 run('folder needs another cluster', dict(spc=1,fatsz=64), s3,
-    text_for('new file')+[('CTRL','A')]+text_for('extra')+['RET'], {'/EXTRA.TXT':b'new file'})
+    text_for('new file')+[('CTRL','A'),('WAIT',90)]+text_for('extra')+['RET'], {'/EXTRA.TXT':b'new file'})
 # 4. card full: save must fail cleanly
 def s4(c): c.addfile(2,'A.TXT',b'a'); c.fill_used(2,c.totclus-len(c.fat)+2-6)
 run('card nearly full', dict(spc=1,fatsz=64,totclus=600), s4,
-    text_for('a'*3000)+[('CTRL','A')]+text_for('wontfit')+['RET'])
+    text_for('a'*3000)+[('CTRL','A'),('WAIT',90)]+text_for('wontfit')+['RET'])
 # 5. FSInfo hint points into used space / past the end
 def s5(c): c.addfile(2,'HINT.TXT',b'hint')
 run('stale free-space hint', dict(spc=8,fatsz=64,nf=5), s5,

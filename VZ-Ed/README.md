@@ -1,4 +1,4 @@
-# VZ-ED 0.8
+# VZ-ED 0.9
 
 A full-screen text editor for the Dick Smith VZ300 / VZ200 with the BennVenn SD loader and 128K.
 It reads and writes text files straight on the SD card and works hand in hand with VZ-DECK.
@@ -12,7 +12,7 @@ Copy the three files to the **root** of the SD card:
 | File | What it does |
 |---|---|
 | `VZED.VZ` | Run it from VZ-DECK (or the DOS) to start a new document. Quitting restarts into VZ-DECK. |
-| `VZED.OVL` | Help, the sheet view, the menu bar, PDF export, printing, BASIC programs, the hex viewer, bookmarks, go to line, word count, big files and quitting (see "Overlays" below). Without it the editor still works; those say `VZED.OVL MISSING OR OLD` (CTRL+Q then just restarts, without saving the settings). |
+| `VZED.OVL` | Help, the sheet view, the menu bar, PDF export, printing, BASIC programs, the hex viewer, bookmarks, go to line, word count, big files and quitting (see "Overlays" below). Without it you can still type and save a file that has a name, but Save As (so also saving a new, untitled file) and those say `VZED.OVL MISSING OR OLD` (CTRL+Q then just restarts, without saving the settings). |
 | `PLAYTXT.VZ` | VZ-DECK plug-in. Press RETURN on any `.TXT` file in VZ-DECK and it opens in VZ-ED. Quitting goes straight back to VZ-DECK, in the same folder. |
 
 `VZED.VZ` and `PLAYTXT.VZ` are the same program; one byte tells them apart. Always copy all three
@@ -26,9 +26,21 @@ with it on real hardware.**
 | Text, capitals inverse | 32 x 16 | Lower case reads normally; capitals show inverse. Best for prose. |
 | Text, lower case inverse | 32 x 16 | The classic VZ way. |
 | Graphics | 32 x 10 | 128x64 four-colour mode with a 4x6 font: real lower case, blue on green, red title bar. |
+| Hi-res (only on a VZ with a 256x192 mod) | 32 x 16 | 256x192 with an 8x8 font: real lower case with descenders, at the full 16 rows. |
 
-The style you choose is remembered in `VZED.CFG` in the root folder (written only when you quit
-after changing a setting).
+**Light or dark green (VIEW > LIGHT/DARK).** The two text styles show light green paper with dark
+letters (the default since 0.9), or the VZ's usual dark green paper with bright letters. In the
+"capitals inverse" style the capitals are then the other way round. The hi-res style follows it too.
+
+**Hi-res mods.** At start-up VZ-ED checks for the Australian super hi-res mod (`OUT 32`) and the
+German hi-res mod (`OUT ($D0)`): it writes one test byte to the fourth 2K video page and checks it
+stays there (on a normal VZ the byte lands in the screen and is put back at once). If it finds one,
+CTRL+D gets a fourth style. The 8x8 font is kept in the mod's fourth video page, so it costs no
+memory. **Tried only in VZonPC**, whose German mod follows MAME and is not verified; the hi-res
+style is not remembered in `VZED.CFG` (VZ-ED starts in the first style).
+
+The style and light / dark are remembered in `VZED.CFG` in the root folder (written only when you
+quit after changing a setting).
 
 The cursor is a blinking block: blue in insert mode, red in overtype mode.
 
@@ -188,7 +200,7 @@ All commands are CTRL + a key. CTRL+H shows these on screen.
 | CTRL + S | save |
 | CTRL + A | save as (type `NAME` or `NAME.EXT`; no extension means `.TXT`) |
 | CTRL + N | new file |
-| CTRL + D | display style |
+| CTRL + D | display style (VIEW > LIGHT/DARK: light or dark green) |
 | CTRL + W | word wrap on / off |
 | CTRL + V | sheet view (needs `VZED.OVL`) |
 | CTRL + I | menu bar (needs `VZED.OVL`); joystick fire opens it too |
@@ -269,12 +281,14 @@ Other details:
   layout against the DOS first and refuses to save (`CARD FORMAT NOT SUPPORTED`) if anything doesn't
   match, rather than guess.
 
-## Limits in 0.8
+## Limits in 0.9
 
 * Text files up to 11,264 bytes are edited whole (0.7 gave 1K of the text buffer to the undo history;
   0.3-0.6: 12,288); text files up to 65,535 bytes in parts (see "Big files"); anything bigger only in
   the hex viewer.
 * Fixed in 0.2: in 0.1 the screen went blank when a long line scrolled sideways.
+* Fixed in 0.9: marked text in the text styles showed as cursor blocks where the cursor had passed
+  over it (since 0.2). Fixed in 0.8.1: big files opened from VZ-DECK said FILE TOO BIG.
 * Fixed in 0.6: the Save As prompt didn't take a `.`, so you couldn't give a file your own extension.
 * Undo remembers about 1.1K of changes, and no redo.
 * Sectors beyond the first 8 GB of a card can't be reached (the same limit as the DOS).
@@ -284,16 +298,16 @@ Other details:
 | | |
 |---|---|
 | Needs | VZ300 / VZ200, BennVenn SD loader with 128K, VZDOS 2.31 or 2.32 |
-| Program | `$A000`-`$C5F4`, plus tables, font, messages and the overlay loader copied at start-up to `$984F`-`$9FF0`; the start-up code runs once from the empty text buffer (`$F200`) |
-| Undo history | `$C5F5`-`$C9FF` (1,035 bytes) |
+| Program | `$A000`-`$C5F7`, plus tables, font, messages and the overlay loader copied at start-up to `$9861`-`$9FE5`; the start-up code runs once from the empty text buffer (`$F200`) |
+| Undo history | `$C5F8`-`$C9FF` (1,032 bytes) |
 | Text buffer | `$CA00`-`$F5FF` (11,264 bytes, gap buffer) |
-| Overlays | `VZED.OVL`: 3K slots (0 help, 1 sheet view, 2 menu bar, 3 PDF, 4 print, 5 open .VZ / hex view, 6 save BASIC, 7 bookmarks / go to line / word count, 8 quit, 9 big files in parts) loaded to `$8900` |
+| Overlays | `VZED.OVL`: 3K slots (0 help, 1 sheet view, 2 menu bar, 3 PDF, 4 print, 5 open .VZ / hex view, 6 save BASIC, 7 bookmarks / go to line / word count, 8 quit, 9 big files in parts, 10 Save As, 11 hi-res font) loaded to `$8900` |
 | Printer | VZ printer interface: busy = bit 0 of `IN ($00)`, data `OUT ($0E)`, strobe `OUT ($0D)` (as the ROM) |
 | Work RAM | `$8000`-`$9FFF`: screen shadow, folder list (200 entries), variables |
 | Clipboard | spare 10K SRAM bank at `$4000`-`$67FF` (`OUT ($37),3`), or 3,328 bytes at `$8900` |
 | Untouched | `$7800`-`$7FFF` (BASIC's and VZ-DECK's variables) and `$FA00`-`$FFFF` (the DOS's RAM) |
 | DOS calls | read sector `$575D`, write sector `$568C` (and VZ-DECK's reload routine on exit) |
-| Screen | MC6847 text 32x16, or mode 1 128x64 4-colour with a 4x6 font |
+| Screen | MC6847 text 32x16 (light or dark green), mode 1 128x64 4-colour with a 4x6 font, or 256x192 with an 8x8 font on a hi-res mod |
 | Speed | a keystroke redraws in 1.2 to 1.7 frames (word wrap: 1.4 to 2.1); key repeat every 3 frames |
 
 ## Building
@@ -306,7 +320,7 @@ and `SHELL.VZ` from the VZ-DECK release into `tools/` first) and the tests:
 against a model, `t6` screenshots, `t7` timing, `t9` the 0.2 features (word wrap checked against a
 model, blocks, find / replace), `t10` word wrap timing, `t11` overlays, the sheet view (checked
 dot for dot against a model) and the menu bar, `t12` PDF export (checked as a PDF and line by line)
-and printing, `t13` BASIC programs (against lines typed into the real ROM) and the hex viewer, `t14` undo (random edits undone all the way back), bookmarks, go to line, word count, `t15` big files in parts (every part, saves checked against
+and printing, `t13` BASIC programs (against lines typed into the real ROM) and the hex viewer, `t14` undo (random edits undone all the way back), bookmarks, go to line, word count, `t16` light / dark, marked text, Save As, `t15` big files in parts (every part, saves checked against
 the file edited in Python).
 `tools/basic.py` is a Python model of the ROM's tokeniser and LIST.
 

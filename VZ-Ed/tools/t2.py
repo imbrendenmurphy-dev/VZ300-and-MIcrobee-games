@@ -6,7 +6,7 @@ readme=b'VZ-ED test file\r\nSecond line with Mixed Case\r\n\r\nThe quick brown f
 def mkcard(**kw):
     c=Card(**kw)
     c.addfile(2,'VZDOS.VZ',dos)
-    c.addfile(2,'SHELL.VZ',ed)
+    c.addfile(2,'SHELL.VZ',ed); c.addfile(2,'VZED.OVL',open('../out/VZED.OVL','rb').read())   # (0.9: Save As is an overlay)
     c.addfile(2,'README.TXT',readme)
     c.addfile(2,'UNIX.TXT',b'one\ntwo\nthree\n')
     d=c.mkdir(2,'DOCS')

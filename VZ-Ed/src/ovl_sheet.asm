@@ -68,6 +68,12 @@ zp_2:   ld hl,(zP)
         ld (zR),hl
         jr nc,zp_l
         ld (zNR),hl
+        ld a,(hires)        ; (0.9) Australian hi-res mod: its normal modes again
+        dec a
+        jr nz,zs_hr
+        ld a,8
+        out (32),a
+zs_hr:
         ld a,$08            ; graphics mode 1, cleared
         ld (LATCH),a
         ld hl,VRAM

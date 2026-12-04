@@ -92,6 +92,7 @@ K_BIG   equ 132             ; (0.8) open a big file in parts: overlay slot 9
 K_GOTO  equ 133             ; (0.7) menu: go to line   } all three: overlay
 K_INFO  equ 134             ; (0.7) menu: word count   } slot 7 (ovl_tools),
 K_SETMK equ 135             ; (0.7) CTRL+0: set a mark } told apart by ovkey
+K_COLR  equ 145             ; (0.9) menu: light / dark green text
 K_MK1   equ 136             ; (0.7) CTRL+1..9: go to bookmark 1..9 (slot 7 too)
 
         include "vars.inc"
@@ -99,7 +100,7 @@ K_MK1   equ 136             ; (0.7) CTRL+1..9: go to bookmark 1..9 (slot 7 too)
         org $A000
 entry:  jp start
 plugin: db 0                ; 1 = PLAYTXT.VZ (VZ-DECK plug-in), 0 = VZED.VZ
-        db "VZ-ED 0.8 VIBED BY BPM 2026",0
+        db "VZ-ED 0.9 VIBED BY BPM 2026",0
 
 ; ===========================================================================
 start:  di
@@ -116,7 +117,8 @@ start:  di
         ld a,(plugmode)
         or a
         jr z,st_go
-        call load_file
+        ld hl,HO+10         ; (0.8.1) as from the file list: HO+10 is laid out like a
+        call open_file      ; record (type, name 8+3), so big files open in parts too
         jr c,st_go
         ld hl,HO+11
         ld de,fname
@@ -195,6 +197,8 @@ c_menu: ld a,2
         jp ovl_run
 c_ovl:  cp K_UNDO
         jp z,c_undo
+        cp K_COLR
+        jr z,c_colr
         ld (ovkey),a
         cp K_BIG
         jr z,co_big
@@ -205,6 +209,14 @@ co_s:   sub 126             ; K_PDF -> slot 3, K_PRINT -> slot 4
         jp ovl_run
 co_big: ld a,9
         jp ovl_run
+c_colr: ld a,(tpol)         ; (0.9) light green text <-> dark green text
+        xor $40
+        ld (tpol),a
+        ld hl,m_light
+        jr nz,cc_1
+        ld hl,m_dark
+cc_1:   call set_msg
+        jp invalidate
 
 ; (0.8) a big file in parts: past the last line -> the next part, before the
 ; first line -> the one before (overlay slot 9, after SAVE CHANGES? if needed)
@@ -319,7 +331,19 @@ c_disp: ld a,(dstyle)
         inc a
         cp 3
         jr c,cd_1
-        xor a
+        jr nz,cd_z          ; (0.9) from hi-res back to the first
+        ld a,(hires)
+        or a
+        jr z,cd_z
+        ld a,11             ; a hi-res mod: overlay slot 11 puts the font in its
+        call ovl_run        ; fourth video page and switches to style 3
+        ld a,(dstyle)
+        cp 3
+        ret z
+        xor a               ; (VZED.OVL missing: its message stays)
+        ld (dstyle),a
+        jp set_display
+cd_z:   xor a
 cd_1:   ld (dstyle),a
         call set_display
         ld a,(dstyle)
@@ -891,7 +915,22 @@ render: ld a,2
         ld de,SCR
         add hl,de
         set 7,(hl)
-rn_f:   jp flush
+rn_f:   ld hl,(lastcc)      ; (0.9) the cursor and marked text have the same SCR
+        ld de,(curcell)     ; byte, so the cells the cursor left and reached are
+        ld (lastcc),de      ; drawn again (they kept the old look before 0.9)
+        call rn_inv
+        ex de,hl
+        call rn_inv
+        jp flush
+rn_inv: ld a,h
+        inc a
+        ret z
+        push de
+        ld de,OLD
+        add hl,de
+        ld (hl),$FE
+        pop de
+        ret
 
 set_rows:                   ; row 0 title bar, other rows = A>>1 (1 doc / 0 plain)
         srl a
@@ -1263,7 +1302,14 @@ show_status:                ; put a message up straight away (before slow work)
 ;  inverse), 2 = 128x64 4-colour graphics with a 4x6 font (32x10).
 ; ===========================================================================
 set_display:
-        ld a,(dstyle)
+        ld a,(hires)        ; (0.9) Australian hi-res mod: normal modes, page 0
+        dec a
+        jr nz,sd_0
+        ld a,8
+        out (32),a
+sd_0:   ld a,(dstyle)
+        cp 3
+        jr z,sd_h
         cp 2
         jr z,sd_g
         ld a,16
@@ -1281,7 +1327,9 @@ sd_t:   ld (tinvm),a
         ld hl,VRAM
         ld de,VRAM+1
         ld bc,511
-        ld (hl),$20
+        ld a,(tpol)         ; (0.9) light or dark green
+        or $20
+        ld (hl),a
         ldir
         jr sd_c
 sd_g:   ld a,10
@@ -1295,6 +1343,28 @@ sd_g:   ld a,10
         ld bc,2047
         ld (hl),0
         ldir
+        jr sd_c
+sd_h:   ld a,16             ; (0.9) hi-res: 32 x 16 cells of 8 x 12 pixels
+        ld (nrows),a
+        ld hl,0*256+2
+        ld (ncells),hl
+        ld a,(hires)
+        dec a
+        ld a,$08            ; Australian: AG, the mode is in OUT 32
+        jr z,sd_h1
+        ld a,$0A            ; German: AG + bit 1 (GM0, GM2)
+sd_h1:  ld (LATCH),a
+        ld a,2              ; clear pages 2, 1, 0 (page 3 holds the font)
+sd_hl:  push af
+        call hr_page
+        ld hl,VRAM
+        ld de,VRAM+1
+        ld bc,2047
+        ld (hl),0
+        ldir
+        pop af
+        dec a
+        jp p,sd_hl
 sd_c:   ld a,(nrows)
         dec a
         ld (docrows),a
@@ -1366,6 +1436,8 @@ dc_go:  ld a,c
         ld a,(dstyle)
         cp 2
         jr z,gcell
+        cp 3
+        jp z,hr_cell        ; (0.9) hi-res
         ; ---- text mode
         ld hl,VRAM
         add hl,bc
@@ -1412,7 +1484,12 @@ tc_nh:  bit 1,d
         ld a,b
         jr z,tc_st
 tc_inv: or $40
-tc_st:  ld (hl),a
+tc_st:  bit 7,a             ; (0.9) light green: every letter the other way round
+        jr nz,tc_s2         ; (not the semigraphics cursor block)
+        ld b,a
+        ld a,(tpol)
+        xor b
+tc_s2:  ld (hl),a
         ret
 gcell:  ; ---- graphics mode: colour pair (CTAB sits in the upper half of TTAB's page)
         bit 7,e
@@ -1497,6 +1574,115 @@ gc_row: and $0F             ; one pixel row: nibble + colour pair -> 2bpp byte
         ret nc
         inc h
         ret
+; (0.9) hi-res mods (256 x 192, 2K pages at $7000): A = page.  Australian: OUT 32
+; = 28 + page (mode 7 = 256 x 192); German: OUT ($D0) = page.  Keeps BC DE HL.
+hr_page: push bc
+        ld b,a
+        ld a,(hires)
+        dec a
+        ld c,$D0
+        jr nz,hp_g
+        ld a,28
+        add a,b
+        ld b,a
+        ld c,32
+hp_g:   out (c),b
+        pop bc
+        ret
+hr_cell:                    ; a cell as 8 x 12 pixels; the 8 x 8 font is in page 3
+        ld a,c
+        and 31
+        ld (ccol),a
+        ld hl,0             ; H = $FF inverse, L = $FF underline
+        bit 7,e
+        jr z,hr_nh
+        bit 0,d
+        jr z,hr_pl
+        ld a,(dsel)         ; selected text, or the cursor (insert) inverse;
+        or a                ; the overtype cursor underlined
+        jr nz,hr_iv
+        ld a,(insmode)
+        or a
+        jr nz,hr_iv
+        dec l
+        jr hr_m
+hr_pl:  bit 1,d
+        jr nz,hr_m          ; a hole in the title bar (prompt cursor)
+        jr hr_iv
+hr_nh:  bit 1,d
+        jr z,hr_m           ; the title bar: inverse
+hr_iv:  dec h
+hr_m:   ld a,(tpol)         ; light green: green paper, black letters
+        or a
+        jr z,hr_m2
+        ld a,h
+        cpl
+        ld h,a
+hr_m2:  ld (hrm),hl
+        ld a,e
+        and $7F
+        sub 32
+        jr nc,hr_c
+        xor a
+hr_c:   ld l,a
+        ld h,0
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        ld de,VRAM          ; the glyph (page 3) to rows 2-9 of hrb
+        add hl,de
+        ld a,3
+        call hr_page
+        ld de,hrb+2
+        ld bc,8
+        ldir
+        ld hl,(hrm)
+        ld c,h              ; C = inverse
+        ld h,l
+        ld (hrb+10),hl      ; rows 10-11: the underline (rows 0-1 stay 0)
+        ld a,(crow)         ; 12 lines of 32 bytes a row = crow * 384
+        ld h,a
+        ld l,0
+        ld d,h
+        ld e,l
+        srl d
+        rr e
+        add hl,de
+        ld a,h
+        rrca
+        rrca
+        rrca
+        and 3               ; its 2K page
+        ld (hrm),a
+        call hr_page
+        ld a,h
+        and 7
+        or VRAM/256
+        ld h,a
+        ld a,(ccol)
+        or l
+        ld l,a
+        ld de,hrb
+        ld b,12
+hr_r:   ld a,(de)
+        inc de
+        xor c
+        ld (hl),a
+        ld a,l
+        add a,32
+        ld l,a
+        jr nc,hr_n
+        inc h
+        bit 3,h             ; past $77FF: the next page
+        jr z,hr_n
+        ld h,VRAM/256
+        ld a,(hrm)
+        inc a
+        call hr_page
+hr_n:   djnz hr_r
+        xor a
+        jp hr_page
+
 ROWBASE: dw VRAM,VRAM+192,VRAM+384,VRAM+576,VRAM+768
         dw VRAM+960,VRAM+1152,VRAM+1344,VRAM+1536,VRAM+1728
 

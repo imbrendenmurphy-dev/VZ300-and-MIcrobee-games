@@ -10,7 +10,7 @@ def para(n):
     return '\r\n'.join(out).encode()[:n]
 def run(name, card_kw, setup, script, expect=None, frames=150):
     kw=dict(card_kw); kw.pop('nf',None); c=Card(**kw)
-    c.addfile(2,'VZDOS.VZ',dos); c.addfile(2,'SHELL.VZ',ed)
+    c.addfile(2,'VZDOS.VZ',dos); c.addfile(2,'SHELL.VZ',ed); c.addfile(2,'VZED.OVL',open('../out/VZED.OVL','rb').read())   # (0.9: Save As is an overlay)
     big=setup(c); c.finish(nextfree=card_kw.get('nf'))
     m=VZ(dos[24:],c,maxlba=max(c.sec)+70000)
     m.run(0x4004,frames=frames)
@@ -26,7 +26,7 @@ def run(name, card_kw, setup, script, expect=None, frames=150):
 # 4. card full: save must fail cleanly
 def s4(c): c.addfile(2,'A.TXT',b'a'); c.fill_used(2,c.totclus-len(c.fat)+2-1)
 m,c4,f4=run('card nearly full', dict(spc=1,fatsz=64,totclus=600), s4,
-    text_for('a'*700)+[('CTRL','A')]+text_for('wontfit')+['RET'])
+    text_for('a'*700)+[('CTRL','A'),('WAIT',90)]+text_for('wontfit')+['RET'])
 
 print('files:',sorted(k for k in f4 if k[0]=='/'))
 fs=FS(c4.sec);F=fs.fat();print('free clusters',sum(1 for x in F[2:fs.nclus+2] if x==0))

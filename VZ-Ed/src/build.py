@@ -2,7 +2,7 @@
 Needs Python 3 only.  The assembler is tools/zasm.py."""
 import os, sys, subprocess, zlib
 OVERLAYS = ['ovl_help', 'ovl_sheet', 'ovl_menu', 'ovl_pdf', 'ovl_print', 'ovl_vzopen', 'ovl_bsave',
-            'ovl_tools', 'ovl_quit', 'ovl_big']   # slots 0-9
+            'ovl_tools', 'ovl_quit', 'ovl_big', 'ovl_saveas', 'ovl_hires']   # slots 0-11
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
@@ -10,6 +10,7 @@ import gen
 
 def build():
     gen.gen_vars(); gen.gen_tables(); gen.gen_basic()
+    import hfont; hfont.gen_hfont()
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
     binf = os.path.join(ROOT, 'out', 'vzed.bin'); symf = os.path.join(ROOT, 'out', 'vzed.sym')
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'zasm.py'), 'vzed.asm',

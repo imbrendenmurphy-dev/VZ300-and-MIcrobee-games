@@ -142,4 +142,9 @@ bws equ $9847
 bwl equ $9849
 bwlf equ $984B
 lnbase equ $984D
-VARS_END equ $984F
+hires equ $984F
+hrm equ $9850
+tpol equ $9852
+lastcc equ $9853
+hrb equ $9855
+VARS_END equ $9861

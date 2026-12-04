@@ -13,7 +13,6 @@ m_saving: db "SAVING...",0
 s_repl: db "REPLACE: ",0
 m_notfound: db "NOT FOUND",0
 s_replaced: db " REPLACED",0
-s_saveas: db "SAVE AS: ",0
 s_untitled: db "UNTITLED",0
 m_new:  db "NEW FILE",0
 m_markoff: db "MARK OFF",0
@@ -28,3 +27,5 @@ s_txt:  db "TXT"
 s_bak:  db "BAK"
 s_ins:  db "INS",0
 m_clipempty: db "CLIPBOARD EMPTY",0
+m_light: db "TEXT: LIGHT GREEN",0
+m_dark: db "TEXT: DARK GREEN",0

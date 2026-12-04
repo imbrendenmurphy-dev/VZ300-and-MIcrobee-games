@@ -27,7 +27,9 @@ VARS = [('gs',2),('ge',2),('top',2),('hs',2),('curln',2),('goal',2),('curcell',2
  ('utop',2),('useal',1),('ujoin',1),('uovr',1),('uty',1),('ukind',1),('upos',2),('ulen',2),('usrc',2),
  ('udsz',2),('uend',2),('mkp',2),('mkn',2),('marks',18),('ovkey',1),
  # 0.8
- ('bigmode',1),('bigop',1),('bsrc',3),('bsz',2),('bws',2),('bwl',2),('bwlf',2),('lnbase',2)]
+ ('bigmode',1),('bigop',1),('bsrc',3),('bsz',2),('bws',2),('bwl',2),('bwlf',2),('lnbase',2),
+ # 0.9
+ ('hires',1),('hrm',2),('tpol',1),('lastcc',2),('hrb',12)]
 def gen_vars():
     a = 0x9730; out = ['VARS equ $%04X' % a]          # right after DPTR
     for n, s in VARS:
@@ -49,7 +51,7 @@ ROWS = [['T','W',None,'E','Q','R'],
         ['H','L',':','K',';','J']]
 K = dict(LEFT=1,RIGHT=2,UP=3,DOWN=4,PGUP=5,PGDN=6,TOP=7,BOT=8,HOME=9,END=10,BS=11,DEL=12,RET=13,
          INS=14,CAPS=15,OPEN=16,SAVE=17,SAVEAS=18,NEW=19,QUIT=20,DISP=21,HELP=22,
-         MARK=24,COPY=25,CUT=26,PASTE=27,FIND=28,NEXT=29,REPL=30,WRAP=31,SHEET=127,MENU=128,UNDO=131,SETMK=135,
+         MARK=24,COPY=25,CUT=26,PASTE=27,FIND=28,NEXT=29,REPL=30,WRAP=31,SHEET=127,MENU=128,UNDO=131,SETMK=135,COLR=145,
          MK1=136,MK2=137,MK3=138,MK4=139,MK5=140,MK6=141,MK7=142,MK8=143,MK9=144)
 SHIFT = {'1':'!','2':'"','3':'#','4':'$','5':'%','6':'&','7':"'",'8':'(','9':')','0':'@',
          '-':'=',';':'+',':':'*',',':'<','.':'>',' ':' '}

@@ -8,7 +8,17 @@
         org OVLA
         dw 0
         call cfg_save
-exit:   xor a               ; back to text mode, clear the screen
+exit:   ld a,(hires)        ; (0.9) a hi-res mod: its normal mode, page 0
+        or a
+        jr z,zq_0
+        dec a
+        ld a,8
+        jr z,zq_a
+        xor a
+        out ($D0),a
+        jr zq_0
+zq_a:   out (32),a
+zq_0:   xor a               ; back to text mode, clear the screen
         ld (LATCH),a
         ld hl,VRAM
         ld de,VRAM+1
@@ -127,9 +137,18 @@ cs_new: ld hl,CFGBUF
         call setname
         jp write_new
 
-ins_byte:                   ; A = insert mode + 2 * word wrap
+ins_byte:                   ; A = insert mode + 2 * word wrap + 4 * dark green (0.9)
+        ld a,(tpol)
+        cpl
+        and $40
+        rrca
+        rrca
+        rrca
+        rrca
+        ld b,a
         ld a,(wrap)
         add a,a
+        or b
         ld b,a
         ld a,(insmode)
         or b
