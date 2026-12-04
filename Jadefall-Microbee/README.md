@@ -43,8 +43,8 @@ More in [docs/TECHNICAL.md](docs/TECHNICAL.md); what has been tested is in [docs
 ## Build and test
 
 Python 3 with Pillow and numpy: `py tools/build.py` paints the rooms, makes the sprites, assembles the program and
-writes the disk. `py tools/build.py --code` reassembles the program only. The tests use uBonPC's `ubemu.exe`
-(`Documents\Microbee\uBonPC`).
+writes the disk. `py tools/build.py --code` reassembles the program only. The tests use `ubemu.exe` from
+uBonPC, looked for in `..\Microbee\uBonPC` beside this folder. The bot needs a version with `snap`, `restore` and `-i`.
 
 | | |
 |---|---|
