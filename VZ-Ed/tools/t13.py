@@ -90,8 +90,7 @@ def part_basic():
     m2 = machine([('P2.VZ', p2)]); open_n(m2, 0)
     keys(m2, [('CTRL', 'S'), ('WAIT', 150)], extra=60)
     check(text_of(m2) == detokenise(p2[24:])[0] and readf(m2, '/P2.VZ') == p2, 'second ROM program: open + save gives the same file')
-    star = open('../../StarBlaster2_VZ300/ref/STARBLAS.VZ', 'rb').read() if os.path.exists('../../StarBlaster2_VZ300/ref/STARBLAS.VZ') \
-        else vzfile(NAME, PROG + bytes(range(256)) * 4)
+    star = vzfile(NAME, PROG + bytes(range(256)) * 4)      # (1.0: STARBLAS.VZ itself, 10,543 bytes, no longer fits the buffer)
     m2 = machine([('STAR.VZ', star), ('A.TXT', b'old\r\n')]); open_n(m2, 0); open_n(m2, 2)   # A.TXT, SHELL.VZ, STAR.VZ
     check(title(m2).startswith('HEX VIEW'), 'BASIC with machine code after it: hex view (%r)' % title(m2))
     keys(m2, ['Q', ('WAIT', 20)], extra=20)

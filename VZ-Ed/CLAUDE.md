@@ -16,13 +16,13 @@ anything that writes to their SD card.
 
 | | |
 |---|---|
-| Version | **0.9** (27 Nov 2026): 0.8 + light / dark green text (VIEW menu, light by default: the user wants it), a hi-res display style on VZs with the Australian or German 256x192 mod (found at start-up), Save As moved to overlay slot 10, marked-text redraw bug fixed. 0.8.1: big files opened from VZ-DECK. 0.8 = 0.7 + big text files (11K-64K) edited in 6K parts, saved by splicing the part into the whole file (overlay slot 9). 0.7 = 0.6 + undo (CTRL+-), bookmarks (CTRL+0 set, CTRL+1-9 go), go to line and word count (menus, overlay slot 7); quitting moved to overlay slot 8; start-up code moved out of the main program; text buffer 11,264 bytes (1K to undo, the user chose this). 0.6 = 0.5 + BASIC `.VZ` programs edited as text and a hex viewer (overlay slots 5 and 6). 0.5 = SAVE AS PDF and PRINT (FILE menu, overlay slots 3 and 4). 0.4 = menu bar (CTRL+I / joystick fire, overlay slot 2). 0.3 = overlays (`VZED.OVL`, help moved there) + sheet view (CTRL+V). Older versions in `release/0.8/` ... `release/0.1/`. |
+| Version | **1.0** (4 Dec 2026): 0.9 + `*bold*` and `_underline_` (shown in every display style, PDF, Epson printers; section 13.12; the user chose visible marks), text buffer 10,240. 0.9 = 0.8 + light / dark green text (VIEW menu, light by default: the user wants it), a hi-res display style on VZs with the Australian or German 256x192 mod (found at start-up), Save As moved to overlay slot 10, marked-text redraw bug fixed. 0.8.1: big files opened from VZ-DECK. 0.8 = 0.7 + big text files (11K-64K) edited in 6K parts, saved by splicing the part into the whole file (overlay slot 9). 0.7 = 0.6 + undo (CTRL+-), bookmarks (CTRL+0 set, CTRL+1-9 go), go to line and word count (menus, overlay slot 7); quitting moved to overlay slot 8; start-up code moved out of the main program; text buffer 11,264 bytes (1K to undo, the user chose this). 0.6 = 0.5 + BASIC `.VZ` programs edited as text and a hex viewer (overlay slots 5 and 6). 0.5 = SAVE AS PDF and PRINT (FILE menu, overlay slots 3 and 4). 0.4 = menu bar (CTRL+I / joystick fire, overlay slot 2). 0.3 = overlays (`VZED.OVL`, help moved there) + sheet view (CTRL+V). Older versions in `release/0.9/` ... `release/0.1/`. |
 | Real hardware status | **NO VERSION HAS BEEN TESTED ON A REAL VZ YET** (the user tried 0.2 in VZonPC, which runs the real VZDOS). Everything below marked "verified" was verified in the emulators only. The user asked for 0.2 before reporting on 0.1. |
 | Outputs | `out/VZED.VZ` (standalone) and `out/PLAYTXT.VZ` (VZ-DECK plug-in), same code, byte `$A003` = 0 / 1; `out/VZED.OVL` (overlays, root of the card, section 13). |
-| Release copies | `release/` (0.9, identical to `out/`), `release/0.8/` ... `release/0.1/`, `dist/VZ-ED-0.9.zip` (`py tools\package.py`) |
+| Release copies | `release/` (1.0, identical to `out/`), `release/0.9/` ... `release/0.1/`, `dist/VZ-ED-1.0.zip` (`py tools\package.py`) |
 | Build | `py src\build.py` (Windows) / `python3 src/build.py`. Python 3 only, no packages. |
-| Code size | code `$A000`-`$C5F7`; "tail" (tables, font, all messages, the overlay loader) `$9861`-`$9FE5`, stored after the code in the file and copied down at start-up; start-up code (`init.asm`) stored after the tail, copied to `INITRUN` `$F200` and run once (section 13.9); undo history `UBUF` = code end .. `UBEND` = `BUFS` `$CA00` (1,032 bytes, must stay >= 1K, asserted); text buffer `$CA00`-`$F5FF` (**11,264 bytes**; 0.3-0.6 12,288). Room left: **8 bytes of code** before the history drops to 1K, 26 bytes of tail before `$A000`: anything new must be an overlay, or move resident code out first (careful: the messages before `tables.inc` must stay below KTAB `$9900`, see 12.6). New features go in overlays (section 13). |
-| Handover check | `py src\build.py` must reproduce `release/VZED.VZ` MD5 `cf46d1bd824ad0f3570dd8ea7514b761`, `release/PLAYTXT.VZ` `0b839df65585ba774250fdb57a3053c4` and `release/VZED.OVL` `8abf6781f596cb87365f6833d6a9af70` (older versions are in `release/0.x/`) |
+| Code size | code `$A000`-`$C9AD`; "tail" (tables, font, all messages, the overlay loader) `$9866`-`$9FF8`, stored after the code in the file and copied down at start-up; start-up code (`init.asm`) stored after the tail, copied to `INITRUN` `$F200` and run once (section 13.9); undo history `UBUF` = code end .. `UBEND` = `BUFS` `$CE00` (1,106 bytes, must stay >= 1K, asserted); text buffer `$CE00`-`$F5FF` (**10,240 bytes**; 0.7-0.9 11,264, 0.3-0.6 12,288). Room left: **82 bytes of code** before the history drops to 1K, 7 bytes of tail before `$A000`: anything new must be an overlay, or move resident code out first (careful: the messages before `tables.inc` must stay below KTAB `$9900`, see 12.6). New features go in overlays (section 13). |
+| Handover check | `py src\build.py` must reproduce `release/VZED.VZ` MD5 `ebcb103d8efc92615e65165b3ab6a3b9`, `release/PLAYTXT.VZ` `c1c973d01190d0bd37e2780b3ece3d4c` and `release/VZED.OVL` `ac497d9e78008568e145781bfa3eebde` (older versions are in `release/0.x/`) |
 | Sister project | VZ-DECK (`../VZ-Deck`), the user's SD boot shell / file browser / music player. VZ-ED is its text plug-in. |
 
 ---
@@ -146,6 +146,13 @@ roadmap in section 9. 0.2 is described in section 12.
   `of_run`, then save_doc), **fixed**: cursor and marked text share SCR bit 7, so cells the cursor
   left kept the cursor look; `render` now invalidates the old and new cursor cells (`lastcc`).
 
+### Done in 1.0 (verified in the Python emulator and in vzemu with the real VZDOS; section 13.12)
+
+- **`*bold*` / `_underline_`** in the text, shown in hi-res (thicker / line), graphics (red / line), and both
+  32x16 text styles (orange, by switching the colour set along each scanline while idle); PDF and Epson.
+  EDIT menu BOLD / UNDERLINE round a block, VIEW > ORANGE STYLES (VZED.CFG byte 7 bit 3 = off).
+- VZonPC: with a hi-res mod selected, text lines are now drawn T by T too (were whole lines).
+
 ### Not done (planned): see section 9.
 
 ---
@@ -181,11 +188,11 @@ roadmap in section 9. 0.2 is described in section 12.
 | `$8900`-`$96FF` | **0.3: the overlay area** (`OVLA`; code from the file up to `$94FF`, work RAM after it up to `OVLEND` `$9700`). Shared with the fallback clipboard (parked in the gap while an overlay runs, section 13) and DIRBUF/DPTR (only used by the file list). |
 | `$8600`-`$959F` | `DIRBUF`, folder records 20 bytes each, 200 max. **Outside the file list it is 0.2 scratch:** `LIN` `$8600` (wrap layout, 481 bytes), `RING` `$8800`, `WRS` `$8820`, `SRS` `$8850`, `SRP` `$8870`, `FFOLD` `$8880`, scratch variables `$88A0`-`$88D7`, `rbuf` `$88D8` (replace text, emptied by CTRL+O), fallback clipboard `CLIPF` `$8900`-`$95FF` |
 | `$95A0`-`$972F` | `DPTR`, sorted pointers to the records (moved in 0.2) |
-| `$9730`-`$9860` | variables (`src/vars.inc`, generated by `gen.py`; zeroed at start) |
-| `$9861`-`$9FE5` | the "tail": messages, KTAB `$9900`, TTAB `$9A00` + CTAB `$9A80`, FONT, more messages, `strmain.asm`, the overlay loader `ovl.asm`. Copied from the end of the file at start-up (the first thing `start` does). |
-| `$A000`-`$C5F7` | code |
-| `$C5F8`-`$C9FF` | (0.7) undo history `UBUF`..`UBEND` (section 13.9) |
-| `$CA00`-`$F5FF` | text gap buffer (`BUFS` = `$CA00` fixed since 0.7; `BUFE` = `$F600`). At start-up only: the file's tail and init bytes land here, `init` runs at `$F200`, clip_init's 10K copy at `CIBUF` `$CA00` |
+| `$9730`-`$9865` | variables (`src/vars.inc`, generated by `gen.py`; zeroed at start) |
+| `$9866`-`$9FF8` | the "tail": messages, KTAB `$9900`, TTAB `$9A00` + CTAB `$9A80`, FONT, more messages, `strmain.asm`, the overlay loader `ovl.asm`. Copied from the end of the file at start-up (the first thing `start` does). |
+| `$A000`-`$C9AD` | code |
+| `$C9AE`-`$CDFF` | (0.7) undo history `UBUF`..`UBEND` (section 13.9) |
+| `$CE00`-`$F5FF` | text gap buffer (`BUFS` = `$CE00` fixed, 1.0; `$CA00` in 0.7-0.9; `BUFE` = `$F600`). At start-up only: the file's tail and init bytes land here, `init` runs at `$F200`, clip_init's 10K copy at `CIBUF` `$CA00` |
 | `$F600`-`$F7FF` | stack (`SP` = `$F800`) |
 | `$F800`-`$F9FF` | DOS sector buffer `SECBUF` — all card I/O goes through it |
 | `$FA00`-`$FFFF` | **the DOS's own RAM — never write**, except `$FB06`-`$FB09` (cache tag) and `$FB80` (read buffer pointer). Confirmed on the user's VZ in earlier projects that scrambling `$FA00`+ hangs the DOS. |
@@ -475,6 +482,7 @@ VZ-DECK re-reads the DOS's folder when it comes back.
 | (0.2) Assuming port `$37` = 1 when VZ-ED starts | In the test harness VZ-ED starts with `$37` = 0 (DOS in flash). A bank test that "restored" 1 switched the DOS away: crash on the first card read. Never write `$37` without going back to `clhome` (12.3). |
 | (0.2) Gap-aware row scanner one character at a time for every row | ~89 T per character, walked several times per key: 2.7 frames per letter at the end of a 600-character paragraph. Now CPIR/CPDR when the 32 characters are on one side of the gap (12.1). |
 | 0.1 bug, fixed in 0.2: `call z,rd_bnd` followed by `jr c` in `render_doc`'s skip loop | When the call is skipped, the carry from `cp c` reaches the `jr c`: with a line scrolled sideways (`hs` > 0) the screen went blank and the cursor vanished (seen by the user in VZonPC). Now `jr nz` over the call. **0.1 in `release/0.1/` still has this bug.** Lesson: t5 checked only text + cursor, never the screen; t9 `hscroll` now checks every row with wrap off too. |
+| (1.0) A scratch `spc equ ...` in styles.asm | zasm silently takes a second definition: it replaced `spc` (sectors per cluster) in the card code, so big files came up garbled (t15 caught it before release). `build.py` `check_names` now refuses any name defined twice, also between an overlay and the program. |
 | (0.2) Using `$7800`-`$7BFF` as free RAM | It's BASIC's / VZ-DECK's area (see the memory map). |
 
 ---
@@ -509,7 +517,7 @@ VZ-DECK re-reads the DOS's folder when it comes back.
   way and the "Q quit test" in VZ-DECK's history worked on their machine, so it is likely fine.
 
 ### Limitations in 0.2 (by design / not yet built)
-- Max file 11,264 bytes since 0.7 (raw size checked before loading). 0.3-0.6 12,288, 0.2 12,032, 0.1 12,544.
+- Max whole file 10,240 bytes since 1.0, 11,264 in 0.7-0.9 (raw size checked before loading). 0.3-0.6 12,288, 0.2 12,032, 0.1 12,544.
 - Help and the sheet view need `VZED.OVL` in the root folder (like `VZED.CFG`), not next to `VZED.VZ`.
 - Sheet view shows 64 lines x 128 columns (wrap off) or 256 screen rows (wrap on) at a time and scrolls
   with the box; letters only as dots (no shapes). In wrap mode the box can't move sideways.
@@ -536,8 +544,8 @@ VZ-DECK re-reads the DOS's folder when it comes back.
    the menu bar from the old 0.3 plan is still to do). **Every new feature should be an overlay**
    (section 13.4); the main code has ~95 bytes and the tail ~228 bytes left.
 2. 0.4 = the menu bar, 0.5 = PDF + print, 0.6 = BASIC + hex viewer, 0.7 = undo, bookmarks, go to
-   line, word count, 0.8 = big files in parts (done). The agreed plan is complete. Ideas: find across
-   parts, Epson bold/underline, page size/margins, line-ending choice, spell check. Options not built yet: Epson bold/underline, page size / margins,
+   line, word count, 0.8 = big files in parts, 0.9 = light / dark + hi-res style, 1.0 = bold / underline (done). The agreed plan is complete. Ideas: hi-res
+   fonts, find across parts, page size/margins, line-ending choice, spell check. Options not built yet: Epson bold/underline, page size / margins,
    line-ending choice for saving.
 3. **0.4**: output — printer port (Centronics, port `$0E` data / strobe; plain text and Epson
    bold/underline), **PDF export** to the card (text-only PDF with built-in Courier/Helvetica: just
@@ -575,6 +583,7 @@ from `tools/`: `py t2.py` etc. They read `../out/VZED.VZ` / `PLAYTXT.VZ`, so bui
 | `t9.py hscroll` (0.2) | wrap **off**, 3 seeds x 120 random keys on long lines: every screen row and the cursor cell checked, including sideways scrolling (catches the 0.1 blank-screen bug) | pass |
 | `t10.py` (0.2) | T-states per key in wrap mode, 600-character paragraphs | see 12.5 |
 | (0.6 note) | t4b's "file too big" case now says VZED.OVL MISSING OR OLD: big files go to the hex viewer, and that card has no VZED.OVL |
+| `t17.py` (1.0) | **rule**: 8 random texts full of marks, moved and edited, wrap on / off, text and graphics: STY bitmaps = a Python model of the rule on every screen. **split**: 400 random lines: the generated code takes exactly 162 T and changes on the right columns (real styles at most 2 T off). **out**: PDF segments, fonts, underline widths and Epson byte streams = the model, N = as typed, pdftotext. **ui**: menu items + one undo, idle / typing over the orange display, VZED.CFG, BASIC, small clipboard | all pass (4 Dec 2026) |
 | `t16.py` (0.9) | light by default (VRAM bytes), VIEW > LIGHT/DARK, CTRL+D cycles 3 styles without a mod (hires = 0), marked letters drawn as letters, VZED.CFG keeps dark and it comes back, Save As (new name, cancel, REPLACE FILE? N) | all pass (27 Nov 2026) |
 | `t15.py` (0.8) | **walk**: 29K CR LF and 37K LF files: first part, every part to the end and back (parts = the file, each ends with LF and is <= 6,144 bytes, cursor at the start / end, lnbase), title bar line, nothing written. **save**: edits in part 2 + CTRL+S = the file edited in Python, .BAK, card clean; SAVE CHANGES? Y saves then moves, N drops, ^Q stays; Save As + CTRL+S again. **edge**: one 20K line in parts, over 64K after a paste -> FILE TOO BIG nothing written, binary / .VZ / 70K -> hex view, small clipboard across parts (no bank), go to line absolute, undo per part | all pass (23 Nov 2026) |
 | `t14.py` (0.7) | **undo**: 5 seeds of 70 random keys (typing, RET, BS, DEL, cursor, overtype, block delete, cut, copy, paste), bank and no bank: every undo gives an earlier snapshot in order, line count right, ends at the loaded text with NOTHING TO UNDO. **cases**: typing runs, BS / DEL runs (cursor), block, cut + 2 pastes, replace all (one step), replace with nothing, overtype run, history full (oldest dropped), too big (forgotten), NEW / OPEN clear it, EDIT menu. **marks**: set / go, follows edits, inside a deleted block, unset; go to line 12 / 999 / x; word count whole + block (bank and no bank). **quit**: VZED.CFG written, restart; no VZED.OVL still restarts | all pass (23 Nov 2026) |
@@ -877,7 +886,29 @@ Speed: 2,061 T a cell, about 15 frames for a full redraw (the first version took
 Without VZED.OVL there is no Save As (0.9), so a new untitled file can't be saved: the test cards carry it.
 Font: `src/hfont.py` (hand-drawn 5x7 + descenders) -> `hfont.inc`.
 
-## 14. Bold / underline (investigated 4 Dec 2026, not in VZ-ED yet)
+### 13.12 1.0: bold and underline (styles.asm, ovl_split.asm slot 12, out_lay.inc)
+**The rule** is in `st_step` (one character at a time; HL pointer, C style, D previous character, A = its
+style, E = 1 for a mark): the screen, the PDF and the printer all walk with it, so they always agree; `t17.py`
+`styles()` is the model. The marks themselves have the style. Nothing may move the gap during a walk
+(`st_ini` patches the low byte of `gs` into `st_gl`).
+**Screen**: `st_pass` makes two bitmaps (bold, underline +64; new ones at +128) at `STY` `$9600` from SRS / SRP
+(the rows), and makes the changed cells redraw. Overlays and the file list use that RAM: `st_clr` after them.
+Hi-res / graphics: `render` runs it at once when styles are showing; otherwise it runs while no key is down
+(`st_idle`, from `ed_lp`; text styles after 12 quiet frames: `stdirty` counts down) and stops if a key goes down.
+`st_at` gives gcell / hr_cell the style of a cell.
+**Orange (text styles)**: the code (`ovl_split`, 768 bytes) is loaded once from VZED.OVL into the hidden video RAM
+`VRAM+512` (`splld`; `set_display` clears it), and copied to `SPLA` `$9200` each time the editor has been idle.
+`sg_gen` turns the bitmaps into a table `kt` (in LIN) of (region, lines) and one code region per styled line
+kind (`sg_reg`, exactly 162 T, `LD (HL),D/E` = orange / green, `LD A,I` and `INC HL` make up the 1 T each change
+is short). Lines 2-9 bold, 10-11 underline (only 11 under bold). Per field: HALT + IM 2 (vector table in
+SECBUF, so the FAT cache tag is dropped), cursor blink, one look at the end of the field sync (trims 0-3 T to
+0-1), then 228 T a line to the last styled row, a key / joystick check, and again. Back to IM 1 before anything else.
+Measured in vzemu: the edge lands at T 90 or 91; moving the FSREAD sample by 1 T either way is worse, so it is
+right for VZonPC. **A real VZ may want it 1-3 T different** (STYLETST's phase number minus 14).
+A small clipboard over 2,304 bytes is in the way of `SPLA`: then no orange.
+The Python harness got IM 2 + HALT for this.
+
+## 14. STYLETST: the experiment behind the orange styles (4 Dec 2026)
 The user asked (after a suggestion in the VZ group) for bold and underline, also in the normal 32x16 mode.
 `tools/styletest/` (`py build.py` -> `STYLETST.VZ`) proves the 32x16 way in VZonPC: the colour set (latch
 bit 4) is switched while each scanline is drawn, so chosen letters are orange (lines 2-9 = bold) and the

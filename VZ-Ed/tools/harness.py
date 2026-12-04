@@ -248,6 +248,13 @@ class VZ:
         end = z.t + frames*FRAME; n = 0
         while z.t < end and not s.stop and n < maxsteps:
             if z.pc < 0x4000: s.trap(); continue
+            if z.halted:                     # (1.0) IM 2 + HALT: wakes at the field sync
+                z.halted = False
+                if z.iff and z.im == 2:
+                    if z.t % FRAME >= 12740: z.t += (FRAME - z.t % FRAME + 3) // 4 * 4; s.sync_frame()
+                    z.pc = (z.pc + 1) & 0xFFFF; z.push(z.pc); z.iff = 0; z.t += 19
+                    v = z.i << 8 | 0xFF; z.pc = z.rd(v) | z.rd(v + 1) << 8
+                    continue
             z.step(); n += 1
             if until and n % 500 == 0 and until(s): return 'until'
         return s.stop or 'frames'

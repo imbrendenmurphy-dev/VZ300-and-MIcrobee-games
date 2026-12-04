@@ -93,6 +93,9 @@ K_GOTO  equ 133             ; (0.7) menu: go to line   } all three: overlay
 K_INFO  equ 134             ; (0.7) menu: word count   } slot 7 (ovl_tools),
 K_SETMK equ 135             ; (0.7) CTRL+0: set a mark } told apart by ovkey
 K_COLR  equ 145             ; (0.9) menu: light / dark green text
+K_BOLD  equ 146             ; (1.0) menu: marks round the block
+K_UNDL  equ 147
+K_SPLT  equ 148             ; (1.0) menu: orange styles in 32 x 16 text on / off
 K_MK1   equ 136             ; (0.7) CTRL+1..9: go to bookmark 1..9 (slot 7 too)
 
         include "vars.inc"
@@ -100,7 +103,7 @@ K_MK1   equ 136             ; (0.7) CTRL+1..9: go to bookmark 1..9 (slot 7 too)
         org $A000
 entry:  jp start
 plugin: db 0                ; 1 = PLAYTXT.VZ (VZ-DECK plug-in), 0 = VZED.VZ
-        db "VZ-ED 0.9 VIBED BY BPM 2026",0
+        db "VZ-ED 1.0 VIBED BY BPM 2026",0
 
 ; ===========================================================================
 start:  di
@@ -137,8 +140,10 @@ edit:   ld a,1
 ed_lp:  call frame
         call getkey
         or a
-        jr z,ed_lp
-        push af
+        jr nz,ed_ev
+        call st_idle        ; (1.0) bold / underline
+        jr ed_lp
+ed_ev:  push af
         xor a
         ld (msgflag),a
         ld (blinkc),a
@@ -199,6 +204,7 @@ c_ovl:  cp K_UNDO
         jp z,c_undo
         cp K_COLR
         jr z,c_colr
+        jp nc,c_sty
         ld (ovkey),a
         cp K_BIG
         jr z,co_big
@@ -921,6 +927,17 @@ rn_f:   ld hl,(lastcc)      ; (0.9) the cursor and marked text have the same SCR
         call rn_inv
         ex de,hl
         call rn_inv
+        ld a,12             ; (1.0) bold / underline: found while no key is down;
+        ld (stdirty),a
+        ld a,(dstyle)       ; hi-res and graphics: with the text if there are any
+        cp 2
+        jp c,flush
+        ld a,(stany)
+        or a
+        jp z,flush
+        ld a,1
+        ld (spF),a
+        call st_pass
         jp flush
 rn_inv: ld a,h
         inc a
@@ -1302,6 +1319,8 @@ show_status:                ; put a message up straight away (before slow work)
 ;  inverse), 2 = 128x64 4-colour graphics with a 4x6 font (32x10).
 ; ===========================================================================
 set_display:
+        xor a               ; (1.0) ovl_split's code in the video RAM is gone
+        ld (splld),a
         ld a,(hires)        ; (0.9) Australian hi-res mod: normal modes, page 0
         dec a
         jr nz,sd_0
@@ -1515,7 +1534,16 @@ gc_p:   ld (gpair),a
         ld a,c
         and 31
         ld (ccol),a
-        ld a,e
+        call st_at          ; (1.0) bold: red; underline: the last line
+        ld (gsty),a
+        rra
+        jr nc,gc_s
+        ld hl,gpair
+        ld a,(hl)
+        cp $80
+        jr nz,gc_s
+        ld (hl),$D0
+gc_s:   ld a,e
         and $7F
         sub 32
         jr c,gc_blk
@@ -1559,7 +1587,12 @@ gc_l:   ld a,(de)
         inc de
         call gc_row
         djnz gc_l
-        ret
+        ld a,(gsty)
+        and 2
+        ret z
+        ld de,-32
+        add hl,de
+        ld a,$0F
 gc_row: and $0F             ; one pixel row: nibble + colour pair -> 2bpp byte
         or c
         push hl
@@ -1593,6 +1626,8 @@ hr_cell:                    ; a cell as 8 x 12 pixels; the 8 x 8 font is in page
         ld a,c
         and 31
         ld (ccol),a
+        call st_at
+        ld (gsty),a
         ld hl,0             ; H = $FF inverse, L = $FF underline
         bit 7,e
         jr z,hr_nh
@@ -1640,6 +1675,25 @@ hr_c:   ld l,a
         ld c,h              ; C = inverse
         ld h,l
         ld (hrb+10),hl      ; rows 10-11: the underline (rows 0-1 stay 0)
+        ld a,(gsty)         ; (1.0) bold: every dot twice as wide; underline: row 10
+        rra
+        push af
+        jr nc,hr_u
+        ld hl,hrb+2
+        ld b,8
+hr_b:   ld a,(hl)
+        srl a
+        or (hl)
+        ld (hl),a
+        inc hl
+        djnz hr_b
+hr_u:   pop af
+        rra
+        jr nc,hr_u2
+        ld a,(hrb+10)
+        cpl
+        ld (hrb+10),a
+hr_u2:
         ld a,(crow)         ; 12 lines of 32 bytes a row = crow * 384
         ld h,a
         ld l,0
@@ -1861,11 +1915,12 @@ waitkey:                    ; A = next event (no blink)
         include "files.asm"
         include "ui.asm"
         include "undo.asm"
+        include "styles.asm"
 
 code_end:
 ; (0.7) the undo history: from the end of the code up to BUFS (at least 1K)
 UBUF    equ code_end
-BUFS    equ $CA00           ; text buffer BUFS-BUFE: 11,264 bytes
+BUFS    equ $CE00           ; text buffer BUFS-BUFE: 10,240 bytes (1.0: 1K to bold / underline)
 UBEND   equ BUFS
         assert UBUF+1024 <= UBEND
 

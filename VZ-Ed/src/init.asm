@@ -27,6 +27,7 @@ init:
         ld (crlf),a
         ld (waitrel),a
         ld (cfg_ins),a
+        ld (splon),a        ; (1.0) orange styles on
         ld a,$40            ; (0.9) light green text unless VZED.CFG says dark
         ld (tpol),a
         call clip_init
@@ -38,6 +39,7 @@ init:
         call cfg_load
         call joy_detect
         call hr_detect      ; (0.9) a hi-res mod?
+        call st_clr
         call set_display
         call buf_clear
         ld a,(plugin)
@@ -434,8 +436,8 @@ cl_1:   ld a,(SECBUF+6)
         and 1
         ld (caps),a
         ld (cfg_caps),a
-        ld a,(SECBUF+7)     ; bit 0 insert mode, bit 1 word wrap (0.2), bit 2 dark (0.9)
-        and 7
+        ld a,(SECBUF+7)     ; bit 0 insert mode, bit 1 word wrap (0.2), bit 2 dark (0.9),
+        and 15              ; bit 3 orange styles off (1.0)
         ld (cfg_ins),a
         ld b,a
         and 4
@@ -443,6 +445,13 @@ cl_1:   ld a,(SECBUF+6)
         jr z,cl_lt
         xor a
 cl_lt:  ld (tpol),a
+        ld a,b
+        cpl
+        rrca
+        rrca
+        rrca
+        and 1
+        ld (splon),a
         ld a,b
         and 1
         ld (insmode),a

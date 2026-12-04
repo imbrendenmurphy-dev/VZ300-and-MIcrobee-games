@@ -3,7 +3,7 @@
 ;  Built by build.py against mainsym.inc; runs at OVLA+2.
 ;
 ;  A plain PDF 1.4: Courier 10 pt on A4, 64 lines of 80 characters a page
-;  (out_lay.inc).  Objects: 1 catalog, 2 page tree (written last), 3 font,
+;  (out_lay.inc).  Objects: 1 catalog, 2 page tree (written last), 3 the two fonts,
 ;  then for page p: 4+2p the page, 5+2p its contents.  The whole file is made
 ;  twice: once only counting bytes (the card code needs the length first, and
 ;  each page's stream length, written as 5 digits so both runs match), then
@@ -192,33 +192,20 @@ zg_l:   ld hl,(zPg)         ; page object 4+2p
         ld a,64
         ld (zLn),a
 zg_ln:  call zl_next
-        jr c,zg_le
+        jp c,zg_le
+        call zw_any         ; (1.0) bold / underline on it?
+        jp nz,zw_ln
         ld a,'('
         call zp_out
         ld hl,zLB
         ld a,b
         or a
         jr z,zg_lc
-zg_ch:  ld a,(hl)
-        inc hl
-        cp ' '
-        jr nc,zg_c1
-        ld a,' '            ; (control characters: a space)
-zg_c1:  cp '('
-        jr z,zg_esc
-        cp ')'
-        jr z,zg_esc
-        cp 92               ; backslash
-        jr nz,zg_c2
-zg_esc: push af
-        ld a,92
-        call zp_out
-        pop af
-zg_c2:  call zp_out
+zg_ch:  call zw_chr
         djnz zg_ch
 zg_lc:  ld hl,zs_tq
         call zp_str
-        ld hl,zLn
+zg_nl:  ld hl,zLn
         dec (hl)
         jr nz,zg_ln
 zg_le:  ld hl,zs_et
@@ -321,6 +308,127 @@ zg_tr:  ld hl,zs_t1
         ld hl,zs_t3
         jp zp_str
 
+; ---- (1.0) a line with styles: T*, then each stretch of one style as its own string.
+; Underline = underscores, then back over them (600 = one Courier character).
+zw_any: ld a,b              ; NZ = the line has styles (B kept)
+        or a
+        ret z
+        push bc
+        ld hl,zSB
+        xor a
+zw_a:   or (hl)
+        inc hl
+        djnz zw_a
+        pop bc
+        and 3
+        ret
+zw_ln:  ld hl,zw_ts
+        call zp_str
+        xor a
+        ld (zF),a
+        ld hl,zLB
+        ld ix,zSB
+zw_seg: ld a,b
+        or a
+        jr z,zw_end
+        bit 7,(ix+0)
+        jr z,zw_s1
+        inc hl              ; a mark: left out
+        inc ix
+        dec b
+        jr zw_seg
+zw_s1:  push hl
+        push ix
+        ld c,0              ; C = how many more have this style
+        ld d,(ix+0)
+zw_s2:  inc c
+        inc ix
+        ld a,c
+        cp b
+        jr z,zw_s3
+        ld a,(ix+0)
+        cp d
+        jr z,zw_s2
+zw_s3:  pop ix
+        ld a,d              ; the font
+        and 1
+        ld hl,zF
+        cp (hl)
+        ld (hl),a
+        call nz,zw_fnt
+        bit 1,d
+        jr z,zw_pl
+        ld hl,zw_u1
+        call zp_str
+        push bc
+        ld b,c
+zw_u:   ld a,'_'
+        call zp_out
+        djnz zw_u
+        pop bc
+        ld a,')'
+        call zp_out
+        push bc             ; 600 x C
+        push de
+        ld b,c
+        ld hl,0
+        ld de,600
+zw_m:   add hl,de
+        djnz zw_m
+        call zp_num
+        pop de
+        pop bc
+zw_pl:  ld a,'('
+        call zp_out
+        pop hl
+zw_t:   call zw_chr
+        inc ix
+        dec b
+        dec c
+        jr nz,zw_t
+        push hl
+        ld hl,zw_tj
+        bit 1,d
+        jr z,zw_t1
+        ld hl,zw_u2
+zw_t1:  call zp_str
+        pop hl
+        jr zw_seg
+zw_end: ld a,(zF)
+        or a
+        ld a,0
+        call nz,zw_fnt
+        ld a,10
+        call zp_out
+        jp zg_nl
+zw_fnt: or a                ; A = 1: Courier-Bold, 0: Courier
+        ld hl,zw_f2
+        jp nz,zp_str
+        ld hl,zw_f1
+        jp zp_str
+zw_chr: ld a,(hl)           ; a character of a string
+        inc hl
+        cp ' '
+        jr nc,zg_c1
+        ld a,' '            ; (control characters: a space)
+zg_c1:  cp '('
+        jr z,zg_esc
+        cp ')'
+        jr z,zg_esc
+        cp 92               ; backslash
+        jp nz,zp_out
+zg_esc: push af
+        ld a,92
+        call zp_out
+        pop af
+        jp zp_out
+zw_ts:  db "T*",0
+zw_f1:  db "/F1 10 Tf",0
+zw_f2:  db "/F2 10 Tf",0
+zw_u1:  db "[(",0
+zw_u2:  db ")]TJ",0
+zw_tj:  db ")Tj",0
+
 zp_lenp: ld hl,(zPg)        ; HL = &zLEN[page]
         add hl,hl
         ld de,zLEN
@@ -412,9 +520,10 @@ zs_saved: db "PDF SAVED",0
 zs_big: db "PDF TOO BIG",0
 zs_hdr: db "%PDF-1.4",10,0
 zs_o1:  db "1 0 obj",10,"<</Type/Catalog/Pages 2 0 R>>",10,"endobj",10,0
-zs_o3:  db "3 0 obj",10,"<</Type/Font/Subtype/Type1/BaseFont/Courier>>",10,"endobj",10,0
+zs_o3:  db "3 0 obj",10,"<</F1<</Type/Font/Subtype/Type1/BaseFont/Courier>>",10
+        db "/F2<</Type/Font/Subtype/Type1/BaseFont/Courier-Bold>>>>",10,"endobj",10,0
 zs_pg1: db " 0 obj",10,"<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]"
-        db "/Resources<</Font<</F1 3 0 R>>>>/Contents ",0
+        db "/Resources<</Font 3 0 R>>/Contents ",0
 zs_pg2: db " 0 R>>",10,"endobj",10,0
 zs_st1: db " 0 obj",10,"<</Length ",0
 zs_st2: db ">>",10,"stream",10,0
@@ -447,7 +556,11 @@ zPg     equ zXR+2
 zN      equ zPg+2
 zLP     equ zN+2
 zLB     equ zLP+2           ; 81
-zOFF    equ zLB+81          ; object offsets, 4+2*MAXPG
+zSB     equ zLB+81
+zSh     equ zSB+81
+zSc     equ zSh+2
+zF      equ zSc+2           ; the bold font is on
+zOFF    equ zF+1           ; object offsets, 4+2*MAXPG
 zLEN    equ zOFF+(4+2*MAXPG)*2
 zp_wend equ zLEN+MAXPG*2
         assert zp_wend <= OVLEND

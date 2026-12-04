@@ -138,13 +138,18 @@ cs_new: ld hl,CFGBUF
         jp write_new
 
 ins_byte:                   ; A = insert mode + 2 * word wrap + 4 * dark green (0.9)
+        ld a,(splon)        ; + 8 * orange styles off (1.0)
+        xor 1
+        add a,a
+        ld b,a
         ld a,(tpol)
         cpl
         and $40
-        rrca
-        rrca
-        rrca
-        rrca
+        rlca
+        rlca
+        or b
+        add a,a
+        add a,a
         ld b,a
         ld a,(wrap)
         add a,a

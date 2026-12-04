@@ -3,10 +3,24 @@
 ;  Lines of at most 80 characters: a line feed ends a line (a final line feed
 ;  doesn't start an empty line); a longer line breaks after the last space in
 ;  its first 80 characters, or straight after the 80th if there is none.
-;  Needs: zLP (2 bytes, the next logical position), zLB (81 bytes).
+;  Needs: zLP (2 bytes, the next logical position), zLB (81 bytes), and (1.0)
+;  zSB (81 bytes: each character's style, 1 bold + 2 underline, + 128 = a mark, to
+;  leave out), zSh, zSc (2 bytes each: the walk through the styles, styles.asm).
 ; ===========================================================================
 zl_start: ld hl,0
         ld (zLP),hl
+        ld hl,zSB
+        ld b,81
+zl_s0:  ld (hl),0
+        inc hl
+        djnz zl_s0
+        call st_ini
+        ld l,c
+        ld h,d
+        ld (zSc),hl
+        ld hl,0
+        call log2phys
+        ld (zSh),hl
         ret
 
 ; the next line -> zLB, B = its length; C = there are no more lines
@@ -59,7 +73,29 @@ zy_lim: ld a,b
 zy_adv: ld hl,(zLP)
         add hl,de
         ld (zLP),hl
+        ld a,(basmode)      ; (a BASIC program has no styles)
         or a
+        jr nz,zy_r
+        push bc
+        ld b,e              ; the styles of these characters
+        ld hl,(zSc)
+        ld c,l
+        ld d,h
+        ld hl,(zSh)
+        ld ix,zSB
+zy_t:   call st_step
+        bit 0,e
+        jr z,zy_t1
+        set 7,a
+zy_t1:  ld (ix+0),a
+        inc ix
+        djnz zy_t
+        ld (zSh),hl
+        ld l,c
+        ld h,d
+        ld (zSc),hl
+        pop bc
+zy_r:   or a
         ret
 zy_wr:  ld hl,zLB+79        ; too long: after the last space in the first 80
         ld b,80

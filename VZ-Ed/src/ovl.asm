@@ -106,6 +106,7 @@ ov_go:  call fat_sync
         call OVLA+2
         push af
         push hl
+        call st_clr         ; (1.0: overlays use the same RAM)
         call ov_unstash
         ld a,1
         ld (waitrel),a

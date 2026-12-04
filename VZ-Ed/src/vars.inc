@@ -147,4 +147,9 @@ hrm equ $9850
 tpol equ $9852
 lastcc equ $9853
 hrb equ $9855
-VARS_END equ $9861
+stany equ $9861
+stdirty equ $9862
+splon equ $9863
+gsty equ $9864
+splld equ $9865
+VARS_END equ $9866

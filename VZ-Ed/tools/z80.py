@@ -19,7 +19,7 @@ CYC=_mk()
 class Z80:
     def __init__(s):
         s.r=[0]*8  # B C D E H L (F) A  -> index 6 holds F
-        s.alt=[0]*8; s.ix=s.iy=0; s.sp=0xFFFF; s.pc=0; s.iff=0; s.halted=False
+        s.alt=[0]*8; s.ix=s.iy=0; s.sp=0xFFFF; s.pc=0; s.iff=0; s.halted=False; s.im=1; s.i=0
         s.mem=bytearray(65536); s.cyc=0; s.t=0
         s.rd=lambda a:s.mem[a]
         def wr(a,v): s.mem[a]=v
@@ -141,13 +141,15 @@ class Z80:
                 elif z==4:
                     a=r[7]; r[7]=0; s.sub8(a)
                 elif z==5: s.pc=s.pop()
-                elif z==6: pass
+                elif z==6: s.im=2 if y in(3,7) else 1 if y in(2,6) else 0
                 else:
                     if y==4:
                         m=s.rd(s.hl()); s.wr(s.hl(),((r[7]<<4)|(m>>4))&255); r[7]=(r[7]&0xF0)|(m&15); r[6]=(r[6]&C_)|SZ[r[7]]|PAR[r[7]]
                     elif y==5:
                         m=s.rd(s.hl()); s.wr(s.hl(),((m<<4)|(r[7]&15))&255); r[7]=(r[7]&0xF0)|(m>>4); r[6]=(r[6]&C_)|SZ[r[7]]|PAR[r[7]]
-                    elif y in(2,3): r[7]=0
+                    elif y==0: s.i=r[7]
+                    elif y==2: r[7]=s.i
+                    elif y==3: r[7]=0
                 return
             if x==2 and z<4 and y>=4:
                 rep=y>=6; d=1 if y in(4,6) else -1

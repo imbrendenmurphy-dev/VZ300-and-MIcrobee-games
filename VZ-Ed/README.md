@@ -1,4 +1,4 @@
-# VZ-ED 0.9
+# VZ-ED 1.0
 
 A full-screen text editor for the Dick Smith VZ300 / VZ200 with the BennVenn SD loader and 128K.
 It reads and writes text files straight on the SD card and works hand in hand with VZ-DECK.
@@ -44,6 +44,30 @@ quit after changing a setting).
 
 The cursor is a blinking block: blue in insert mode, red in overtype mode.
 
+## Bold and underline
+
+Type `*bold*` and `_underline_` (the underscore is CTRL+SHIFT+-), or mark words and pick **BOLD** or
+**UNDERLINE** in the EDIT menu. `*_Both_*` works too. The marks stay in the file, so it is still plain
+text that anyone can read on a PC.
+
+| Where | Bold | Underline |
+|---|---|---|
+| Hi-res style (256x192 mod) | thicker letters | a line |
+| Graphics style | red letters | a line |
+| Text styles (any VZ) | orange | orange lines under the letters |
+| PDF | Courier-Bold, marks left out | underlined, marks left out |
+| Printer | asks `EPSON STYLES? Y/N`: Y = Epson codes and no marks, N = printed as typed | the same |
+
+* A mark only counts at the start and end of a word or phrase: `5 * 3`, `my_file_name` and `**` are just
+  text. Both marks must be on the same line (paragraph), at most 250 characters apart. BASIC programs have
+  no styles.
+* **Text styles**: the VZ has one colour set for the whole screen, so VZ-ED changes it while the TV beam
+  draws each line. That takes all of the Z80's time, so the orange comes about a quarter of a second after
+  you stop typing and goes when you press a key. VIEW > ORANGE STYLES turns it off (remembered). **Tried only
+  in VZonPC so far**: if the edges shimmer on your VZ, please say so. `tools/styletest/STYLETST.VZ` is a test
+  screen for it.
+* Copying underlined text out of the PDF also copies the line, as underscores.
+
 ## Word wrap (CTRL+W)
 
 With word wrap on (a `W` at the right of the title bar), long lines are shown folded onto the next
@@ -78,13 +102,13 @@ so on. EDIT > UNDO does the same. A change is:
 * a run of CTRL+: (rubout) or CTRL+; (delete), a run of typing in overtype mode,
 * a paste, a block deleted or cut, or a whole replace (Y / A, every match it changed).
 
-The cursor goes back to where the change was. Undo remembers the last 1,157 bytes of changes (typed
+The cursor goes back to where the change was. Undo remembers the last 1,106 bytes of changes (typed
 text costs nothing to remember, deleted text costs what it deleted): older ones are forgotten as new
 ones come in, and a single delete bigger than that can't be undone (cut it instead: CTRL+P brings it
 back). NEW and OPEN start with an empty history. `NOTHING TO UNDO` when there is nothing left. There
 is no redo.
 
-## Big files (over 11K, up to 64K)
+## Big files (over 10K, up to 64K)
 
 A text file too big for the text buffer opens **in parts** of about 6K, each ending at a line end
 (`IN 6K PARTS` on the title bar). The rest of the file stays on the card.
@@ -98,7 +122,7 @@ A text file too big for the text buffer opens **in parts** of about 6K, each end
   as it is on the card, your part, the file after it), then the old one becomes `NAME.BAK` and the new
   one takes its name, as for any save. So saving a big file takes a few seconds, and the card needs
   room for a second copy. Save As works too (the new file is then the one being edited).
-* A part can grow to about 11K while you edit it. The whole file can't go over 65,535 bytes:
+* A part can grow to about 10K while you edit it. The whole file can't go over 65,535 bytes:
   saving then says `FILE TOO BIG FOR VZ-ED` and nothing is written.
 * Find, replace, go to line (it takes the line numbers on the title bar), word count, the sheet view,
   PDF and print work on the part you are in. Undo and bookmarks start again in each part. A line
@@ -281,10 +305,10 @@ Other details:
   layout against the DOS first and refuses to save (`CARD FORMAT NOT SUPPORTED`) if anything doesn't
   match, rather than guess.
 
-## Limits in 0.9
+## Limits in 1.0
 
-* Text files up to 11,264 bytes are edited whole (0.7 gave 1K of the text buffer to the undo history;
-  0.3-0.6: 12,288); text files up to 65,535 bytes in parts (see "Big files"); anything bigger only in
+* Text files up to 10,240 bytes are edited whole (1.0 gave 1K of the text buffer to bold and underline;
+  0.7-0.9: 11,264, 0.3-0.6: 12,288); text files up to 65,535 bytes in parts (see "Big files"); anything bigger only in
   the hex viewer.
 * Fixed in 0.2: in 0.1 the screen went blank when a long line scrolled sideways.
 * Fixed in 0.9: marked text in the text styles showed as cursor blocks where the cursor had passed
@@ -298,10 +322,11 @@ Other details:
 | | |
 |---|---|
 | Needs | VZ300 / VZ200, BennVenn SD loader with 128K, VZDOS 2.31 or 2.32 |
-| Program | `$A000`-`$C5F7`, plus tables, font, messages and the overlay loader copied at start-up to `$9861`-`$9FE5`; the start-up code runs once from the empty text buffer (`$F200`) |
-| Undo history | `$C5F8`-`$C9FF` (1,032 bytes) |
-| Text buffer | `$CA00`-`$F5FF` (11,264 bytes, gap buffer) |
-| Overlays | `VZED.OVL`: 3K slots (0 help, 1 sheet view, 2 menu bar, 3 PDF, 4 print, 5 open .VZ / hex view, 6 save BASIC, 7 bookmarks / go to line / word count, 8 quit, 9 big files in parts, 10 Save As, 11 hi-res font) loaded to `$8900` |
+| Program | `$A000`-`$C9AD`, plus tables, font, messages and the overlay loader copied at start-up to `$9866`-`$9FF8`; the start-up code runs once from the empty text buffer (`$F200`) |
+| Undo history | `$C9AE`-`$CDFF` (1,106 bytes) |
+| Text buffer | `$CE00`-`$F5FF` (10,240 bytes, gap buffer) |
+| Orange styles | IM 2 + HALT at the field sync, then 228 T a line; the code is kept in the hidden video RAM (`$7200`) and runs at `$9200` |
+| Overlays | `VZED.OVL`: 3K slots (0 help, 1 sheet view, 2 menu bar, 3 PDF, 4 print, 5 open .VZ / hex view, 6 save BASIC, 7 bookmarks / go to line / word count, 8 quit, 9 big files in parts, 10 Save As, 11 hi-res font, 12 orange styles) loaded to `$8900` |
 | Printer | VZ printer interface: busy = bit 0 of `IN ($00)`, data `OUT ($0E)`, strobe `OUT ($0D)` (as the ROM) |
 | Work RAM | `$8000`-`$9FFF`: screen shadow, folder list (200 entries), variables |
 | Clipboard | spare 10K SRAM bank at `$4000`-`$67FF` (`OUT ($37),3`), or 3,328 bytes at `$8900` |
@@ -320,14 +345,14 @@ and `SHELL.VZ` from the VZ-DECK release into `tools/` first) and the tests:
 against a model, `t6` screenshots, `t7` timing, `t9` the 0.2 features (word wrap checked against a
 model, blocks, find / replace), `t10` word wrap timing, `t11` overlays, the sheet view (checked
 dot for dot against a model) and the menu bar, `t12` PDF export (checked as a PDF and line by line)
-and printing, `t13` BASIC programs (against lines typed into the real ROM) and the hex viewer, `t14` undo (random edits undone all the way back), bookmarks, go to line, word count, `t16` light / dark, marked text, Save As, `t15` big files in parts (every part, saves checked against
+and printing, `t13` BASIC programs (against lines typed into the real ROM) and the hex viewer, `t14` undo (random edits undone all the way back), bookmarks, go to line, word count, `t17` bold and underline (random texts against a model of the rule, the beam code's timing, PDF, printer), `t16` light / dark, marked text, Save As, `t15` big files in parts (every part, saves checked against
 the file edited in Python).
 `tools/basic.py` is a Python model of the ROM's tokeniser and LIST.
 
 ## Coming next
 
-* Ideas (not planned yet): find across all the parts of a big file, Epson bold / underline when
-  printing, page size and margins, a choice of line endings when saving, spell check
+* Ideas (not planned yet): different fonts in hi-res, find across all the parts of a big file,
+  page size and margins, a choice of line endings when saving, spell check
 
 ## Credits
 

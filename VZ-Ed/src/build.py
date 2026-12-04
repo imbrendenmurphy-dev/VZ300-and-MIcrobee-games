@@ -1,16 +1,35 @@
 """Build VZ-ED: out/VZED.VZ (run from VZ-DECK) and out/PLAYTXT.VZ (VZ-DECK plug-in for .TXT).
 Needs Python 3 only.  The assembler is tools/zasm.py."""
-import os, sys, subprocess, zlib
+import os, re, sys, subprocess, zlib
 OVERLAYS = ['ovl_help', 'ovl_sheet', 'ovl_menu', 'ovl_pdf', 'ovl_print', 'ovl_vzopen', 'ovl_bsave',
-            'ovl_tools', 'ovl_quit', 'ovl_big', 'ovl_saveas', 'ovl_hires']   # slots 0-11
+            'ovl_tools', 'ovl_quit', 'ovl_big', 'ovl_saveas', 'ovl_hires', 'ovl_split']   # slots 0-12
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import gen
 
+def check_names():
+    """(1.0) zasm takes a second `name equ` without a word: a scratch variable called spc once
+    replaced the card code's sectors-per-cluster.  Refuse any name defined twice."""
+    def names(fs):
+        d = {}
+        for f in fs:
+            for n, l in enumerate(open(os.path.join(HERE, f), encoding='utf-8'), 1):
+                m = re.match(r'([A-Za-z_]\w*)(?::|\s+equ\b)', l)
+                if m: d.setdefault(m.group(1), []).append('%s:%d' % (f, n))
+        return d
+    main = names(['vzed.asm', 'vars.inc', 'tables.inc'] + re.findall(r'include "(\w+\.asm)"', open(os.path.join(HERE, 'vzed.asm'), encoding='utf-8').read()))
+    bad = ['%s %s' % x for x in main.items() if len(x[1]) > 1]
+    for o in OVERLAYS:
+        src = open(os.path.join(HERE, o + '.asm'), encoding='utf-8').read()
+        ov = names([o + '.asm'] + [i for i in re.findall(r'include "(\w+\.inc)"', src) if i != 'mainsym.inc'])
+        bad += ['%s %s %s' % (k, v, main.get(k, '')) for k, v in ov.items() if len(v) > 1 or k in main]
+    if bad: print('ERROR: names defined twice: ' + '; '.join(bad)); sys.exit(1)
+
 def build():
     gen.gen_vars(); gen.gen_tables(); gen.gen_basic()
     import hfont; hfont.gen_hfont()
+    check_names()
     os.makedirs(os.path.join(ROOT, 'out'), exist_ok=True)
     binf = os.path.join(ROOT, 'out', 'vzed.bin'); symf = os.path.join(ROOT, 'out', 'vzed.sym')
     r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'zasm.py'), 'vzed.asm',

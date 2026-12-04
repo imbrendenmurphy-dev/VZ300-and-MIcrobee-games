@@ -49,6 +49,7 @@ c_open: call check_modified
         ld l,a
         ld (cliplen),hl
 co_1:   call filelist
+        call st_clr         ; (1.0: the list uses the same RAM)
         ld a,1
         ld (waitrel),a
         ret

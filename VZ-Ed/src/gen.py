@@ -29,7 +29,9 @@ VARS = [('gs',2),('ge',2),('top',2),('hs',2),('curln',2),('goal',2),('curcell',2
  # 0.8
  ('bigmode',1),('bigop',1),('bsrc',3),('bsz',2),('bws',2),('bwl',2),('bwlf',2),('lnbase',2),
  # 0.9
- ('hires',1),('hrm',2),('tpol',1),('lastcc',2),('hrb',12)]
+ ('hires',1),('hrm',2),('tpol',1),('lastcc',2),('hrb',12),
+ # 1.0
+ ('stany',1),('stdirty',1),('splon',1),('gsty',1),('splld',1)]
 def gen_vars():
     a = 0x9730; out = ['VARS equ $%04X' % a]          # right after DPTR
     for n, s in VARS:
@@ -203,8 +205,8 @@ def font():
     return [out[i] << 4 | out[i+1] for i in range(0, len(out), 2)]   # two rows per byte
 
 # ---------------------------------------------------------------- 4-colour expansion (CSS 0)
-# 0 green, 1 yellow, 2 blue, 3 red.  pairs: text, title bar, cursor, overtype cursor, selected text
-PAIRS = [(2,0),(1,3),(0,2),(1,3),(2,1)]
+# 0 green, 1 yellow, 2 blue, 3 red.  pairs: text, title bar, cursor, overtype cursor, selected text, bold
+PAIRS = [(2,0),(1,3),(0,2),(1,3),(2,1),(3,0)]
 def ctab():
     out = []
     for fg, bg in PAIRS:

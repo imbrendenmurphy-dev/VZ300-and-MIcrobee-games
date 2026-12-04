@@ -47,7 +47,7 @@ zh_x:   ld a,1
         xor a               ; NC, no key: the cursor stays
         ret
 
-zh_hdr: db "VZ-ED 0.9 HELP  ^Q=DONE",0
+zh_hdr: db "VZ-ED 1.0 HELP  ^Q=DONE",0
 zh_text:
         db "CTRL + KEY:",0
         db " M , . SPC  CURSOR",0
@@ -75,7 +75,7 @@ zh_text:
         db " ONE LINE NUMBER A LINE. SAVE",0
         db " AS .VZ MAKES THE PROGRAM",0
         db " AGAIN (^S), .TXT KEEPS TEXT",0
-        db "TEXT FILES OVER 11K (UP TO 64K)",0
+        db "TEXT FILES OVER 10K (UP TO 64K)",0
         db " OPEN IN 6K PARTS: DOWN / ^C AT",0
         db " THE END GOES TO THE NEXT PART,",0
         db " UP / ^R AT THE TOP TO THE ONE",0
@@ -96,6 +96,10 @@ zh_text:
         db "FIND MENU: GO TO LINE",0
         db "VIEW MENU: WORD COUNT (OF THE",0
         db " BLOCK IF ONE IS MARKED)",0
+        db "STYLES: TYPE *BOLD* AND",0
+        db " _UNDERLINE_ (CTRL+SHIFT+-)",0
+        db " SHOWN ON SCREEN, IN THE PDF",0
+        db " AND ON EPSON PRINTERS",0
         db "TYPING:",0
         db " LETTERS ARE LOWER CASE,",0
         db " SHIFT+LETTER = CAPITAL",0
@@ -123,7 +127,7 @@ zh_text:
         db " RETURN DOES IT, A LETTER DOES",0
         db " ITS ^ KEY, ^Q OR ^I CLOSES",0
         db " ",0
-        db "VZ-ED 0.9  VIBED BY BPM 2026",0
+        db "VZ-ED 1.0  VIBED BY BPM 2026",0
         db $FF
 zh_last:
         assert zh_last <= OVLA+OVLSEC*512
