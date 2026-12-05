@@ -5,7 +5,7 @@ A martial arts adventure in the spirit of Karateka, converted from the VZ300 gam
 Kurokage's raiders burned the dojo at Three Pines and dragged old Master Hoshi to the fortress beyond the Tiger Gate.
 Ren, his last student, follows. Alone. Barehanded.
 
-![title](screenshots/title.png) ![the rope bridge](screenshots/bridge.png)
+![showcase](showcase/showcase.gif)
 
 ## Run it
 
@@ -55,7 +55,8 @@ demo player play the game; a whole game, title to credits, plays through with no
 | `src/stage.asm`, `front.asm` | a stage, what is drawn; the title, story, results, Hall of Masters, ending |
 | `tools/fighters.py`, `stages.py`, `scenes.py` | the art; `packs.py` turns it into characters, maps and packed files |
 
-## Not tested
+## Tested
 
-- A real Premium Plus: the picture's position, how the sound comes over, the joystick, saving `TIGER.HI`.
-- Nobody has played it through by hand yet.
+In uBonPC (a bot plays the whole game, title to credits) and on a real Premium Plus.
+
+More in [BLURB.md](BLURB.md); pictures and a GIF in [showcase/](showcase/).
