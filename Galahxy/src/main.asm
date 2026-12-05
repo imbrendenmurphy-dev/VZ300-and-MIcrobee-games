@@ -4,10 +4,32 @@
 ; =====================================================================
             include "defs.asm"
             include "vars.asm"
-            org $8000
+            org CODE
 entry:      di
             ld sp,STACK_TOP
             jp boot
+
+; a VZ200: the code from $9000 into upper bank 1 too (a VZ300 has fixed RAM
+; there: this copies it onto itself)
+dup_code:   ld hl,$9000
+.p:         push hl
+            ld de,sd_bnc
+            ld bc,SD_BNC
+            ldir
+            ld a,MAP_GAME
+            out (BANKPORT),a
+            pop de
+            push hl
+            ld hl,sd_bnc
+            ld bc,SD_BNC
+            ldir
+            ld a,(dos_map)
+            out (BANKPORT),a
+            pop hl
+            ld a,h
+            cp HIGH(BB)
+            jr c,.p
+            ret
 
             include "sys.asm"
             include "sd.asm"
@@ -37,7 +59,7 @@ boot:
             ld (cur_map),a
             ld hl,VARS
             ld de,VARS+1
-            ld bc,BB-VARS-1
+            ld bc,CODE-VARS-1
             push af
             ld (hl),0
             ldir
@@ -52,6 +74,7 @@ boot:
             ld (bbh),a
             ld (cps),a
             ; the 128K expansion: SRAM bank 3 must hold its own data
+            call dup_code
             ld a,MAP_GAME
             out (BANKPORT),a
             ld hl,$5000
@@ -186,7 +209,7 @@ str_ver:    db "GLX*.DAT FILES DON'T MATCH",0
             include "gen/sine.inc"
             include "gen/buildid.inc"
 code_end:
-            assert code_end <= VARS
+            assert code_end <= BB
 
 ; ---------------------------------------------------------------------
 ; GLXCOM.DAT: common sprites + front end (upper bank 1, $E400-$FFFF)

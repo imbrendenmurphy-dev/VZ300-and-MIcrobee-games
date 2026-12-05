@@ -26,7 +26,12 @@ BSSCR     equ $E000
 BOSSG     equ $6500         ; boss frames live in home bank work area
 ATSCR     equ $E200
 LANDING   equ $E300         ; packed blobs from the upper bank land here (2.2K)
-BOUNCE    equ $AF10         ; 128 bytes free between the IM2 table and vector
+; On a VZ200 the upper banks start at $9000, not $B800, so code there is loaded
+; into both (boot_done) and anything written under one bank and read under the
+; other must live below $9000: between the sprite tables and the stack.
+BOUNCE    equ $7E00         ; 128 bytes
+sd_sp     equ $7E80         ; the SD loader's: the game's stack pointer,
+sd_fn     equ $7E82         ; and the file name, in quotes (10 bytes)
 ; ---- upper bank 0
 UP_OVL    equ $B800         ; packed overlay (loaded there with the program)
 PACK      equ $D200         ; the current stage pack (BIX2Lnn.DAT)

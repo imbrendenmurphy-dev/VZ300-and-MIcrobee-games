@@ -36,6 +36,12 @@ the tables in the game bank, test that the game bank isn't the DOS's and that
 upper bank 1 isn't upper bank 0 (each probe puts back what it changed), then a
 resident stub switches to mapping 7.
 
+**VZ200:** there the upper banks start at $9000, not $B800. So `boot_done` copies the
+code and the IM2 table ($9000-$AFFF) into upper bank 1 as well, and whatever is written
+under one bank and read under the other sits below $9000, at $7E00: the 128-byte bounce
+buffer, the SD loader's saved stack pointer and its file name. On a VZ300 the copy lands
+on itself. Check with `vzemu`'s `banks200`: it should report 0 bytes.
+
 The SD loader (`src/sd.asm`) sits in the first 2K of the overlay ($B000-$B7FF,
 fixed RAM), because upper bank 1 is not mapped while it runs. Packs are cached:
 the title, the demo and continues don't reload 1-1.
@@ -48,7 +54,8 @@ the title, the demo and continues don't reload 1-1.
 - All 20 stages load and play; level clear loads the next pack; the attract
   cycle, Time Attack menu and the missing-file screen work; random-input soaks of
   every new act (9,000 fields, DOS scribbling) show no crash.
-- Not yet run on a real VZ300.
+- As a VZ200: the same pictures as a VZ300 from the same inputs, in all five worlds.
+- Not yet run on a real VZ300 or VZ200.
 
 ---
 

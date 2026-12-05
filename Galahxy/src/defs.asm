@@ -24,7 +24,10 @@ L_SPK1      equ $20
 IM2TAB      equ $7C00          ; 257 bytes of $7D -> vector at $7D7D
 IM2VEC      equ $7D7D
 STACK_TOP   equ $8000          ; stack $7D80-$7FFF
-VARS        equ $ABA0          ; variables + object tables $AB00-$AFFF
+; On a VZ200 the upper banks start at $9000, not $B800. So the code there is put
+; into both (dup_code), and whatever is shared between the banks sits below $9000.
+VARS        equ $8000          ; variables + object tables
+CODE        equ $8500          ; the program
 BB          equ $B000          ; back buffer 0 (main RAM; also the SD bounce buffer)
 BB1         equ $F800          ; back buffer 1 (upper bank 1)
 HUDROWS     equ 6              ; rows 0-5: HUD, written straight into VRAM

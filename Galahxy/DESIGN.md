@@ -74,12 +74,16 @@ VZ-DECK) or from the MAME `sdloader` model they matched:
 | $7000-$77FF | video RAM | |
 | $7C00-$7D7F | main RAM | IM2 table and vector |
 | $7D80-$7FFF | main RAM | stack |
-| $8000-$AB9F | main RAM | **GALAHXY.VZ**: the engine, game flow, shop |
-| $ABA0-$AFFF | main RAM | variables and object tables |
-| $B000-$B7FF | main RAM | back buffer 0 (also the SD bounce buffer) |
+| $8000-$84FF | main RAM | variables and object tables, the 128-byte SD bounce buffer |
+| $8500-$AFFF | main RAM | **GALAHXY.VZ**: the engine, game flow, shop |
+| $B000-$B7FF | main RAM | back buffer 0 |
 | $B800-$E3FF | SRAM upper bank 1 | **GLXSn.DAT**: the front end (pack 0) or the current stage (header and jump table, sprites, types, code, timeline, scenery) |
 | $E400-$F7FF | SRAM upper bank 1 | **GLXCOM.DAT**: common sprites, the stage toolkit and boss engine |
 | $F800-$FFFF | SRAM upper bank 1 | back buffer 1 |
+
+**VZ200:** its upper banks start at $9000, not $B800. So `dup_code` copies $9000-$AFFF into upper bank 1 at
+start-up (on a VZ300 that lands on itself), and everything the two banks share, which is the variables, the SD
+bounce buffer and the name of the file being loaded, sits below $9000. `vzemu`'s `banks200` should report 0 bytes.
 
 Low bank 1 (the DOS) and upper bank 0 (DOS RAM and stack) are left untouched, so the DOS stays
 usable for loading the next stage between stages.
@@ -89,7 +93,7 @@ scores. **What is banked:** the front end, or a stage's art, enemies, timeline a
 **What loads between stages:** the next `GLXSn.DAT`, behind a LOADING card. The `.VZ` checks the
 SRAM is there before anything else.
 
-Space is the tight resource. Main RAM has about 480 bytes spare and the common area about 860
+Space is the tight resource. Main RAM has about 260 bytes spare and the common area about 860
 high and 680 low. The stage packs have between 1K and 3.6K spare each. Moving the front end out
 of the resident code into pack 0 is what made room for the boss engine.
 

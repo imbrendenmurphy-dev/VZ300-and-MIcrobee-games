@@ -69,13 +69,13 @@ while os.path.exists(os.path.join(ROOT, 'tools', 'stages', 'st%d.py' % n)):
         for k, v in sorted(S.items(), key=lambda x: x[1]): f.write('%04X %s\n' % (v & 0xFFFF, k))
     with open(os.path.join(BUILD, 'pack%d.lst' % n), 'w') as f:
         for pc, bs, line in a.listing: f.write('%04X %-12s %s\n' % (pc, ''.join('%02X' % b for b in bs), line))
-    main = grab(0x8000, sym('code_end'))
+    main = grab(sym('CODE'), sym('code_end'))
     comhi = grab(sym('COM_HI'), sym('com_hi_end')); comlo = grab(sym('COM_LO'), sym('com_lo_end'))
     if base is None:
         base = (main, comhi, comlo)
-        hdr = b'VZF0' + b'GALAHXY'.ljust(16, b'\0')[:16] + b'\0' + bytes([0xF1, 0x00, 0x80])
+        hdr = b'VZF0' + b'GALAHXY'.ljust(16, b'\0')[:16] + b'\0' + bytes([0xF1, sym('CODE') & 255, sym('CODE') >> 8])
         open(os.path.join(SD, 'GALAHXY.VZ'), 'wb').write(hdr + main)
-        print('GALAHXY.VZ  $8000-$%04X (%d free below the variables)' % (sym('code_end') - 1, sym('VARS') - sym('code_end')))
+        print('GALAHXY.VZ  $%04X-$%04X (%d free)' % (sym('CODE'), sym('code_end') - 1, sym('BB') - sym('code_end')))
         datfile('GLXCOM', [chunk(7, sym('COM_HI'), comhi), chunk(7, sym('COM_LO'), comlo)])
         print('GLXCOM.DAT  hi $%04X-$%04X (%d free)  lo $%04X-$%04X (%d free)  vars to $%04X' % (sym('COM_HI'), sym('com_hi_end') - 1,
               sym('BB1') - sym('com_hi_end'), sym('COM_LO'), sym('com_lo_end') - 1, sym('HISCORES') - sym('com_lo_end'), sym('vars_end') - 1))

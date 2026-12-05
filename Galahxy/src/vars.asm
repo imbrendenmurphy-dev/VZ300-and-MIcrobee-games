@@ -44,7 +44,6 @@ mus_blipl:  ds 1
 blip:       ds 1
 music_off:  ds 1
 ; ---- SD
-sd_name:    ds 2
 sd_savesp:  ds 2
 sd_try:     ds 1
 sd_cmap:    ds 1
@@ -53,6 +52,9 @@ sd_dst:     ds 2
 sd_len:     ds 2
 sd_left:    ds 2
 sd_rd:      ds 2
+sd_fn:      ds 9               ; '"GLXCOM"',0
+SD_BNC      equ 128
+sd_bnc:     ds SD_BNC          ; bounce buffer between the banks
 ; ---- scroller
 scx:        ds 2               ; ground scroll in pixels
 g_n:        ds 2               ; next ground column to put in the rings

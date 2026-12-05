@@ -69,6 +69,12 @@ sd_stage:
 
 ; sd_name: A = level 0..19 -> sd_fn = '"BIX2Lnn"'
 sd_name:
+        push af
+        ld hl,t_sdfn
+        ld de,sd_fn
+        ld bc,10
+        ldir
+        pop af
         inc a
         ld b,'0'-1
 .t:     inc b
@@ -204,11 +210,10 @@ sd_error:
 
 sd_lv   db 0
 sd_try  db 0
-sd_sp   dw 0
 sd_dst  dw 0
 sd_left dw 0
 sd_hdr  ds 8
-sd_fn   db '"BIX2L01"',0
+t_sdfn  db '"BIX2L01"',0
 sd_show db "BIX2L01.DAT",0
 t_sderr db "CAN'T READ SD FILE",0
 t_sdold db "OLD SD FILE - COPY AGAIN",0

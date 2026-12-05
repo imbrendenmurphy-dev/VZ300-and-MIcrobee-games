@@ -142,6 +142,26 @@ boot_done:                      ; (mapping 3) upper bank 1 must not be upper ban
         cp b
         ld (hl),b
         jp nz,bank2_fail
+        ; a VZ200: the code from $9000, and the IM2 table, into upper bank 1 too
+        ; (a VZ300 has fixed RAM there: this copies it onto itself)
+        ld hl,$9000
+.dup:   push hl
+        ld de,BOUNCE
+        ld bc,128
+        ldir
+        ld a,BK_HOME
+        out (BANKPORT),a
+        pop de
+        push hl
+        ld hl,BOUNCE
+        ld bc,128
+        ldir
+        ld a,BK_UPPER
+        out (BANKPORT),a
+        pop hl
+        ld a,h
+        cp high RING
+        jr c,.dup
         ld a,BK_HOME
         out (BANKPORT),a
 game_boot:

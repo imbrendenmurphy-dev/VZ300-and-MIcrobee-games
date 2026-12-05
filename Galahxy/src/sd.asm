@@ -7,7 +7,7 @@
 ;  DOS mapping only during DOS calls, interrupts off and IM 1, a 3K stack
 ;  in upper bank 0 ($EC00-$F7FF), DI after every call.
 ;  File format: chunks  db map ; dw dest ; dw length ; data   (map 0 = end)
-;  Each sector goes SECBUF -> BB (bounce, main RAM) -> its chunk's mapping.
+;  Data goes SECBUF -> sd_bnc (main RAM, 128 bytes at a time) -> its chunk's mapping.
 ; =====================================================================
 DOS_OPEN    equ $5F00
 DOS_FIRST   equ $5F03
@@ -19,10 +19,12 @@ DOS_STAT2   equ $FB05
 ; sd_load: HL = '"NAME"',0 . Returns NC = ok, C = could not open.
 sd_load:
             push hl
-            call bb_wait            ; (the bounce buffer is the back buffer)
+            call bb_wait            ; (no interrupt work left half done)
             pop hl
             di
-            ld (sd_name),hl
+            ld de,sd_fn             ; (a name patched under one bank is not
+            ld bc,9                 ; patched under the other)
+            ldir
             ld hl,0
             ld (dat_id),hl          ; every file carries the build's id
             ld a,(cur_map)          ; (kept in main RAM: the DOS stack sits in
@@ -38,7 +40,7 @@ sd_load:
             out (BANKPORT),a
             ld hl,SECBUF
             ld (DOS_BUFPTR),hl
-            ld hl,(sd_name)
+            ld hl,sd_fn
             ld a,1
             call DOS_OPEN
             di
@@ -58,11 +60,11 @@ sd_load:
 .opened:    ld a,1
             call DOS_FIRST
             di
-            call sd_bounce
+            call sd_sector
             ; ---- chunks
 .chunk:     call sd_getb
             or a
-            jr z,.done
+            jp z,.done
             ld (sd_cmap),a
             call sd_getb
             ld (sd_dst),a
@@ -93,7 +95,14 @@ sd_load:
             ld c,e
             jr .cp
 .uselen:    ld bc,(sd_len)
-.cp:        ; copy BC bytes from (sd_rd) to (sd_dst) under the chunk mapping
+.cp:        ld a,b                  ; no more than the bounce buffer holds
+            or a
+            jr nz,.big
+            ld a,c
+            cp SD_BNC+1
+            jr c,.fits
+.big:       ld bc,SD_BNC
+.fits:      ; copy BC bytes from (sd_rd) to (sd_dst) under the chunk mapping
             push bc
             ld hl,(sd_len)
             or a
@@ -104,16 +113,21 @@ sd_load:
             sbc hl,bc
             ld (sd_left),hl
             ld hl,(sd_rd)
+            ld de,sd_bnc
+            push bc
+            ldir
+            ld (sd_rd),hl
+            pop bc
+            ld hl,sd_bnc
             ld de,(sd_dst)
             ld a,(sd_cmap)
             out (BANKPORT),a
             ldir
             ld a,(dos_map)
             out (BANKPORT),a
-            ld (sd_rd),hl
             ld (sd_dst),de
             pop bc
-            jr .data
+            jp .data
 .done:      ld a,(sd_map)
             call .restore
             ld hl,(dat_id)          ; from the same build as GALAHXY.VZ?
@@ -156,13 +170,8 @@ sd_next:
             ld (DOS_BUFPTR),hl
             call DOS_NEXT
             di
-; copy the sector buffer to the bounce buffer (main RAM)
-sd_bounce:
-            ld hl,SECBUF
-            ld de,BB
-            ld bc,512
-            ldir
-            ld hl,BB
+; a new sector is in the buffer (upper bank 0)
+sd_sector:  ld hl,SECBUF
             ld (sd_rd),hl
             ld hl,512
             ld (sd_left),hl

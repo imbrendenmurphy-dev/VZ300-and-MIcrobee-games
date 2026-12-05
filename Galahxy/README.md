@@ -16,7 +16,7 @@ ending and high-score table. [DESIGN.md](DESIGN.md) covers how it is put togethe
 1. Copy all nine files from `release/` to the **root of the SD card**:
    `GALAHXY.VZ`, `GLXCOM.DAT` and `GLXS0.DAT` to `GLXS6.DAT`.
 2. Load `GALAHXY.VZ` the way you load any other .VZ (from VZ-DECK or the DOS).
-   It loads at $8000, then loads `GLXCOM.DAT` and the front end (`GLXS0.DAT`) itself. Each stage
+   It loads at $8500, then loads `GLXCOM.DAT` and the front end (`GLXS0.DAT`) itself. Each stage
    loads its own `GLXSn.DAT` as you reach it.
 3. Always copy all nine files together. Each build stamps its files, and a mismatched set stops
    with `GLX*.DAT FILES DON'T MATCH` instead of crashing.
@@ -136,7 +136,10 @@ take three, and a few percent take four in the busiest boss moments.
 Not tested: a human playing it. The autopilot doesn't judge difficulty, so the balance of
 stages 2 to 6 is my best guess. Tell me what's too hard or too soft and I'll tune it.
 
-**It has not been run on a real VZ300 yet.** The memory map, mapper settings and DOS calls follow
+**It runs on a VZ200 with the same expansion too**, in the emulator: all six stages, with the same pictures as a
+VZ300 from the same inputs.
+
+**It has not been run on a real VZ300 or VZ200 yet.** The memory map, mapper settings and DOS calls follow
 what your machine has already confirmed (see DESIGN.md), but the first hardware run is the real
 test. Please check: does it boot and load the .DAT files, does each stage load when you reach
 it, does the joystick work, and are the speed and sound OK.

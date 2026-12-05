@@ -10,7 +10,7 @@ brand-new acts in each world before the boss: **20 stages in all**.
 ![new acts](screenshots/Bix2_new_acts.png)
 
 ## You need
-- VZ300 with the BennVenn SD loader and 128K RAM expansion
+- VZ300 or VZ200 with the BennVenn SD loader and 128K RAM expansion (the VZ200 is emulator-tested only)
 - Joystick optional (both joysticks work)
 
 ## Loading
