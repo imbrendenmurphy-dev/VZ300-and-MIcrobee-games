@@ -13,7 +13,14 @@ curlist:    ds 2
 oldlist:    ds 2
 listptr:    ds 2
 entptr:     ds 2            ; the flip list's next entry
-nflip:      ds 2
+nflip:      ds 1            ; its entries
+onflip:     ds 1            ; the other list's (must follow)
+oentptr:    ds 2
+lsel:       ds 1            ; the list in use: 0 FLIPL (screen rows 0-12), 1 FLIPB (13-24)
+sprstartb:  ds 2            ; where the sprites' flips start in FLIPB (FLIPL: sprstart)
+sprn:       ds 2            ; and how many flips were there before them
+fresh:      ds 1            ; the second blanking has begun, only a few lines ago
+bl_left:    ds 1            ; glyphs blast had still to copy when the blanking began
 centptr:    ds 2            ; the colour-flip list's next entry
 ncflip:     ds 1
 sprstart:   ds 2

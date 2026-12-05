@@ -32,7 +32,7 @@ Run, skid and jump through the gum trees, or **dig in and go underground**: tunn
 - **Machine:** Microbee Premium Plus, Z80 at 3.375 MHz, **1 MB RAM** and 32K of PCG RAM
 - **Display:** 6545 CRTC, 40 × 25 characters of 8 × 10 = **320 × 250 pixels** in 16 colours, filling a 312-line PAL picture
 - **Scrolling:** 2 pixels at a time across and 3 or 4 lines down. Every piece of scenery on show is kept in the PCG at all twelve in-between positions, so a fine step changes one attribute byte in each of the 960 playfield cells. Whole-character steps use the 6545's start address.
-- **Frame rate:** up to 25 frames/s. In uBonPC, the five busy attract demos average 18 to 21.
+- **Frame rate:** up to 25 frames/s. In uBonPC, the five busy attract demos average 21 to 23.
 - **Sprites:** 111 drawings, each facing both ways and pre-shifted four ways, masked over the scenery. The glyphs are double-buffered in two PCG banks.
 - **Sound:** 1-bit speaker. The title tune mixes three voices at 19.6 kHz, with drums. In play, the tune is short single notes under the sound effects.
 - **No interrupts:** the game finds the vertical blanking by polling, and the code is timed to the 62 blank lines of each PAL field

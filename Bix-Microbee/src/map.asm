@@ -105,12 +105,21 @@ m_scroll:
 .vs:    ld a,(scratch+2)
         ld hl,camrow
         cp (hl)
-        ret z
+        jr z,.end
         jr c,.up
         call step_down
         jr .vs
 .up:    call step_up
         jr .vs
+.end:   ld hl,(sstart)          ; (the rows' table, if the start moved)
+        ld de,(m_lstart)
+        or a
+        sbc hl,de
+        ret z
+        add hl,de
+        ld (m_lstart),hl
+        jp row_tab
+m_lstart: dw $FFFF
 ; a line within a row -> (next row ? 10h : 0) + vertical step
 qv_tab: db 0,0,1,1,1,1,2,2,2,$10
 
@@ -252,6 +261,9 @@ new_start:
         add hl,de
         call ringw
         ld (sstart),hl
+        ret
+; ROWTAB: the ring offset of each screen row, from (sstart)
+row_tab: ld hl,(sstart)
         ex de,hl
         ld hl,ROWTAB
         ld b,PF_ROW1
@@ -300,8 +312,14 @@ col_draw:
         ld (cd_src),a
         ld a,(m_cfirst)
         ld (m_cnt),a
+        xor a
+        call list_sel
         ld b,PFROWS
 .l:     push bc
+        ld a,b                  ; (the lower half from its 13th cell)
+        cp PFROWS/2
+        ld a,1
+        call z,list_sel
         ld a,(cd_src)           ; the quad: CGBUF rows r, r+1 of both columns
         ld l,a
         inc a
@@ -344,9 +362,22 @@ cd_src: db 0
 m_cfirst: db 0
 m_clast: db 0
 
+; the flip list of the half (m_r) is in (near enough: a cell that a later
+; step moves across the middle is all right in either)
+row_sel: ld a,(camrow)
+        ld l,a
+        ld a,(m_r)
+        sub l
+        cp PFROWS/2
+        ccf
+        sbc a,a
+        and 1
+        jp list_sel
+
 ; A = world row: its cells across the screen (none were on show)
 row_draw:
         ld (m_r),a
+        call row_sel
         call lq_reset
         call cg_row             ; (engine) CGBUF = rows m_r and m_r+1 of 41 columns
         ld hl,(camcell)
@@ -355,6 +386,42 @@ row_draw:
         ld (m_ring),hl
         xor a
         ld (m_cnt),a
+        inc a
+        ld (m_colclr),a
+        ld a,(m_r)
+        ld c,a
+        and 7
+        add a,bitmask & 255
+        ld l,a
+        ld h,bitmask >> 8
+        ld a,(hl)
+        cpl
+        ld e,a                  ; the row's bit, to take out
+        ld a,c
+        rrca
+        rrca
+        rrca
+        and 3
+        ld l,a
+        ld a,(camcell)
+        add a,a
+        add a,a                 ; (column & 63) x 4
+        add a,l
+        ld l,a
+        ld h,M_COLMIX >> 8
+        ld b,COLS
+.clr:   ld a,(hl)
+        and e
+        ld (hl),a
+        inc h                   ; M_VMIX
+        ld a,(hl)
+        and e
+        ld (hl),a
+        dec h
+        ld a,l
+        add a,4
+        ld l,a
+        djnz .clr
         ld b,COLS
         ld hl,CGBUF
 .l:     push bc
@@ -387,6 +454,8 @@ row_draw:
         call mpoll              ; (keeps BC)
         pop hl
 .np:    djnz .l
+        xor a
+        ld (m_colclr),a
         ret
 
 ; (m_x), (m_r) -> HL = its ring offset
@@ -500,20 +569,17 @@ m_cell:
         inc hl
         ld (hl),c
         inc hl
-        ld a,(phase)
+mc_ph:  ld (hl),0               ; the phase (ink_base puts these in)
+        inc hl
+        ld a,c                  ; its ink at this phase: the slot's, + 128 for
+mc_ia:  and $7F                 ; an odd phase, in the phase's page
+        ld e,a
+mc_ih:  ld d,0
+        ld a,(de)
         ld (hl),a
         inc hl
-        ex de,hl
-        ld a,c
-        and $7F
-        ld hl,(m_inkb)          ; its ink at this phase
-        or l
-        ld l,a
-        ld a,(hl)
-        ld (de),a
-        inc de
-        inc de
-        ld (entptr),de
+        inc hl
+        ld (entptr),hl
         ld hl,nflip             ; (never past NFLIPMAX: the list is long enough)
         inc (hl)
         ld a,c                  ; does its ink change across, or down?
@@ -523,11 +589,11 @@ m_cell:
         ld a,(hl)
         and $18
         ld c,a
-        jr nz,.bits
-        ld a,(m_colclr)         ; a column drawn afresh has no bits set
+        jr nz,m_cbits
+        ld a,(m_colclr)         ; (a column or row drawn afresh has no bits set)
         or a
         ret nz
-.bits:  ; this cell's two-ink bits
+m_cbits: ; this cell's two-ink bits
         ld a,(m_x)
         and 63
         add a,a
@@ -655,6 +721,20 @@ lq_reset:
 
 ; the ink table at this phase: m_inkb = (phase & 1) x 128, its page
 ink_base:
+        ld a,(phase)
+        ld (mc_ph+1),a
+        rrca
+        ld l,a
+        rlca                    ; odd: bit 0
+        and 1
+        ld a,$7F
+        jr z,.ev
+        ld a,$FF
+.ev:    ld (mc_ia+1),a
+        ld a,l
+        and $7F
+        add a,M_SLINK >> 8
+        ld (mc_ih+1),a
         ld a,(phase)
         rrca
         ld l,a
@@ -1265,21 +1345,28 @@ m_mixed:
         ld hl,ROW40
         ldir
 .rs:
-        ; the ink table at this phase
+        ; the ink table at this phase, and at the old one (no flip if it is the
+        ; same): SET 7,L for an odd phase, RES 7,L for an even
         ld a,(phase)
         rrca
         ld b,a
-        and $80
-        ld (mxil+1),a
+        ld a,$BD                ; RES 7,L
+        bit 7,b
+        jr z,.e1
+        ld a,$FD                ; SET 7,L
+.e1:    ld (mxil+1),a
         ld a,b
         and $7F
         add a,M_SLINK >> 8
         ld (mxih+1),a
-        ld a,(oldphase)         ; and at the old one (no flip if it is the same)
+        ld a,(oldphase)
         rrca
         ld b,a
-        and $80
-        ld (mxol+1),a
+        ld a,$BD
+        bit 7,b
+        jr z,.e2
+        ld a,$FD
+.e2:    ld (mxol+1),a
         ld a,b
         and $7F
         add a,M_SLINK >> 8
@@ -1450,18 +1537,13 @@ mxrb:   add a,0
         push hl
         or SCRSH >> 8
         ld h,a
-        ld a,(hl)               ; the slot it shows
-        and $7F
-        ld c,a
-mxil:   or 0                    ; its ink at this phase
-        ld l,a
-mxih:   ld h,0
-        ld a,c
-        ld c,(hl)
-mxol:   or 0                    ; and at the last
-        ld l,a
+        ld l,(hl)               ; its code, 80h + slot: the inks' tables are by
+mxih:   ld h,0                  ; slot, + 80h at an odd phase
+mxil:   set 7,l                 ; (SET or RES)
+        ld c,(hl)               ; its ink at this phase
 mxoh:   ld h,0
-        ld a,(hl)
+mxol:   set 7,l
+        ld a,(hl)               ; and at the last
         cp c
         jr z,mxb_same
         ld a,c
@@ -1713,6 +1795,7 @@ qa_r0:  db 0
 
 ; (m_x, m_r) on show: work its quad out again from the map
 cell_redo:
+        call row_sel
         call cg_quad            ; (engine) B, C, D, E = the four cell glyphs
         push bc
         push de
@@ -1739,11 +1822,23 @@ m_platcells:
 ;  to the background (flips after the sprites')
 ; ---------------------------------------------------------------------
 m_restores:
-        ld a,(nslots)
-        or a
-        jr z,.r0
-        ld b,a
+        xor a
+        call list_sel
         ld ix,(sprstart)
+        ld a,(sprn)
+        ld b,a
+        ld a,(nflip)
+        sub b
+        call nz,rs_spr
+        ld ix,(sprstartb)
+        ld a,(sprn+1)
+        ld b,a
+        ld a,(onflip)
+        sub b
+        call nz,rs_spr
+        jr rs_old
+; IX = flips of sprite cells, A = how many: their inks over solid ground
+rs_spr: ld b,a
 .f:     ld l,(ix+0)
         ld a,(ix+1)
         and 7
@@ -1772,7 +1867,8 @@ m_restores:
 .fn:    ld de,6
         add ix,de
         djnz .f
-.r0:    ld a,(nold)             ; last frame's sprite cells: the background
+        ret
+rs_old: ld a,(nold)             ; last frame's sprite cells: the background
         or a                    ; back, where no sprite is now (and on show)
         ret z
         ld b,a
@@ -1801,9 +1897,14 @@ m_restores:
         ld de,COLS
         sbc hl,de
         jr c,.skip              ; in the status line
-        ld de,COLS*PFROWS
+        ld de,COLS*PFROWS/2
+        sbc hl,de
+        ld a,0
+        jr c,.half
         sbc hl,de
         jr nc,.skip             ; off the screen
+        inc a
+.half:  call list_sel
         ld a,(nflip)
         cp NFLIPALL
         jr c,.room
@@ -1840,6 +1941,9 @@ m_restores:
         ld hl,nflip
         inc (hl)
 .skip:  pop bc
+        ld a,b
+        and 3
+        call z,vpoll
         pop hl
         djnz .o
         ret
@@ -1860,6 +1964,9 @@ m_present:
         xor a
         ld (bl_edge),a
         ld (lateblast),a
+        ld (fresh),a
+        ld a,(fields)
+        ld c,a
         call vpoll              ; a blanking just begun is counted now
         ld a,(nslots)
         ld hl,nload
@@ -1872,35 +1979,90 @@ m_present:
         call m_upload
         jp blast
 .f1:    dec a
-        jr nz,.pic              ; (later still: the same, the frame will wait)
+        jr nz,.late
         in a,(P_CRTCA)
         and $20
         jr z,.pic
         call m_upload           ; it has begun: there is still time
         jp blast
+        ; the second blanking has begun: just now (not at the poll before)?
+        ; with only the sprites' glyphs to copy (a line each), there is time
+.late:  ld a,(fields)
+        cp c
+        jr z,.pic
+        ld a,(nload)
+        or a
+        jr nz,.pic
+        ld a,(nslots)
+        add a,4                 ; how late it will be, in lines
+        ld (bl_left),a
+        call blast
+        ld a,1
+        ld (blasted),a
+        ld (lateblast),a
+        ld (fresh),a
+        ret
         ; the middle blanking is past: the sprites' glyphs go to the hidden
         ; pool now, while the picture is drawn (each write waits for the end
         ; of its line, but the CPU would only be waiting for the blanking),
         ; so the second blanking keeps its time for the frame itself. The
         ; new slots' pictures likewise (they are on show nowhere yet).
 .pic:   call m_upload
-        call blast
         call vpoll
+        ld a,(fields)
+        cp 2
         ld a,1
         ld (blasted),a
-        ld a,(fields)           ; the second blanking began during that:
-        cp 2                    ; how much of it is left is not known, so
-        jr c,.late              ; the frame waits for the next
-        ld a,1
-        ld (spoilt),a
-.late:  ld a,1
         ld (lateblast),a
+        jr c,.p1
+        ld (spoilt),a           ; the blanking began in that, how long ago is
+        jp blast                ; not known: the frame waits for the next
+.p1:    call blast
+        ld a,(bl_edge)          ; or among the glyphs: with few left to copy
+        or a                    ; then, it is good for this frame
+        ret z
+        ld a,1
+        ld (fresh),a
         ret
+
+; NC if the frame can still go on show, (bl_left) lines into the blanking:
+; the status line and the upper half must be done before the beam is there
+; (the lower half may be late: the beam comes to it last)
+fits:   ld a,(ncflip)           ; 40 T each
+        srl a
+        srl a
+        ld b,a
+        ld a,(nflip)            ; the upper half's: 100 T each
+        srl a
+        add a,b
+        ld b,a
+        ld a,(sdirty)           ; half a fill
+        or a
+        ld a,14
+        call nz,.add
+        ld a,(hud_dirty)
+        or a
+        ld a,10
+        call nz,.add
+        ld a,(hud_dirty)
+        and 2
+        ld a,6
+        call nz,.add
+        ld a,(bl_left)
+        call .add
+        ld a,FITMAX
+        cp b
+        ret
+.add:   add a,b
+        ld b,a
+        ret
+FITMAX  EQU 58
 blasted: db 0
 spoilt: db 0
 
-m_show: call m_hudfix
-        call m_split             ; (while there is time to spare)
+m_show: xor a
+        call list_sel
+        call m_hudfix
         ld a,(fields)
         ld (pr_f0),a
         call vpoll
@@ -1914,11 +2076,18 @@ m_show: call m_hudfix
         jr .show
 .over:  ld hl,perf_late
         inc (hl)
-        ld a,(pr_f0)            ; the second blanking began just now: use it
+        ld a,(fresh)            ; the second blanking began a few lines ago, or
+        or a
+        jr z,.nfr
+        call fits
+        jr nc,.show
+        jr .wait
+.nfr:
+        ld a,(pr_f0)            ; just now: use it
         ld hl,fields
         cp (hl)
         jr nz,.show
-        call snd_wait           ; else the next, a whole one
+.wait:  call snd_wait           ; else the next, a whole one
         xor a
         ld (spoilt),a
 .show:  ld a,(lateblast)
@@ -1957,31 +2126,19 @@ m_show: call m_hudfix
         call nz,m_hudput
         ld a,(sdirty)
         or a
-        jr z,.nf
         ld bc,COLS              ; rows 1-12
-        call m_fill
-        ld a,(didsplit)         ; not split: rows 13-24 now too, before any
-        or a                    ; flip (a flip sets a sprite cell's bank,
-        jr nz,.nf               ; which the fill would undo)
-        ld bc,COLS*13
-        call m_fill
-.nf:    ld a,(ncflip)
-        ld hl,CFLIPL
+        call nz,m_fill
+        ld a,(ncflip)           ; (the recoloured cells of both halves: before
+        ld hl,CFLIPL            ; any flip, which may put a sprite's ink there)
         call do_cflips
         ld a,(nflip)
         ld hl,FLIPL
         call do_flips
-        ld a,(didsplit)
-        or a
-        jr z,.ns
         ld a,(sdirty)
         or a
-        ld bc,COLS*13           ; rows 13-24
-        call nz,m_fill
-.ns:    ld a,(ncbot)
-        ld hl,CFLIPB
-        call do_cflips
-        ld a,(nbot)
+        ld bc,COLS*13           ; rows 13-24 (before their flips: a flip sets a
+        call nz,m_fill          ; sprite cell's bank, which the fill would undo)
+        ld a,(onflip)
         ld hl,FLIPB
         call do_flips
         xor a
@@ -2043,276 +2200,6 @@ m_hudfix:
         inc h
 .n1:    djnz .l
         ret
-
-; M_SPLIT: when the frame's work will not fit in the blanking, the flips
-; and colour flips of rows 13-24 (from the start) go to their own lists
-; (FLIPB, CFLIPB) so that they are done last; the rest stay in order
-m_split:
-        xor a
-        ld (nbot),a
-        ld (ncbot),a
-        ld (didsplit),a
-        call sp_cost
-        ret nc                  ; it fits: as they are
-        ld a,1
-        ld (didsplit),a
-        ld a,(sstart)           ; the start, into the comparisons
-        ld (spf.lo+1),a
-        ld (spc.lo+1),a
-        ld a,(sstart+1)
-        ld (spf.hi+1),a
-        ld (spc.hi+1),a
-        ld hl,FLIPB
-        ld (sp_bot),hl
-        ld (sp_b0),hl
-        ld a,(nflip)
-        ld hl,FLIPL
-        call spf
-        ld (nflip),a
-        ld a,b
-        ld (nbot),a
-        ld hl,CFLIPB
-        ld (sp_bot),hl
-        ld (sp_b0),hl
-        ld a,(ncflip)
-        ld hl,CFLIPL
-        call spc
-        ld (ncflip),a
-        ld a,b
-        ld (ncbot),a
-        ret
-
-; A = entries (6 bytes) at HL: those of rows 13-24 to (sp_bot), the
-; rest packed where they were: -> A = kept, B = moved
-spf:
-        ld b,0
-        or a
-        ret z
-        ld ixl,a
-        ld d,h
-        ld e,l
-        push hl                 ; (the list's start)
-        ld bc,$7FFF             ; (keeps LDI from ending a count)
-.l:     ld a,ixl                ; a poll of the blanking every 8
-        and 7
-        jr nz,.np
-        push hl
-        call vpoll
-        pop hl
-.np:    ld a,(hl)               ; (ring - start) & 7FFh: its place on show
-.lo:    sub 0
-        ld c,a
-        inc hl
-        ld a,(hl)
-.hi:    sbc a,0
-        dec hl
-        and 7
-        cp (COLS*13) >> 8
-        jr c,.top
-        jr nz,.bot
-        ld a,c
-        cp (COLS*13) & 255
-        jr c,.top
-.bot:   push de
-        ld de,(sp_bot)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ld (sp_bot),de
-        pop de
-        jr .n
-.top:   ld a,e                  ; nothing moved yet: it stays as it is
-        cp l
-        jr nz,.cp
-        ld a,d
-        cp h
-        jr nz,.cp
-        ld bc,6
-        add hl,bc
-        ld d,h
-        ld e,l
-        jr .n
-.cp:
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-.n:     dec ixl
-        jr nz,.l
-        pop hl                  ; kept = (DE - start) / 6
-        ex de,hl
-        or a
-        sbc hl,de
-        ld de,6
-        call sp_div
-        push af
-        ld hl,(sp_bot)          ; moved = (sp_bot - its start) / 6
-        ld de,(sp_b0)
-        or a
-        sbc hl,de
-        ld de,6
-        call sp_div
-        ld b,a
-        pop af
-        ret
-
-; A = entries (4 bytes) at HL: those of rows 13-24 to (sp_bot), the
-; rest packed where they were: -> A = kept, B = moved
-spc:
-        ld b,0
-        or a
-        ret z
-        ld ixl,a
-        ld d,h
-        ld e,l
-        push hl                 ; (the list's start)
-        ld bc,$7FFF             ; (keeps LDI from ending a count)
-.l:     ld a,ixl                ; a poll of the blanking every 8
-        and 7
-        jr nz,.np
-        push hl
-        call vpoll
-        pop hl
-.np:    ld a,(hl)               ; (ring - start) & 7FFh: its place on show
-.lo:    sub 0
-        ld c,a
-        inc hl
-        ld a,(hl)
-.hi:    sbc a,0
-        dec hl
-        and 7
-        cp (COLS*13) >> 8
-        jr c,.top
-        jr nz,.bot
-        ld a,c
-        cp (COLS*13) & 255
-        jr c,.top
-.bot:   push de
-        ld de,(sp_bot)
-        ldi
-        ldi
-        ldi
-        ldi
-        ld (sp_bot),de
-        pop de
-        jr .n
-.top:   ld a,e                  ; nothing moved yet: it stays as it is
-        cp l
-        jr nz,.cp
-        ld a,d
-        cp h
-        jr nz,.cp
-        ld bc,4
-        add hl,bc
-        ld d,h
-        ld e,l
-        jr .n
-.cp:
-        ldi
-        ldi
-        ldi
-        ldi
-.n:     dec ixl
-        jr nz,.l
-        pop hl                  ; kept = (DE - start) / 4
-        ex de,hl
-        or a
-        sbc hl,de
-        ld de,4
-        call sp_div
-        push af
-        ld hl,(sp_bot)          ; moved = (sp_bot - its start) / 4
-        ld de,(sp_b0)
-        or a
-        sbc hl,de
-        ld de,4
-        call sp_div
-        ld b,a
-        pop af
-        ret
-
-; HL / DE (small) -> A
-sp_div: xor a
-.d:     sbc hl,de
-        ret c
-        inc a
-        jr .d
-
-; the show's cost in T (roughly): carry if more than the blanking holds
-SP_BUDGET EQU 11600
-sp_cost:
-        ld hl,300
-        ld a,(hud_dirty)
-        or a
-        jr z,.h
-        ld de,1900
-        add hl,de
-        bit 1,a
-        jr z,.h
-        ld de,1000
-        add hl,de
-.h:     ld a,(sdirty)
-        or a
-        jr z,.f
-        ld de,5700
-        add hl,de
-.f:     ld a,(lateblast)        ; a slot's pictures still to go
-        or a
-        jr z,.u
-        ld a,(nload)
-        or a
-        jr z,.u
-        ld de,2700
-        add hl,de
-.u:     ld a,(ncflip)           ; colour flips, 48 T
-        ld e,a
-        ld d,0
-        ex de,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,hl               ; x 16
-        ld b,h
-        ld c,l
-        add hl,hl               ; x 32
-        add hl,bc               ; x 48
-        add hl,de
-        ex de,hl
-        ld a,(nflip)            ; flips, 100 T
-        ld l,a
-        ld h,0
-        add hl,hl
-        add hl,hl               ; x 4
-        ld b,h
-        ld c,l
-        add hl,hl
-        add hl,hl
-        add hl,hl               ; x 32
-        add hl,bc               ; x 36
-        add hl,hl               ; x 72
-        add hl,bc               ; x 76
-        add hl,bc               ; x 80
-        add hl,bc               ; x 84
-        add hl,bc               ; x 88
-        add hl,bc               ; x 92
-        add hl,bc               ; x 96
-        add hl,bc               ; x 100
-        add hl,de
-        ld de,SP_BUDGET
-        ex de,hl
-        or a
-        sbc hl,de               ; budget - cost: carry if over
-        ret
-sp_bot: dw 0
-sp_b0:  dw 0
-nbot:   db 0
-didsplit: db 0
-ncbot:  db 0
 
 set_start:
         ld a,12
@@ -2704,6 +2591,9 @@ m_snap: call slots_reset
         rr l
         ld (camcell),hl
         call new_start
+        ld hl,(sstart)
+        ld (m_lstart),hl
+        call row_tab
         ld a,(camrow)
         ld b,PFROWS
 .r:     push bc
@@ -2713,8 +2603,13 @@ m_snap: call slots_reset
         push af
         call row_draw
         call m_upload
+        xor a
+        call list_sel
         ld a,(nflip)
         ld hl,FLIPL
+        call do_flips
+        ld a,(onflip)
+        ld hl,FLIPB
         call do_flips
         pop af
         inc a

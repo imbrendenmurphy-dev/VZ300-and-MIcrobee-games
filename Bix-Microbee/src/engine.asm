@@ -231,28 +231,39 @@ cg_row: ld a,BLK_CGM
         ld d,0
         add hl,de
         ld de,CGBUF
-        ld b,41
-.l:     ld a,(hl)
-        ld (de),a
+        ld bc,CGBUF+41
+        ld ixl,41
         ld a,(m_r)
         cp CGROWS2-1
-        ld a,(cg_below)
-        jr nc,.z
-        inc hl
+        jr nc,.last
+.l:     ld a,(hl)               ; (a column is 32 bytes on a 32-byte boundary;
+        ld (de),a               ; CGBUF is all in one page)
+        inc l
         ld a,(hl)
-        dec hl
-.z:     push hl
-        ld hl,41
-        add hl,de
-        ld (hl),a
-        pop hl
-        inc de
+        ld (bc),a
+        inc e
+        inc c
         ld a,l
-        add a,CGROWS2
+        add a,CGROWS2-1
         ld l,a
         jr nc,.n
         inc h
-.n:     djnz .l
+.n:     dec ixl
+        jr nz,.l
+        jp map_map
+.last:  ld a,(hl)               ; the level's last row: earth below it
+        ld (de),a
+        ld a,(cg_below)
+        ld (bc),a
+        inc e
+        inc c
+        ld a,l
+        add a,CGROWS2
+        ld l,a
+        jr nc,.n2
+        inc h
+.n2:    dec ixl
+        jr nz,.last
         jp map_map
 
 ; HL = column -> HL = its address in BLK_CGM (the map is mapped)
@@ -420,162 +431,369 @@ e_upload:
         set 7,l
         ld h,(hl)
         ld l,a
+        ld (savesp2),sp         ; (SP reads them, as in blast)
+        ld sp,hl
         ld a,LV_SCREEN + 0
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 1
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 2
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 3
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 4
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 5
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 6
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 7
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 8
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 9
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 10
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
         ld a,LV_SCREEN + 11
         out (P_LV),a
-        ld de,(up_dst)
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
+        ld hl,(up_dst)
+        pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
+        ld sp,(savesp2)
         ld hl,up_n
         inc (hl)
         ld a,(up_cnt)
@@ -598,6 +816,7 @@ e_upload:
         ldir
         jp map_map
 up_dst: dw 0
+savesp2: dw 0
 up_n:   db 0
 up_cnt: db 0
 up_max: db 255                  ; set to limit the next upload (then all again)
@@ -977,10 +1196,32 @@ list_reset:
         ld (entptr),hl
         ld hl,CFLIPL
         ld (centptr),hl
+        ld hl,FLIPB
+        ld (oentptr),hl
         ld hl,0
-        ld (nflip),hl
+        ld (nflip),hl           ; (and onflip)
         xor a
+        ld (lsel),a
         ld (ncflip),a
+        ret
+
+; A = 0: flips go to the top half's list, 1: to the bottom half's (keeps BC, DE)
+list_sel:
+        ld hl,lsel
+        cp (hl)
+        ret z
+        ld (hl),a
+        push de
+        ld hl,(entptr)
+        ld de,(oentptr)
+        ld (entptr),de
+        ld (oentptr),hl
+        ld hl,(nflip)
+        ld a,l
+        ld l,h
+        ld h,a
+        ld (nflip),hl
+        pop de
         ret
 
 ; ---------------------------------------------------------------------
@@ -1046,8 +1287,14 @@ e_frame:
         ld (gb_ph),a
         ; ---- the sprites
 ef_sprites:
+        xor a
+        call list_sel
         ld hl,(entptr)
         ld (sprstart),hl
+        ld hl,(oentptr)
+        ld (sprstartb),hl
+        ld hl,(nflip)
+        ld (sprn),hl
         ld a,(ndraw)
         or a
         jr z,.nospr
@@ -1151,6 +1398,14 @@ sprite:
         ld a,(hl)
         call map_blk
 .mapped:
+        ld a,(hl)
+        push hl
+        add a,blkport & 255
+        ld l,a
+        ld h,blkport >> 8
+        ld a,(hl)
+        ld (getbuf.port+1),a
+        pop hl
         inc hl
         inc hl
         push hl
@@ -1238,10 +1493,10 @@ spr_draw:
         inc hl
         ld a,c
         or a
-        jr z,.colnext
+        jp z,.colnext
         ld a,(ds_cx)
         cp COLS
-        jr nc,.skipcol
+        jp nc,.skipcol
         ld a,(ds_ry)
         add a,d
         ld e,a
@@ -1274,14 +1529,86 @@ spr_draw:
         call getbuf
         pop hl
         pop bc
-.ln:    ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        ld a,10                 ; into a run of ten lines, B from its end
+        sub b                   ; (seven bytes a line)
+        ld b,a
+        add a,a
+        add a,a
+        add a,a
+        sub b
+        ld (.ln+1),a
+.ln:    jr .ln0
+.ln0:
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
         and (hl)
         inc hl
         or (hl)
         inc hl
         ld (de),a
         inc e
-        djnz .ln
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
+        ld a,(de)               ; (a buffer is 16 bytes, aligned)
+        and (hl)
+        inc hl
+        or (hl)
+        inc hl
+        ld (de),a
+        inc e
         jr .next
 .skipseg:
         ld a,b
@@ -1296,7 +1623,7 @@ spr_draw:
         ld (ds_cyc),a
         ld a,c
         or a
-        jr nz,.seg
+        jp nz,.seg
         jr .colnext
 .skipcol:
         ld a,c
@@ -1315,7 +1642,7 @@ spr_draw:
         ld a,(ds_n)
         dec a
         ld (ds_n),a
-        jr nz,.col
+        jp nz,.col
         ret
 
 ; A = screen row (1..24), E = line in the cell -> DE = the cell's glyph
@@ -1372,6 +1699,9 @@ getbuf:
         inc hl
         ld (listptr),hl
         ; the flip: ring, code, pool bank, ink
+        ld a,(ds_cyc)           ; (its half of the screen: list_sel 0 is on)
+        cp 13
+        jr nc,.low
         ld hl,(entptr)
         ld (hl),e
         inc hl
@@ -1393,6 +1723,29 @@ getbuf:
         ld (entptr),hl
         ld hl,nflip
         inc (hl)
+        jr .bkg
+.low:   ld hl,(oentptr)
+        ld (hl),e
+        inc hl
+        ld a,d
+        or VIDEO >> 8
+        ld (hl),a
+        inc hl
+        ld a,c
+        or $80
+        ld (hl),a
+        inc hl
+        ld a,(poolbank)
+        ld (hl),a
+        inc hl
+        ld a,(ds_col)
+        ld (hl),a
+        inc hl
+        inc hl
+        ld (oentptr),hl
+        ld hl,onflip
+        inc (hl)
+.bkg:
         ; the background's picture at this phase, from its slot's record,
         ; to the slot's buffer (gb_dst)
         ld a,d
@@ -1404,16 +1757,13 @@ getbuf:
         jr z,.empty
         ld l,a
         ld h,SLRB >> 8
-        ld a,(cur_blk)          ; (the sprite's block, back after)
-        cp (hl)
-        jr z,.inb
         ld a,(hl)               ; its record's block into the lower window
-        add a,blkport & 255
+        add a,blkport & 255     ; (the sprite's comes back after)
         ld e,a
         ld d,blkport >> 8
         ld a,(de)
         out (P_MEM),a
-.inb:   ld h,SLRA >> 8
+        ld h,SLRA >> 8
         ld a,(gb_ph)            ; + phase x 10
         add a,(hl)
         set 7,l
@@ -1433,12 +1783,8 @@ getbuf:
         ldi
         ldi
         ldi
-        ld a,(cur_blk)          ; the sprite's block back (cur_blk unchanged)
-        add a,blkport & 255
-        ld l,a
-        ld h,blkport >> 8
-        ld a,(hl)
-        out (P_MEM),a
+.port:  ld a,0              ; the sprite's block back (cur_blk unchanged; sprite
+        out (P_MEM),a           ; puts its port here)
         jr .bgd
 .empty: ld hl,(gb_dst)
         push hl
@@ -1494,35 +1840,55 @@ blast:  ld a,(nslots)
         ld a,(poolbank)
         or LV_SCREEN
         out (P_LV),a
-        ld hl,POOLBUF+16
-        ld de,PCGWIN+16
-        ld bc,$7FFF
-.g:     ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ldi
-        ld a,e
-        add a,6
-        ld e,a
-        jr nc,.nc
-        inc d
-.nc:    ld a,l
-        add a,6
+        ; Five bytes ready in registers, then written at once: that is what the
+        ; gap at the end of a line has room for while the picture is drawn. SP
+        ; reads them (no interrupts; the CALL below writes into the six unused
+        ; bytes of the glyph just done).
+        ld (savesp),sp
+        ld sp,POOLBUF+16
+        ld hl,PCGWIN+16
+.g:     pop iy
+        pop bc
+        pop de
+        ld a,iyl
+        ld (hl),a
+        inc l
+        ld a,iyh
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld a,d
+        pop bc
+        pop de
+        ld (hl),a
+        inc l
+        ld (hl),c
+        inc l
+        ld (hl),b
+        inc l
+        ld (hl),e
+        inc l
+        ld (hl),d
+        pop af
+        pop af
+        pop af
+        ld a,l
+        add a,7
         ld l,a
-        jr nc,.nc2
+        jr nc,.nc
         inc h
-.nc2:   in a,(P_CRTCA)
+.nc:    in a,(P_CRTCA)
         and $20
         cp ixh
         call nz,.chg
         dec ixl
         jr nz,.g
+        ld sp,(savesp)
         ld a,ixh
         ld (vlast),a
         ld a,LV_SCREEN
@@ -1536,6 +1902,8 @@ blast:  ld a,(nslots)
         inc (hl)
         ld hl,bl_edge
         ld (hl),1
+        ld a,ixl
+        ld (bl_left),a
         pop hl
         ret
 
@@ -1588,9 +1956,85 @@ keymenu: db K_M,K_MONO, K_C,K_MUS, K_SPACE,K_J, K_ESC,K_QUIT
 
 e_menukeys:
         ld hl,keymenu
-        jr read_keys
+        jp read_keys
+; The game's keys. A key whose direction is already found is not looked for;
+; X Z M and S ESC take turns, a frame each.
 e_input:
-        ld hl,keymap
+        ld a,1
+        out (P_ROMLAT),a
+        ld c,0
+        ld hl,kmain
+        call kscan
+        push bc
+        ld c,0
+        ld hl,kturn
+        inc (hl)
+        bit 0,(hl)
+        jr z,.b
+        ld hl,ksec1
+        call kscan
+        ld hl,kheld
+        ld (hl),c
+        jr .h
+.b:     ld hl,ksec2
+        call kscan
+        ld hl,kheld+1
+        ld (hl),c
+.h:     pop bc
+        ld hl,(kheld)
+        ld a,c
+        or l
+        or h
+        ld c,a
+        jp read_keys.kd
+kturn:  db 0
+kheld:  db 0,0
+
+; HL = keys: what it does, R18, R19 for its place in the matrix; $FF ends.
+; C = what has been found (added to). As keytest.
+kscan:  ld a,(hl)
+        cp $FF
+        ret z
+        inc hl
+        ld b,a
+        and c
+        jr nz,.sk
+        ld a,$12
+        out (P_CRTCA),a
+        ld a,(hl)
+        inc hl
+        out (P_CRTCD),a
+        ld a,$13
+        out (P_CRTCA),a
+        ld a,(hl)
+        inc hl
+        out (P_CRTCD),a
+        ld a,$10
+        out (P_CRTCA),a
+        in a,(P_CRTCD)
+        ld a,$1F
+        out (P_CRTCA),a
+        out (P_CRTCD),a
+        nop
+        ld d,0
+.w:     in a,(P_CRTCA)
+        bit 7,a
+        jr nz,.d
+        dec d
+        jr nz,.w
+.d:     and $40
+        jr z,kscan
+        ld a,b
+        or c
+        ld c,a
+        jr kscan
+.sk:    inc hl
+        inc hl
+        jr kscan
+kmain:  db K_R,K_RIGHT>>4,(K_RIGHT&15)<<4, K_R,K_P>>4,(K_P&15)<<4, K_L,K_LEFT>>4,(K_LEFT&15)<<4, K_L,K_O>>4,(K_O&15)<<4, K_J,K_SPACE>>4,(K_SPACE&15)<<4, K_D,K_DOWN>>4,(K_DOWN&15)<<4, K_D,K_A>>4,(K_A&15)<<4, K_U,K_UP>>4,(K_UP&15)<<4, K_U,K_Q>>4,(K_Q&15)<<4,$FF
+ksec1:  db K_R,K_X>>4,(K_X&15)<<4, K_L,K_Z>>4,(K_Z&15)<<4, K_J,K_M>>4,(K_M&15)<<4,$FF
+ksec2:  db K_MUS,K_S>>4,(K_S&15)<<4, K_QUIT,K_ESC>>4,(K_ESC&15)<<4,$FF
+
 read_keys:
         ld a,1
         out (P_ROMLAT),a

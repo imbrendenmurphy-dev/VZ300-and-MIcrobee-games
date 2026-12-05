@@ -95,7 +95,6 @@ NFLIPALL    EQU 250         ; and the restores, up to this (the list has room to
 CELLMAP     EQU $D000       ; ring offset (0-7FFh) -> this frame's pool slot there
 SCRSH       EQU $A800       ; ring: the code of the background quad shown there
 CFLIPL      EQU $C800       ; colour flips: address, colour, - (4): NCFLIPMAX of them, to CBE8
-CFLIPB      EQU $BA00       ; (at the show) those of rows 13-24: to BDE8
 NCFLIPMAX   EQU 250
 DIV10       EQU $B200       ; n -> n / 10, then n mod 10 at +256 (n < 256)
 SLOTPAT     EQU $B400       ; (while a stage loads) its data, a part at a time

@@ -55,6 +55,8 @@ here: test with the shared uBonPC emulator instead (`ubemu.exe`, see the global
 CLAUDE.md), which is raster-exact and reproduces the real machine's glitches.
 `ubemu` reads plain numbers as decimal: write addresses as `$9444`.
 Useful checks with it:
+- `py tools/ubbench.py [DISK SYMDIR]`: frames a second over the five demos (25 s;
+  Dec 2026: 21.86), and whether each still ends as recorded. Use it, not bench.py.
 - `watch F000 FFFF` logs every video write with the beam line (`line` counts
   from VSYNC: picture lines are 32..281, blanking 282..311 and 0..31).
 - `py tools/ubtear.py LOG` (LOG = ubemu output with `watch $9422 $9423; watch
@@ -148,18 +150,32 @@ a picture every 4 fields, doubled down); BLURB.md has the specs and the memory m
   sprites' glyphs (`blast`) and new slots' pictures go to the PCG straight
   away during the picture (hidden pool / unused slots, so invisible; slow but
   it is time the CPU spent waiting anyway); (2) `m_show` never starts a frame
-  with no blanking left (`spoilt`, or more than one slot still to upload:
-  the frame waits a field); (3) `m_split` estimates the show's cost
-  (`sp_cost`), and if it is over budget moves the flips of rows 13-24 to
-  FLIPB/CFLIPB so the show goes HUD, top half (fill, colour flips, flips),
-  bottom half: what spills over is below the beam. Frame rate cost ~2-3%.
-
-- Lists: FLIPL (A000) has room for NFLIPALL (250) entries, playfield cells
-  (168 at most), then sprites, then restores; FLIPB (B400), CFLIPL (C800) and
-  CFLIPB (BA00) are the show's and the recolouring's. A change that finds no
-  room sets `flost` and `e_frame` draws the whole picture again (it counts in
-  `nmend`; 0 in all tests). Cells that get no slot go on a list and are tried
-  again (`starve`, `m_retry`).
+  that will not fit; (3) the screen is shown in two halves, top first, so what
+  spills over is below the beam.
+- The two lists (Dec 2026 speed-up, 19.75 -> 21.86 fps over the demos): flips
+  go straight into FLIPL (A000, screen rows 0-12) or FLIPB (B400, rows 13-24)
+  as they are made (`list_sel`, `row_sel`; `lsel` says which is in use; nflip
+  counts both), each in the order playfield, sprites, restores. Show order:
+  HUD, fill rows 1-12, all colour flips (CFLIPL), FLIPL, fill rows 13-24,
+  FLIPB. A frame that is ready just after the second blanking began (`fresh`)
+  still uses it if `fits` says so (FITMAX lines: lateness + HUD + half the
+  fill + flips); without that test about 1% of frames tore.
+- A change that finds no room in its list sets `flost` and `e_frame` draws the
+  whole picture again (counted in `nmend`; 0 in all tests). Cells that get no
+  slot go on a list and are tried again (`starve`, `m_retry`): after a lot of
+  digging at the start of 1-1 a cell or two can stay blank for a while (more
+  than 127 quads on show; rare, in the first release too). ubstress then says
+  "wrong {'shape': 1}" with "no slot" above 0.
+- Self-modified code to mind: `mc_ph`/`mc_ia`/`mc_ih` in `m_cell` (set by
+  `ink_base`), the line jump in `spr_draw`, `getbuf.port` (set in `sprite`).
+  `blast` and `e_upload` read through SP. `e_input` skips keys whose action is
+  already held and reads X Z M and S ESC on alternate frames.
+- `spawn_scan` in `logic.asm` is edited by hand (it relies on the records being
+  sorted by x, `night.py`): running `tools/port.py` would undo that.
+- Speed ideas tried and dropped: recolour bits per step boundary (no faster),
+  running the next frame's logic in spare time (no good clock for it),
+  splitting row and column steps. Left: three or four bands instead of two
+  halves (perhaps +0.25 fps).
 
 - Colour clash (Dec 2026, owner's asks). Cells have an ink and a PAPER colour
   (high nibble): a buried star is yellow on the earth's colour. Its quads have
@@ -180,11 +196,11 @@ a picture every 4 fields, doubled down); BLURB.md has the specs and the memory m
 ## Where it stands (Nov 2026)
 
 - 20 stages + 5 bosses play through by script. Speed in
-  uBonPC: up to 25 fps, the attract demos average 18-21 (`alltest.py`'s older
+  uBonPC: up to 25 fps, the attract demos average 21-23 (`alltest.py`'s older
   model says 22.9-24.2).
 - Slowest frames: vertical pans (a row of 40 cells + recolouring the
   two-ink cells as the offset moves down), and many new quads at once.
-- Sprite cell: about 1,600 T to build, plus restore and PCG write.
+- Sprite cell: up to about 1,600 T to build, plus restore and PCG write.
 - Tested on the real machine (Nov 2026): graphics glitched (the overflow
   above, also in uBonPC) and the music stopped after a life was lost (the
   respawn skipped the tune; now `respawn_tune`, and the music key's choice is

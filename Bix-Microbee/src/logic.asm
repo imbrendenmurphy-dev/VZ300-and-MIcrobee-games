@@ -1231,12 +1231,36 @@ spawn_scan:
         jr nc,.c0
         ld hl,0
 .c0:    ld (tmp1),hl            ; window left
-        ld iy,ENTLIST
+        ; (the records are in order across the level, tools/night.py: past those
+        ; left of the window quickly, and done at the first one right of it)
+        ld hl,ENTLIST
+        ld de,(tmp1)
         ld c,0                  ; record index
+.f:     ld a,(hl)
+        sub e
+        inc hl
+        ld a,(hl)
+        sbc a,d
+        jr nc,.ff               ; (FFFFh, the end, too)
+        inc hl
+        inc hl
+        inc hl
+        inc hl
+        inc c
+        jr .f
+.ff:    dec hl
+        push hl
+        pop iy
 .l:     ld a,(iy+0)
         and (iy+1)
         cp $FF
-        jr z,.end
+        jp z,.end
+        ld e,(iy+0)
+        ld d,(iy+1)
+        ld hl,(tmp2)
+        or a
+        sbc hl,de
+        jr c,.end
         ld a,(iy+3)
         cp E_START
         jr z,.n
@@ -1292,7 +1316,7 @@ spawn_scan:
 .n:     ld de,5
         add iy,de
         inc c
-        jr .l
+        jp .l
 .end:   xor a
         ld (spawnall),a
         ret
