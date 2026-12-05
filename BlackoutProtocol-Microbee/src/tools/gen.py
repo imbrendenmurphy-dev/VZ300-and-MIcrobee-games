@@ -215,6 +215,17 @@ tile('wave2', ["XXXXXXXX", "X......X", "X...X..X", "X.XX.X.X", "XX....XX", "X...
                "...XX...", "..XXXX..", E_, E_, E_], BCYAN)
 tile('lampb', ["...XX...", "...XX...", "..XXXX..", ".XXXXXX.", "XXXXXXXX", E_, ".X.XX.X.", E_, "..X..X..", E_, E_, E_], WHITE)
 tile('lampo', ["...XX...", "...XX...", "..XXXX..", ".X....X.", "XXXXXXXX", E_, E_, E_, E_, E_, E_, E_], WHITE)
+# the lift car in the shafts: a roof (cable hook, cab light) and two posts round
+# Wren; the platform below is its floor
+tile('car_tl', [E_, E_, E_, E_, E_, ".XXXXXXX", ".X.X.X.X", ".XXXXXXX", ".X......", ".X......", ".X......", ".X......"], YELLOW)
+tile('car_t', [E_, E_, E_, E_, E_, "XXXXXXXX", ".X.X.X.X", "XXXXXXXX", E_, E_, E_, E_], YELLOW)
+tile('car_hk', ["...XX...", "...XX...", "...XX...", "..XXXX..", ".XX..XX.", "XXXXXXXX", ".X.X.X.X", "XXXXXXXX",
+                "..XXXX..", "...XX...", E_, E_], YELLOW)
+tile('car_tr', [E_, E_, E_, E_, E_, "XXXXXXX.", "X.X.X.X.", "XXXXXXX.", "......X.", "......X.", "......X.", "......X."], YELLOW)
+tile('car_l', [".X......", ".X......", ".X......", ".X......", ".XXX....", ".X......", ".X......", ".X......",
+               ".X......", ".X......", ".X......", ".X......"], YELLOW)
+tile('car_r', ["......X.", "......X.", "......X.", "......X.", "....XXX.", "......X.", "......X.", "......X.",
+               "......X.", "......X.", "......X.", "......X."], YELLOW)
 AMB_PAIRS = [('fan', 'fan2'), ('gauge', 'gauge2'), ('termt', 'termt2'), ('beacon', 'beacon2'),
              ('leds', 'leds2'), ('wave', 'wave2'), ('lampb', 'lampo')]
 names = list(TILES)

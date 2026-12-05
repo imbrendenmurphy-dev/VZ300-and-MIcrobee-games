@@ -1,0 +1,33 @@
+crash
+sym build\game.sym
+disk A: outputs\BLACKOUT.DS8
+boot
+until mus_play 4000
+down SPACE
+fields 30
+up SPACE
+seconds 2
+down 2
+fields 20
+up 2
+until loop 3000
+seconds 3
+down A
+fields 6
+up A
+shots test\gla 10 10
+untilmem lift_dir 0 900
+fields 20
+down Q
+fields 6
+up Q
+shots test\glb 10 10
+untilmem lift_dir 0 900
+fields 20
+down A
+fields 6
+up A
+shots test\glc 14 6
+untilmem lift_dir 0 900
+fields 30
+screen test\gl_end.png 1 colour

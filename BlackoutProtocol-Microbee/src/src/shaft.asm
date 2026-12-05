@@ -494,7 +494,30 @@ shaft_render:
         ld b,REG_C1-REG_C0+1
 .l:     call put_cell
         djnz .l
+        ld e,$0B                ; the car round her: roof, cable hook, cab light, posts
+        ld b,BAND_R0
+        ld c,REG_C0
+        ld hl,car_roof
+.rf:    ld a,(hl)
+        call put_tile
+        inc hl
+        inc c
+        ld a,c
+        cp REG_C1+1
+        jr nz,.rf
+        ld b,BAND_R0+1
+.ps:    ld c,REG_C0
+        ld a,T_CAR_L
+        call put_tile
+        ld c,REG_C1
+        ld a,T_CAR_R
+        call put_tile
+        inc b
+        ld a,b
+        cp LIFT_ROW
+        jr nz,.ps
         ret
+car_roof: db T_CAR_TL,T_CAR_T,T_CAR_HK,T_CAR_HK,T_CAR_T,T_CAR_TR
 
 ; ---------------------------------------------------------------- shaft mode
 ; cur_shaft set; A = level, B = arrival (0 left tunnel, 1 right tunnel, 2 on the lift)
@@ -537,6 +560,14 @@ enter_shaft:
         call hud_draw
         call show_level
         call full_redraw
+        call shaft_settle
+        ld a,1
+        ld (gmode),a
+        jp wren_place
+
+; Both display pages from BACK/NATIVE: everything as ordinary cells, then all but
+; the lift's band mapped to the scroll combos (what a ride expects to start from).
+shaft_settle:
         call show_all           ; screen off: both pages as ordinary cells
         call blank_on           ; then everything but the band to combos
         ld b,0
@@ -545,10 +576,7 @@ enter_shaft:
         ld b,0
         call .setup
         call swap_hidden
-        call blank_off
-        ld a,1
-        ld (gmode),a
-        jp wren_place
+        jp blank_off
 .setup: ld c,BAND_R0-1
         call map_combo
         ld b,BAND_R1+1
@@ -765,7 +793,7 @@ shaft_update:
         call hud_draw           ; flickered until you left the shaft)
         call show_level
         call full_redraw
-        call show_all
+        call shaft_settle       ; (combos too: the next ride starts from them)
         ld a,LIFT_WX
         ld (wx),a
         jp wren_place

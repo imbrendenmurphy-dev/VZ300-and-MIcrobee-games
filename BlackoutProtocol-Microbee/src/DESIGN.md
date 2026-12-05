@@ -437,3 +437,5 @@ Shaft lifts (2026-11-23): Q/A **or the arrow keys** ride the lift (it read only 
   map's table into overlay 1; robot frames and the new Wren frames are in the banks (core data now
   ~138 KB, blocks 4-8; packs end at block 13; gen.py asserts nothing reaches blocks 27-31).
 - Bot after the new robot mix: 0 door deaths on all levels; blind-run deaths Story 18, Agent 18, Ghost 31; no room kills the blind bot more than once on Story or Agent. All regressions pass (completion, save/load, levels, lifts, deck in shaft, tone lock, attract).
+
+**Lift car and ride glitch (2026-12-05)**: after a stop the shaft is settled exactly as on entry (`shaft_settle`: both pages as ordinary cells, then all but the band mapped to scroll combos). The earlier stop fix left the rows outside the band as ordinary cells, so the next ride (down, up, down) scrolled garbage. The lift is drawn as a small car in the fixed lift region (cols 18-23, rows 9-12): roof with a cable hook and cab light, two posts with handrails, the platform as its floor; it stays put while the shaft scrolls past. Tests: `test/glitch.txt` (down, up, down), lift, deck in a shaft, completion, save, attract.
