@@ -92,25 +92,28 @@ m_scroll:
         ld a,1
         ld (sdirty),a
         call ink_base
-.hs:    ld hl,(scratch)
-        ld de,(camcell)
-        or a
-        sbc hl,de
-        jr z,.vs
-        jp m,.left
-        call step_right
-        jr .hs
-.left:  call step_left
-        jr .hs
+        ; up and down first: then every cell that changes twice in a frame
+        ; (a new column's, then dug) goes into the same half's list
+.hs:
 .vs:    ld a,(scratch+2)
         ld hl,camrow
         cp (hl)
-        jr z,.end
+        jr z,.ac
         jr c,.up
         call step_down
         jr .vs
 .up:    call step_up
         jr .vs
+.ac:    ld hl,(scratch)
+        ld de,(camcell)
+        or a
+        sbc hl,de
+        jr z,.end
+        jp m,.left
+        call step_right
+        jr .ac
+.left:  call step_left
+        jr .ac
 .end:   ld hl,(sstart)          ; (the rows' table, if the start moved)
         ld de,(m_lstart)
         or a
@@ -362,8 +365,7 @@ cd_src: db 0
 m_cfirst: db 0
 m_clast: db 0
 
-; the flip list of the half (m_r) is in (near enough: a cell that a later
-; step moves across the middle is all right in either)
+; the flip list of the half (m_r) is in (the picture's row is final by now)
 row_sel: ld a,(camrow)
         ld l,a
         ld a,(m_r)
@@ -531,8 +533,12 @@ m_cell:
         jr nz,.diff
         ld a,(m_force)          ; it shows this quad already
         or a
+        jr nz,.write
+        ld a,(m_colclr)         ; (in a new column its two-ink bits are wanted)
+        or a
         ret z
-        jr .write
+        ld l,c
+        jr mc_bits
 .diff:  or a
         jr z,.new
         push hl
@@ -547,6 +553,7 @@ m_cell:
         ld l,a
         ld h,M_SLREF >> 8
         inc (hl)
+        call z,ref_hi
         ex de,hl
 .write: ld a,c
         or $80
@@ -585,7 +592,7 @@ mc_ih:  ld d,0
         ld a,c                  ; does its ink change across, or down?
         and $7F
         ld l,a
-        ld h,M_SLFL >> 8
+mc_bits: ld h,M_SLFL >> 8
         ld a,(hl)
         and $18
         ld c,a
@@ -641,21 +648,17 @@ bitmask: db 1,2,4,8,16,32,64,128
 
 ; cells that got no slot (a lot of tunnels on show): kept, and tried again,
 ; two a frame, once slots are free
-STV_MAX EQU 40
+STV_MAX EQU 110
 starve: call lq_reset
         ld a,(stv_n)
         cp STV_MAX
-        jr nc,.full
-        ld e,a
-        inc a
-        ld (stv_n),a
-        ld a,e
-        add a,a
-        add a,e                 ; x 3
-        ld e,a
-        ld d,0
-        ld hl,stv_l
-        add hl,de
+        jr c,.put
+        ld a,1                  ; no room: the picture is drawn again when there
+        ld (stv_over),a         ; are slots
+        jr .full
+.put:   ld hl,stv_n
+        inc (hl)
+        call stv_at
         ld de,(m_x)
         ld (hl),e
         inc hl
@@ -663,13 +666,67 @@ starve: call lq_reset
         inc hl
         ld a,(m_r)
         ld (hl),a
-.full:  xor a
+.full:                          ; until then, what the cell to the left shows,
+        ld de,(camcell)         ; or the one above, or to the right (earth by
+        ld hl,(m_x)             ; earth: better than a hole)
+        or a
+        sbc hl,de
+        ld de,-1
+        call nz,.nb
+        ret nz
+        ld de,-COLS
+        call .nb
+        ret nz
+        ld hl,(m_x)
+        ld de,(camcell)
+        or a
+        sbc hl,de
+        ld a,l
+        cp COLS-1
+        ld de,1
+        call c,.nb
+        ret nz
+        xor a
+        ret
+.nb:    ld hl,(m_ring)          ; -> A = the slot there, Z if none
+        add hl,de
+        ld a,h
+        and 7
+        or SCRSH >> 8
+        ld h,a
+        ld a,(hl)
+        and $7F
+        ret
+; A = number -> HL = its place in the list
+stv_at: ld e,a
+        ld d,0
+        ld h,d
+        ld l,a
+        add hl,hl
+        add hl,de
+        ld de,stv_l
+        add hl,de
         ret
 m_retry:
         ld b,2
 .n:     ld a,(stv_n)
         or a
+        jr nz,.some
+        ld a,(stv_over)
+        or a
         ret z
+        ld a,(fq_head)
+        ld l,a
+        ld a,(fq_tail)
+        sub l
+        cp 24
+        ret c
+        xor a
+        ld (stv_over),a
+        inc a
+        ld (flost),a
+        ret
+.some:
         ld a,(fq_head)
         ld hl,fq_tail
         cp (hl)
@@ -678,13 +735,7 @@ m_retry:
         ld hl,stv_n
         dec (hl)
         ld a,(hl)
-        ld e,a
-        add a,a
-        add a,e
-        ld e,a
-        ld d,0
-        ld hl,stv_l
-        add hl,de
+        call stv_at
         ld e,(hl)
         inc hl
         ld d,(hl)
@@ -710,6 +761,7 @@ m_retry:
         djnz .n
         ret
 stv_n:  db 0
+stv_over: db 0
 stv_l:  ds STV_MAX*3
 
 ; forget the last quad (its slot may have gone since)
@@ -1138,6 +1190,11 @@ slots_reset:
         ld bc,127
         ld (hl),0
         ldir
+        ld hl,M_SLREFH
+        ld de,M_SLREFH+1
+        ld bc,127
+        ld (hl),0
+        ldir
         ld hl,M_FREEQ           ; the ring of free slots: 1..127
         ld b,127
         ld a,1
@@ -1185,8 +1242,23 @@ slots_reset:
 slot_dec:
         ld l,b
         ld h,M_SLREF >> 8
+        ld a,(hl)
+        or a
+        jr z,.bor
         dec (hl)
         ret nz
+        ld h,M_SLREFH >> 8      ; 0: or 256, 512...?
+        ld a,(hl)
+        or a
+        ret nz
+        jr slot_free
+.bor:   dec (hl)
+        ld h,M_SLREFH >> 8
+        dec (hl)
+        ret
+ref_hi: ld h,M_SLREFH >> 8      ; (a 256th cell)
+        inc (hl)
+        ret
 slot_free:                      ; B = slot, shown nowhere: to the free ring
         ld l,b                  ; (once)
         ld h,M_SLFL >> 8
@@ -1215,9 +1287,10 @@ slot_alloc:
         ld l,c
         ld h,M_SLFL >> 8
         res 0,(hl)              ; out of the ring
-        ld h,M_SLREF >> 8
+        ld h,M_SLREFH >> 8
         ld a,(hl)
-        or a
+        ld h,M_SLREF >> 8
+        or (hl)
         jr nz,.pop              ; it was taken again since: not free
         ld h,M_SLE >> 8         ; the quad that had it loses it
         ld e,(hl)
@@ -2056,7 +2129,7 @@ fits:   ld a,(ncflip)           ; 40 T each
 .add:   add a,b
         ld b,a
         ret
-FITMAX  EQU 58
+FITMAX  EQU 57
 blasted: db 0
 spoilt: db 0
 
@@ -2515,6 +2588,7 @@ m_cgscatter:
 m_snap: call slots_reset
         xor a
         ld (stv_n),a
+        ld (stv_over),a
         ld hl,SCRSH
         ld de,SCRSH+1
         ld bc,RING-1

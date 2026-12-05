@@ -80,7 +80,13 @@ def verify(ram, vid, S):
         if att[a] != 12:
             bad['hudbank'] = bad.get('hudbank', 0) + 1
     d = {k: u(S[k]) for k in ('ovf_count', 'miss_count', 'perf_late', 'nslots', 'nload', 'nflip', 'nmend') if k in S}
-    d.update(bad=bad, where=where, cam=(cx, cr, ph))
+    cnt = {}                                           # cells on show by slot
+    for r in range(24):
+        for c in range(40):
+            k = u(SCRSH + ((start + 40 * (r + 1) + c) & 2047)) & 127
+            cnt[k] = cnt.get(k, 0) + 1
+    cnt.pop(0, None)
+    d.update(bad=bad, where=where, cam=(cx, cr, ph), most=max(cnt.values(), default=0), free=127 - len(cnt))
     return d
 
 

@@ -47,7 +47,7 @@ M_QTAB      EQU $4000       ; 1024 quads x 8: the 4 cell glyphs, its record (2),
 M_MIXINK    EQU $6000       ; 256 x 12: the inks of quads whose ink changes with the phase
 M_HUDG      EQU $6C00       ; the status line's glyphs (10 bytes each) (start-up only)
 M_FONT      EQU $7000       ; the font (10 bytes a glyph) (start-up only)
-M_LOADQ     EQU $6D00       ; slots whose glyphs go to the PCG next blanking
+M_SLREFH    EQU $6D00       ; ... the count's high byte (plain earth can fill 600 cells)
 M_LOGCG     EQU $6D80       ; the floating log's six cell glyphs
 M_SLFL      EQU $6E00       ; slot -> its quad's flags
 M_LSB       EQU $6F00       ; n -> its lowest set bit (0..7)

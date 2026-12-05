@@ -56,7 +56,7 @@ CLAUDE.md), which is raster-exact and reproduces the real machine's glitches.
 `ubemu` reads plain numbers as decimal: write addresses as `$9444`.
 Useful checks with it:
 - `py tools/ubbench.py [DISK SYMDIR]`: frames a second over the five demos (25 s;
-  Dec 2026: 21.86), and whether each still ends as recorded. Use it, not bench.py.
+  Dec 2026: 21.8), and whether each still ends as recorded. Use it, not bench.py.
 - `watch F000 FFFF` logs every video write with the beam line (`line` counts
   from VSYNC: picture lines are 32..281, blanking 282..311 and 0..31).
 - `py tools/ubtear.py LOG` (LOG = ubemu output with `watch $9422 $9423; watch
@@ -72,14 +72,21 @@ Useful checks with it:
   poked in from `tools/demo.py` without a rebuild; `g_dtest` plays them.
   `tools/demosearch_run.py STAGE...` beam-searches recordings.
 
-**After any engine, level or logic change run `py tools/ubstress.py DISK SYMDIR`**
+**After any engine, level or logic change run `py tools/ubstress.py DISK SYMDIR`
+and `py tools/ubzig.py DISK SYMDIR`**
 (SYMDIR = a folder with that build's main.sym and map.sym; `SEED=n` for other
 random play): all 20 stages, ten deaths and respawns in each, random play, and
 after each bit the WHOLE screen (codes, banks, PCG shapes, colours, status line)
 compared with the level's cell map (`tools/ubcheck.py`). It must say 0 wrong and
 0 hangs. ubtear and ubclobber only look at when things are written: they passed
 while checkpoints respawned into garbage. Cells under sprites are not compared:
-look at pictures for those. In bash heredocs `\r` can lose a backslash and BIX
+look at pictures for those. `ubzig.py` (2.5 min; `SEED=n`) plays as a person
+does, running one way, turning, back, hopping and digging: random keys hardly
+ever turn back and forth, and three faults only showed that way (Dec 2026, from
+the owner's picture). It also prints the most cells one slot had on show (plain
+earth: up to 600) and the fewest free slots. 1-1 and 1-2 with heavy digging can
+run out of slots: there "wrong {'shape': n}" with "no slot" above 0 is the
+stand-ins (below), expected; every other stage must be 0 wrong. In bash heredocs `\r` can lose a backslash and BIX
 then never starts: check that the game is really running.
 
 The showcase pictures and GIF are from uBonPC (`screen F 1 colour picture native`,
@@ -162,10 +169,19 @@ a picture every 4 fields, doubled down); BLURB.md has the specs and the memory m
   fill + flips); without that test about 1% of frames tore.
 - A change that finds no room in its list sets `flost` and `e_frame` draws the
   whole picture again (counted in `nmend`; 0 in all tests). Cells that get no
-  slot go on a list and are tried again (`starve`, `m_retry`): after a lot of
-  digging at the start of 1-1 a cell or two can stay blank for a while (more
-  than 127 quads on show; rare, in the first release too). ubstress then says
-  "wrong {'shape': 1}" with "no slot" above 0.
+  slot (more than 127 quads on show: 1-1, 1-2 after a lot of digging) borrow
+  the slot of the cell to the left, above or right (earth by earth, not a
+  hole) and go on a list (`starve`, 110 places) to be tried again two a frame
+  (`m_retry`); if the list overflowed, the whole picture is drawn again once 24
+  slots are free (`stv_over`).
+- Slot counts are 16 bits (M_SLREF + high bytes at M_SLREFH): plain earth fills
+  300-600 cells, and with 8 bits a count of 256 read as 0, the slot went to
+  another quad and the earth showed tree trunk (the owner's zig-zag glitch, in
+  the first release too).
+- `m_scroll` steps up/down first, then across: a cell changed twice in a frame
+  must go into the same half's list both times (else the older flip, in FLIPB,
+  is shown after the newer, in FLIPL). A new column's cell that already shows
+  its quad still gets its two-ink bits (`mc_bits`), else it kept a wrong colour.
 - Self-modified code to mind: `mc_ph`/`mc_ia`/`mc_ih` in `m_cell` (set by
   `ink_base`), the line jump in `spr_draw`, `getbuf.port` (set in `sprite`).
   `blast` and `e_upload` read through SP. `e_input` skips keys whose action is
@@ -212,7 +228,9 @@ a picture every 4 fields, doubled down); BLURB.md has the specs and the memory m
   November build: FLIPB lay on the end of FLIPL; (3) also fixed: the notch in
   the moon (quads listed before the painting was thinned), a stray character
   in the status line on diagonal scrolls, 5-1's log and lift rubbing out
-  fixed tiles, buried stars leaving sky. Awaiting a hardware retest.
+  fixed tiles, buried stars leaving sky. The speed-up and the zig-zag fixes
+  (16-bit slot counts and the rest) tested good on the real machine, Dec 2026:
+  no glitches seen.
 
 ## Next, as discussed
 
