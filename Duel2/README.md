@@ -193,3 +193,11 @@ Tested **in the emulator only**:
 ## Sound-effect fix (8 November 2026)
 
 The sound-effect table had 9 bytes per entry, but the code that plays an effect looks entries up 8 bytes apart. So every effect after the first one played the wrong values, and some came out as long, chirpy, lingering sweeps. The table now has 8-byte entries, so every effect plays as designed. Every effect plays at its original length, including the warbly bonus and power-up sounds. Nothing else changed.
+
+## Sound timing fix (5 December 2026)
+
+Testing in VZonPC showed that effects and tunes moved on once per call to `do_frame`, not once per TV field. A busy game tick takes two fields and calls `do_frame` only once, so on those ticks every effect and note ran at half speed. Each effect's length and sweep changed with how much was happening on screen. `do_frame` now calls `sound_catchup` (in `core.asm`) after the commit. It steps the sound engine once for each field that passed without its own tick, up to 3, so effects and music keep a steady 50 steps a second. Measured in vzemu, an 18-frame effect now lasts 18 fields. Frame timing is the same as before, and a 20,000-field random-input soak ran without a crash.
+
+## Real noise for the guns and explosions (5 December 2026)
+
+The "noise" effects weren't noise. Once a frame they picked a random pitch from about 0.6 to 8 kHz, so the guns came out as twinkly bleeps, not a rattle. That affected 8 of the 16 effects: guns, twin guns, explosion, mid-air crash, balloon pop, thunder, gust, and the hit thud. They now use Tennis II's white-noise loop (`frame_wait_noise` in `core.asm`). While a noise effect plays, the sound loop switches to a twin with the same 126-cycle timing. In that version, channel 2 walks through the game's own code bytes and pulses whenever a byte is below the effect's density, so channel 1 (music or the engine drone) keeps its pitch. In the effect table, a noise effect's start and delta now give the density in their high byte. The hit thud uses a new mode 3, a rough tone, so it sounds like a hit rather than a beep. Frame timing is unchanged, and a 30,000-field random-input soak ran without a crash.

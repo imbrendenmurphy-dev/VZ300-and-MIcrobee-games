@@ -110,6 +110,8 @@ acc2:   dw 0
 step1:  dw 0
 step2:  dw 0
 drone:  dw 0
+noiseon: db 0                   ; channel 2 plays white noise this frame
+sndf:   db 0                   ; framecount (low) at the last sound tick
 soundmode: db 0
 keys:   db 0
 keysnew: db 0

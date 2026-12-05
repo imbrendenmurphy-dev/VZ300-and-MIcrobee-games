@@ -51,6 +51,9 @@ frame_wait:
 .nf:    ld iyl,0
         ld a,(latchcur)
         ld c,a
+        ld a,(noiseon)
+        or a
+        jp nz,frame_wait_noise
         ld hl,(acc1)
         ld de,(step1)
         exx
@@ -95,7 +98,7 @@ frame_wait:
         ld a,($6800)
         rla
         jr c,.high
-        ld de,(framecount)
+.tail:  ld de,(framecount)
         inc de
         ld (framecount),de
 .go2:   xor a
@@ -108,6 +111,66 @@ frame_wait:
         ld (acc2),hl
         exx
         ret
+
+; frame_wait_noise: the twin of the loop above, with the same 126 T, used
+; while a noise effect plays (from Tennis II). Channel 2 is real white noise:
+; it walks the program's own bytes and pulses when a byte is below the
+; density (step2 high byte). The old "noise" picked one random pitch per
+; frame, so guns and explosions came out as twinkly bleeps.
+frame_wait_noise:
+        ld hl,(acc1)
+        ld de,(step1)
+        exx
+        ld hl,(acc2)
+        ld a,h
+        and $3F
+        or $80
+        ld h,a                  ; keep the walk inside $8000-$C4FF
+        ld de,(step2)           ; D' = density
+        exx
+.low:
+        exx                     ; 4
+        ld a,(hl)               ; 7
+        inc hl                  ; 6
+        cp d                    ; 4   carry = byte < density
+        sbc a,a                 ; 4
+        and $20                 ; 7
+        inc hl                  ; 6   (padding that also skips a byte)
+        exx                     ; 4
+        ld b,a                  ; 4
+        add hl,de               ; 11
+        sbc a,a                 ; 4
+        and $01                 ; 7
+        or b                    ; 4
+        ld b,a                  ; 4   (padding)
+        nop                     ; 4   (padding)
+        or c                    ; 4
+        ld ($6800),a            ; 13
+        ld a,($6800)            ; 13
+        rla                     ; 4
+        jr nc,.low              ; 12  = 126
+.high:
+        exx
+        ld a,(hl)
+        inc hl
+        cp d
+        sbc a,a
+        and $20
+        inc hl
+        exx
+        ld b,a
+        add hl,de
+        sbc a,a
+        and $01
+        or b
+        ld b,a
+        nop
+        or c
+        ld ($6800),a
+        ld a,($6800)
+        rla
+        jr c,.high
+        jp frame_wait.tail
 
 ; fs_poll: called often during the game's work, so frames are counted even
 ; while the game is busy (the start of field sync is a frame boundary)
@@ -153,7 +216,29 @@ do_frame:
         call frame_wait
         call commit
         ld ($7FFF),a            ; emulator marker: VRAM work for this frame done
+        call sound_catchup
         jp read_input
+
+; sound_catchup: the sound engine must step once per field, not once per
+; do_frame. When a game tick runs long, two_frames calls do_frame only once
+; for two fields, and effects and tunes played at half speed. Step it once
+; more for every field that passed without its own sound_tick (max 3).
+sound_catchup:
+        ld a,(framecount)
+        ld hl,sndf
+        ld b,(hl)
+        ld (hl),a
+        sub b
+        dec a                   ; the field just waited for had its tick
+        ret z
+        cp 4
+        ret nc                  ; start-up, or a long pause: don't race
+        ld b,a
+.lp:    push bc
+        call sound_tick
+        pop bc
+        djnz .lp
+        ret
 
 ; ---------------------------------------------------------------------
 ; read_input
