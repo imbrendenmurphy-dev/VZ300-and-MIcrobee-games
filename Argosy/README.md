@@ -1,12 +1,12 @@
-# Argosy for the Dick Smith VZ300
+# Argosy for the Dick Smith VZ300 and VZ200
 
 ![Argosy](showcase/showcase.gif)
 
 3D space trading and combat in Z80 assembly, by BPM, 2026. [BLURB.md](BLURB.md) has the features, tech specs and RAM map. More pictures are in [`showcase/`](showcase/): `attract_*` is the attract sequence, `game_*` is play.
 
-A PAL VZ300 port of the original MZ-700 game, targeting the BennVenn 128K SD loader and the standard MC6847 display. The Z80 flight simulation, ship and station models, hidden-line rendering, combat, trading and 256-system galaxy come from Argosy.
+A PAL VZ300 and VZ200 port of the original MZ-700 game, targeting the BennVenn 128K SD loader and the standard MC6847 display. The Z80 flight simulation, ship and station models, hidden-line rendering, combat, trading and 256-system galaxy come from Argosy.
 
-Version 0.9.1, a beta. Players: read the [Pilot's Guide](docs/ARGOSY-GUIDE.pdf). Trying it on a real VZ300? Here is [what to check](docs/HARDWARE-TEST.md).
+Version 0.9.2, a beta. Players: read the [Pilot's Guide](docs/ARGOSY-GUIDE.pdf). Trying it on a real VZ300? Here is [what to check](docs/HARDWARE-TEST.md).
 
 ## Play
 
@@ -66,15 +66,15 @@ py tools/bench.py
 py tools/showcase.py path\to\vzemu.exe
 ```
 
-Python 3 and the bundled Windows [sjasmplus](https://github.com/z00m128/sjasmplus) build the release. `vzemu.exe` is in the public VZ300 and Microbee repository, in the [VZonPC](../VZonPC) folder beside this one. `showcase.py` makes the pictures and the GIF, and needs Pillow. On another host, pass a native sjasmplus executable using `--assembler`. The build emits the three SD files in `release` and packages them with the guide as `Argosy-VZ300-0.9.1.zip`. `VERSION` in `build.py` sets the number there and on the title. After changing it, or `docs/guide.html`, run `py tools/guide.py` to print the guide's PDF, then build again. The archive always contains an empty pilot slot. Rebuilding preserves an existing pilot in the loose release folder.
+Python 3 and the bundled Windows [sjasmplus](https://github.com/z00m128/sjasmplus) build the release. `vzemu.exe` is in the public VZ300 and Microbee repository, in the [VZonPC](../VZonPC) folder beside this one. `showcase.py` makes the pictures and the GIF, and needs Pillow. On another host, pass a native sjasmplus executable using `--assembler`. The build emits the three SD files in `release` and packages them with the guide as `Argosy-VZ300-0.9.2.zip`. `VERSION` in `build.py` sets the number there and on the title. After changing it, or `docs/guide.html`, run `py tools/guide.py` to print the guide's PDF, then build again. The archive always contains an empty pilot slot. Rebuilding preserves an existing pilot in the loose release folder.
 
 The emulator tests cover launch, market transactions, equipment and shipyard entry, view switching, joystick steering and weapons, chart selection, hyperspace, contracts through to the ending, speaker output, both chart displays and six planet materials. A visual fixture checks 120 successive fields of the system-data screen. A separate disposable card boots VZ-DECK and the real VZDOS image, saves a pilot with cargo and a contract, restores it after a cold restart, and rejects a damaged record. Screenshots and WAV captures go in `build/qa`.
 
-Hardware testing remains open, particularly the PAL split boundary and speaker balance on a physical VZ300. The firmware write path was tested with the supplied VZDOS 2.32 image.
+Hardware testing remains open, particularly the PAL split boundary and speaker balance on a physical VZ300, and anything at all on a physical VZ200. The firmware write path was tested with the supplied VZDOS 2.32 image.
 
 ## Source layout
 
-- `src/main.asm` contains the memory map and game entry point. The banked window at $4000–$67FF holds workspace. Game code runs from $7D00 in fixed RAM and upper bank 1. The display module and system names occupy upper bank 0 below the DOS workspace.
+- `src/main.asm` contains the memory map and game entry point. The banked window at $4000–$67FF holds workspace. Game code runs from $7D00 in fixed RAM and upper bank 1. The display module and system names occupy upper bank 0 below the DOS workspace. On a VZ200 the upper banks begin at $9000, not $B800, so the loader puts the code from $9000 to $B7FF into both. Code there that modifies itself must be written and run with the same bank mapped, and no variables may live there.
 - `src/boot.asm` loads numbered, checksummed SD sectors into destinations compiled into the launcher.
 - `src/platform.asm`, `src/display.asm`, `src/joy.asm` and `src/storage.asm` implement the VZ timing, controls, display and pilot storage.
 - `src/xform.asm` turns a model's vertices into pixels: the rotation matrix is multiplied once by each distinct coordinate (`tools/models.py` re-encodes the MZ-700 models in `data/models_mz.inc`), and the projection uses reciprocal and quarter-square tables. `src/line.asm` clips and draws lines. `src/hidden.asm` culls faces and draws the planets.

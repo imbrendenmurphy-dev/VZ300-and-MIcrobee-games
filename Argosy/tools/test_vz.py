@@ -175,6 +175,14 @@ for stage in (1,2):
 check(read_state("stage3","fleet")==254 and read_state("victory","fleet")==255,"the ending")
 print("Contracts: delivery, hunt, the Black Fleet and the ending passed.")
 
+# As a VZ200, whose upper banks begin at $9000 (port $3A, as VZDOS sets it there): a trip out and back.
+run(["machine vz200"]+quick[:2]+["out $3A 0"]+quick[2:]+[
+    press("SPACE"),until("docked_screen.keys"),press("C"),press("M"),press("SPACE"),press("1"),*fly,
+    "screen vz200.png 2",press("O"),"frames 40",press("SPACE"),press("H"),until("warp"),*fly,*shoot,*dock,
+    snap("vz200"),press("SPACE"),until("docked_screen.keys")])
+check(read_state("vz200","jobs")==1 and read_state("vz200","kills")==1,"a delivery as a VZ200")
+print("VZ200: launch, chart, hyperspace, combat and a paid delivery passed.")
+
 # Firmware boot and file writes use a disposable card, preserving the user's SD directory.
 with tempfile.TemporaryDirectory(dir=qa) as tmp:
     card=Path(tmp)

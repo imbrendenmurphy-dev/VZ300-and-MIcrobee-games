@@ -10,7 +10,7 @@ from tools import art, waltz, warp
 from tools.models import convert, tables
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.9.1"                     # on the title, and in the archive's name
+VERSION = "0.9.2"                     # on the title, and in the archive's name
 parser = argparse.ArgumentParser()
 parser.add_argument("--assembler", default=str(ROOT / "tools" / "sjasmplus.exe"))
 options = parser.parse_args()
@@ -34,6 +34,10 @@ def assemble(module):
 assemble("main")
 segments = [(7, 0x7d00, "core"), (3, 0xb800, "display"), (7, 0x4e00, "squares"),
             (7, 0x5780, "recipx"), (7, 0x5580, "recipy")]
+# A VZ200 has no fixed RAM from $9000 to $B7FF: the upper banks fill it, so each needs the code there.
+# (On a VZ300 this lands on the same RAM again.)
+Path("build/shared.bin").write_bytes(Path("build/core.bin").read_bytes()[0x9000-0x7d00:0xb800-0x7d00])
+segments.append((3, 0x9000, "shared"))
 data = bytearray()
 manifest = []
 for bank, base, file in segments:

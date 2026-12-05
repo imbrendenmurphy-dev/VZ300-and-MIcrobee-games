@@ -6,7 +6,7 @@ Everything so far has been tested in VZonPC only. These are the things an emulat
 
 | # | Do this | It should look or sound like this | If not, note |
 | --- | --- | --- | --- |
-| 1 | Start ARGOSY.VZ from VZ-DECK | Title within a few seconds, **V0.9.1** at bottom right | Any error text |
+| 1 | Start ARGOSY.VZ from VZ-DECK | Title within a few seconds, **V0.9.2** at bottom right | Any error text |
 | 2 | Leave the title for a minute | Solid turning ship, no white dashes, music in tune at a steady tempo | Where dashes appear, whether the tempo wobbles |
 | 3 | SPACE, then look through C, 2, 4 and 5 | Clean text and coloured blocks, every key responds | Which screen |
 | 4 | I, then O, then P | Picture on top, text below, with a steady line between them | Jitter or a torn row at the join, and how many rows |

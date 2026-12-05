@@ -1,6 +1,6 @@
 # ARGOSY
-### 3D space trading and combat for the Dick Smith VZ300
-*VIBED BY BPM 2026 · version 0.9.1 (beta)*
+### 3D space trading and combat for the Dick Smith VZ300 and VZ200
+*VIBED BY BPM 2026 · version 0.9.2 (beta)*
 
 ![ARGOSY showcase](showcase/showcase.gif)
 
@@ -35,9 +35,9 @@ Argosy began on the Sharp MZ-700. The VZ300 version keeps its flight model, ship
 ## Tech specs
 | | |
 |---|---|
-| Machine | Dick Smith VZ300 (PAL), Z80A at 3.55 MHz |
+| Machine | Dick Smith VZ300 (PAL), Z80A at 3.55 MHz, or VZ200 |
 | Required | BennVenn SD loader with the 128K RAM expansion. VZDOS 2.32 for saving |
-| RAM used | **About 57 KB,** plus the VZ's 2 KB of video RAM (breakdown below) |
+| RAM used | **About 57 KB,** plus the VZ's 2 KB of video RAM (breakdown below). On a VZ200, 10 KB more: the code at $9000–$B7FF is loaded into both upper banks, because there the banks begin at $9000 |
 | Display | Standard MC6847. Flight: 128 × 64 bitmap, 4 colours, with palette-switch flashes. Menus and tunnels: 32 × 16 text with 2 × 2 colour blocks. Charts: both at once, by switching the video mode partway down every field |
 | 3D | Solid faces in four shades, hidden faces removed, clipped to the view, drawn farthest first. Vertices are projected to all 128 columns with multiplication and reciprocal tables instead of division |
 | Speed | 16.7 frames a second in open space, about 10 close to the station, 7 to 8 in a three-pirate fight. Hyperspace runs at 25 |
@@ -45,11 +45,11 @@ Argosy began on the Sharp MZ-700. The VZ300 version keeps its flight model, ship
 | Tunnels | Texture-mapped from distance and angle tables kept as one quarter and mirrored at load |
 | Sound | One-voice software oscillator on the 1-bit speaker, locked to the PAL field clock so notes stay in tune while the 3D draws. A shift register makes the noise |
 | Code | 100% Z80 assembly, about 15,900 lines, with Python tools for the models, tables, art and music |
-| Files | ARGOSY.VZ (353 bytes, the launcher), ARGDATA.DAT (50 KB, loaded once), ARGPILOT.DAT (512 bytes, your save) |
+| Files | ARGOSY.VZ (358 bytes, the launcher), ARGDATA.DAT (60 KB, loaded once), ARGPILOT.DAT (512 bytes, your save) |
 | Controls | Keyboard, or joystick for flying and menus |
-| Testing | Scripted tests in VZonPC, from a cold boot through VZDOS to a save and restore, plus hours of random play. **Not yet tested on a real VZ300** |
+| Testing | Scripted tests in VZonPC, from a cold boot through VZDOS to a save and restore, plus hours of random play. **Not yet tested on a real VZ300 or VZ200** |
 
-## RAM breakdown
+## RAM breakdown (VZ300)
 | Where | What | Bytes |
 |---|---|---|
 | $4000–$67FF | Two frame buffers, cockpit buffer, menu screen, multiplication and projection tables, game variables (1.7 KB), interrupt table and stack | 10,240 |
