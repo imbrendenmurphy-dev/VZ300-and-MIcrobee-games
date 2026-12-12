@@ -362,12 +362,14 @@ The visualiser costs about 1.5 ms of CPU per frame, so everything still runs at 
   right pixel, and each byte is read from video RAM when the 6847 fetches it.
 - **The 6847's address counter is modelled.** It moves to the next 32-byte row after 12 lines (text) or 3 lines
   (128×64), carrying on from wherever it is when the mode changes. A mode flip (text ↔ graphics) during a line resets
-  the line count, so the same row is shown again on the next line. This "line hold" is what Kefrens bars and FLD rely on.
+  the line count, so the same row goes on from its second line on the next one. This "line hold" is what Kefrens bars and FLD rely on.
 - **When the row steps matters for split screens.** The 6847 counts the line and moves to the next row at one moment in
   the blanking, modelled at T-state 22 of a line. Change the mode just before it and the old row is shown again for 11
   more lines (text), pushing everything below it down. On a real VZ300 the moment is somewhere in T 15–30 (Argosy
   0.9.3's split jumped there; photos of OCTOCHROME 0.2 and MODEMIX 0.1 on the same VZ show the extra rows too). A split should write the latch at about T 32–48, with as little jitter as it can.
   `linelog LINE` shows where it lands.
+- **The side borders** follow the mode at once, but their colour set is that of the last character drawn, so on the
+  left it is the end of the line before.
 - **The top and bottom borders** keep the mode from the last picture line, not the live latch.
 - **Where these numbers come from:** photos of the VZ300 Megademo 1.4 on a real VZ300, and 2018 A.D. by Five Finger
   Punch (https://github.com/vilcans/2018AD), whose Kefrens was tuned on a real Laser 200.

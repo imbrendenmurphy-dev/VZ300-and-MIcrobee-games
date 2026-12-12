@@ -96,6 +96,7 @@ public sealed class VzMachine
     int vBorder;                 // the latch at the end of the last picture line: sets the top and bottom border colour
     int rowAddr, lineCtr;        // the 6847's own address counter: row start and line within the row
     int rowBefore;               // rowAddr before the step into this line
+    int sideCss;                 // the side borders' colour set: the last character's (bit 4)
     int[] lat = new int[LINET];
     public long LineHolds;       // lines where the mode flipped, so the row counter was reset (total)
     public VzTape Tape;          // cassette input (a WAV playing into $6800 bit 6), or null
@@ -760,7 +761,9 @@ public sealed class VzMachine
         if (py >= 0 && py < 192)
         {
             rowBefore = rowAddr;
-            if (toggled) { lineCtr = 0; LineHolds++; }
+            // a mode change clears the count and the next step counts again, so the line after it is the row's second
+            // (photo of Argosy 0.9.4: text switched on before a line starts has a first row of 12 lines)
+            if (toggled) { lineCtr = 1; LineHolds++; }
             else if (++lineCtr >= ((cur & 8) != 0 ? 3 : 12)) { lineCtr = 0; rowAddr += 32; }
         }
     }
@@ -785,7 +788,13 @@ public sealed class VzMachine
             if (t < 0) t = 0; else if (t >= LINET) t = LINET - 1;
             int L = lat[t];
             bool ag = (L & 8) != 0, css = (L & 16) != 0;
-            if (px < 0 || px >= 256) { Fb[o + x] = ag ? (css ? Pal[4] : Pal[0]) : BLACK; continue; }
+            // The side borders follow the mode at once, but their colour set is the last character's: on the left,
+            // the end of the line before (photos of OCTOCHROME and MODEMIX on BPM's VZ300).
+            if (px < 0 || px >= 256)
+            {
+                if (px == 256) sideCss = lat[H0 + 126] & 16;
+                Fb[o + x] = ag ? (sideCss != 0 ? Pal[4] : Pal[0]) : BLACK; continue;
+            }
             int col = px >> 3;
             if (col != cachedCol) { cachedCol = col; b = VramAt((rowAddr + col) & 0x7FF, ls + H0 + col * 4); }
             int i = px & 7, c;
