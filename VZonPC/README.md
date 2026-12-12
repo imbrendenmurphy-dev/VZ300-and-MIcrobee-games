@@ -82,6 +82,8 @@ machine, like swapping the card.
 
 - **F2** opens the SD card browser. Pick a `.VZ` and it loads the way the BennVenn menu loads it.
 - You can also drop a `.VZ` on the window to run it, or drop a folder to mount it as the SD card.
+- Those games can also save by writing over a sector of the file they have open (VZDOS 2.32's sector writer, `$568C`, with
+  E:HL from `$FB06`–`$FB08`), as XIBALBA and Argosy do. The PC file is changed unless **Save SD card changes** is off.
 - When a program is loaded with F2, F3 or a drop (not through VZDOS), games that read files through the DOS calls (`$5F00` open, `$5F03`/`$5F09`
   read sector) get them from the SD folder. They are also looked for in the folder the `.VZ` came from,
   so a game can be run from its own release folder.
@@ -388,8 +390,10 @@ The visualiser costs about 1.5 ms of CPU per frame, so everything still runs at 
   Port `$3A` bit 0 sets VZ300 mode (expansion RAM only from `$B800`). The DOS itself is emulated at a
   high level, through the three calls the games use. A loaded game starts with mapping 1 and VZ300 mode set.
   When the real VZDOS boots (see above), those traps are off and the SD card is emulated at the SPI byte level on
-  port `$39` (CMD0/8/55/41/58/17/24, SDHC block addressing), the same model VZ-DECK's own test harness uses.
-  A sector read takes 44,000 T-states, the speed measured on real hardware.
+  port `$39` (CMD0/8/55/41/58/17/18/12/24, SDHC block addressing), the same model VZ-DECK's own test harness uses.
+  A sector read takes 44,000 T-states, the speed measured on real hardware. Those reads also report the sector's real
+  number on the emulated card (`$FB06`), so a program can go on to read the file itself over port `$39`. That card
+  answers at once unless `sdlat` or `sdspi` (below) says otherwise.
 - **The 16K RAM pack** sits at `$9000`–`$CFFF` on the VZ200 and `$B800`–`$F7FF` on the VZ300.
 - **The Australian super hi-res mod (SHRG).** Video RAM is 8K and `OUT 32` is written as `---MMMPP`.
   MMM is the 6847 GM2..GM0 mode (0 = 64×64 4-colour … 2 = normal 128×64 … 7 = 256×192 mono). PP is the 2K page seen at `$7000`.
@@ -430,6 +434,14 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `joyif split` | joysticks as on BPM's real VZ300: `$2E` / `$2B` alone miss a plain up or down (they see it only with left or right). Games must read directions on `$2C` (joystick 1) and `$29` AND `$23` (joystick 2), fire on `$2E` / `$2B`, arm on `$2D` / `$27`. **Test every game's joystick with this** |
 | `joyif cross` | stricter, a guess at the wiring: up and down are on the arm button's line, so `$2D` and `$29` show joystick 1's up and down, and `$27` joystick 2's. Catches a stick that moves the other player or sets off the arm button |
 | `sd DIR` | the SD card folder for DOS file reads |
+| `sdlat T [GAP]` | for programs reading port `$39` themselves: T-states from a read command to its data, and between the blocks of a multi-block read (default 0: an ideal card) |
+| `sdspi T` | an IN whose I/O cycle comes less than T T-states after its OUT's gets a wrong byte (default 0). `OUT (C),r` / `INI` is 13, `OUT (n),A` / `NOP` / `IN A,(n)`, the tightest VZDOS uses, is 15 |
+| `sdsave off` | what the program writes on the card stays in the emulated card: the PC folder is not changed |
+| `sdtype sc` / `hc` | a standard-capacity card (byte addresses, 2 GB or less), or SDHC (the default) |
+| `sdwbusy T` | T-states the card answers "busy" after each block written over SPI (real cards: up to 250 ms, 900000; default 0) |
+| `sdwfail N` | the card refuses the next N blocks written over SPI |
+| `sdwrites` | list the sectors written over SPI since the last `sdwrites`, with the file and sector each belongs to (or FAT, folder, free space): shows that a program writes only where it should |
+| `sdfrag N` | put a gap after every N clusters of each file, like a well-used card (before the first run command; 0 = off) |
 | `sym FILE` | symbols as `ADDR NAME` (hex), the zasm `--sym` output, so addresses can be names |
 | `quiet` | no DOS logging |
 
@@ -475,6 +487,7 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `dump FILE` | 64K as the CPU sees it |
 | `dumpvram FILE` | |
 | `wav FILE` … `wavend` | speaker audio, 44.1 kHz |
+| `video FILE [border]` … `videoend` | every field's picture (49.86 a second), lossless, in a small format of its own (described at `VideoStart` in `src\Headless.cs`). Start `wav` next to it for the sound. V-Max's `tools\video.cs` turns the two into an MP4 with Windows' own encoder |
 | `banks200`, `banks200 report` | would it run on a VZ200? There the BennVenn's upper bank starts at `$9000`, not `$B800`. Start this after `vz` on a VZ300, play, then report: the bytes of `$9000`–`$B7FF` written under one upper bank and used under the other. None means that loading that 10K into both banks is enough |
 | `snow`, `snowreset` | video RAM accesses during the picture |
 | `tmark ADDR` + `tstats` | fields per frame, measured by writes to ADDR (the first 40 frames of 3 or more fields listed with the field they ended in) |

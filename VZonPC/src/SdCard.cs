@@ -28,7 +28,9 @@ public sealed class SdCard
     // ------------------------------------------------------------ building the volume
     sealed class Dir { public int Clus; public List<byte[]> Ents = new List<byte[]>(); }
     readonly List<Dir> dirs = new List<Dir>();
-    readonly List<KeyValuePair<int, int>> fileClus = new List<KeyValuePair<int, int>>();  // first cluster, count (per file)
+    readonly List<List<int>> fileClus = new List<List<int>>();  // the clusters of each file
+    /// <summary>Test aid: leave a gap every FragEvery clusters of a file, as on a well-used card (0 = files in one piece).</summary>
+    public static int FragEvery;
 
     public SdCard(string root)
     {
@@ -44,6 +46,27 @@ public sealed class SdCard
         int first = fat.Count;
         for (int i = 0; i < n; i++) fat.Add(i < n - 1 ? (uint)(first + i + 1) : 0x0FFFFFFF);
         return first;
+    }
+
+    List<int> AllocFile(int n)
+    {
+        var r = new List<int>();
+        for (int i = 0; i < n; i++)
+        {
+            if (FragEvery > 0 && i > 0 && i % FragEvery == 0) fat.Add(0);
+            if (i > 0) fat[r[i - 1]] = (uint)fat.Count;
+            r.Add(fat.Count); fat.Add(0x0FFFFFFF);
+        }
+        return r;
+    }
+
+    /// <summary>The sector holding byte n * 512 of a PC file on the card as it was built, or -1.</summary>
+    public long FileLba(string path, long n)
+    {
+        for (int i = 0; i < paths.Count; i++)
+            if (string.Equals(paths[i], path, StringComparison.OrdinalIgnoreCase))
+                return n / SPC < fileClus[i].Count ? ClusLba(fileClus[i][(int)(n / SPC)]) + n % SPC : -1;
+        return -1;
     }
 
     static byte[] Ent(string name11, int attr, int clus, long size, DateTime t)
@@ -122,13 +145,13 @@ public sealed class SdCard
             if ((fi.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
             if (nfiles >= MAXFILES || nbytes + fi.Length > MAXBYTES || fi.Length > 0xFFFFFFFFL) continue;
             int n = (int)((fi.Length + SPC * SEC - 1) / (SPC * SEC));
-            int c = n > 0 ? Alloc(n) : 0;
-            if (n > 0) { fileClus.Add(new KeyValuePair<int, int>(c, n)); paths.Add(f); }
+            var chain = AllocFile(n); int c = n > 0 ? chain[0] : 0;
+            if (n > 0) { fileClus.Add(chain); paths.Add(f); }
             nfiles++; nbytes += fi.Length;
             string fn = ShortName(fi.Name, false, used);
             d.Ents.Add(Ent(fn, 0x20, c, fi.Length, fi.LastWriteTime));
             var node = new Node { Clus = c, Parent = d.Clus, Name11 = fn, PcPath = f, Size = fi.Length, File = n > 0 ? paths.Count - 1 : -1 };
-            for (int k = 0; k < n; k++) node.Chain.Add(c + k);
+            node.Chain.AddRange(chain);
             AddNode(node);
         }
     }
@@ -156,7 +179,7 @@ public sealed class SdCard
         owner = new int[clusters]; ownIdx = new int[clusters];
         for (int i = 0; i < clusters; i++) owner[i] = -1;
         for (int f = 0; f < fileClus.Count; f++)
-            for (int k = 0; k < fileClus[f].Value; k++) { owner[fileClus[f].Key + k] = f; ownIdx[fileClus[f].Key + k] = k; }
+            for (int k = 0; k < fileClus[f].Count; k++) { owner[fileClus[f][k]] = f; ownIdx[fileClus[f][k]] = k; }
         foreach (var kv in dirData)
             for (int i = 0; i < kv.Key.Count; i++)
                 for (int s = 0; s < SPC; s++)
@@ -427,10 +450,52 @@ public sealed class SdCard
     List<int> cmd; int last = 0xFF;
     long wrLba = -1; List<int> wrBuf; bool wrStarted; bool appCmd;
 
-    public int In() { return last; }
+    // Test aids, all 0 (an ideal card) unless set: T-states from a read command to its data, from one block of a
+    // multi-block read to the next, and the shortest time from an OUT to an IN that gets the whole byte.
+    public static int Latency, BlockGap, SpiTime;
+    // ... and for writes: T-states the card stays busy after a block, and how many of the next ones it refuses.
+    public static int WriteBusy, WriteFail;
+    public static bool ByteAddressed;   // a standard-capacity card (2 GB or less): commands take byte addresses
+    const int BUSY = 0x1FD;     // in the queue: 0 until busyTo
+    long busyTo;
+    public readonly List<string> WriteLog = new List<string>();
+    string Where(long lba)
+    {
+        long cl = (lba - data0) / SPC + 2;
+        if (lba < data0) return lba == 0 ? "boot sector" : lba < RES ? "reserved area" : "FAT";
+        foreach (var n in baseline.Values)
+        {
+            int k = n.Chain.IndexOf((int)cl);
+            if (k >= 0) return Path.GetFileName(n.PcPath) + " sector " + (k * SPC + (lba - data0) % SPC);
+        }
+        return meta.ContainsKey(lba) ? "a folder" : "free space";
+    }
+    public Func<long> Clock;
+    const int MARK = 0x1FE;     // in the queue: the start-of-data token, held back until readyAt
+    long readyAt, outAt, multi = -1;
+    long Now { get { return Clock != null ? Clock() : 0; } }
+
+    public int In() { return SpiTime > 0 && Now - outAt < SpiTime ? (last << 1 | 1) & 0xFF : last; }
+
+    int Next()
+    {
+        if (q.Count == 0 && multi >= 0) { readyAt = Now + BlockGap; QueueBlock(++multi); }
+        if (q.Count == 0) return 0xFF;
+        if (q.Peek() == BUSY) { if (Now < busyTo) return 0; q.Dequeue(); return 0xFF; }
+        if (q.Peek() == MARK) { if (Now < readyAt) return 0xFF; q.Dequeue(); return 0xFE; }
+        return q.Dequeue();
+    }
+
+    void QueueBlock(long lba)
+    {
+        q.Enqueue(MARK);
+        foreach (var x in ReadSector(lba)) q.Enqueue(x);
+        q.Enqueue(0); q.Enqueue(0);
+    }
 
     public void Out(int v)
     {
+        outAt = Now;
         if (wrLba >= 0)
         {
             if (!wrStarted)
@@ -442,8 +507,11 @@ public sealed class SdCard
             if (wrBuf.Count == SEC + 2)
             {
                 var d = new byte[SEC]; for (int i = 0; i < SEC; i++) d[i] = (byte)wrBuf[i];
-                WriteSector(wrLba, d); wrLba = -1;
-                q.Clear(); q.Enqueue(0x05); q.Enqueue(0x00); q.Enqueue(0xFF);
+                bool ok = WriteFail <= 0; if (!ok) WriteFail--;
+                WriteLog.Add(Where(wrLba) + (ok ? "" : " (refused)"));
+                if (ok) WriteSector(wrLba, d);
+                wrLba = -1; busyTo = Now + WriteBusy;
+                q.Clear(); q.Enqueue(ok ? 0x05 : 0x0D); q.Enqueue(0x00); q.Enqueue(BUSY);
             }
             last = 0xFF; return;
         }
@@ -453,14 +521,15 @@ public sealed class SdCard
             if (cmd.Count == 6) { Do(cmd); cmd = null; }
             return;
         }
-        if ((v & 0xC0) == 0x40 && q.Count == 0) { cmd = new List<int> { v }; last = 0xFF; return; }
-        last = q.Count > 0 ? q.Dequeue() : 0xFF;
+        if ((v & 0xC0) == 0x40 && (q.Count == 0 || multi >= 0)) { cmd = new List<int> { v }; last = 0xFF; return; }
+        last = Next();
     }
 
     void Do(List<int> c)
     {
         int n = c[0] & 0x3F; long arg = ((long)c[1] << 24) | ((long)c[2] << 16) | ((long)c[3] << 8) | (long)c[4];
-        q.Clear();
+        if (ByteAddressed && (n == 17 || n == 18 || n == 24)) arg /= SEC;
+        q.Clear(); multi = -1;
         bool app = appCmd; appCmd = false;
         switch (n)
         {
@@ -469,7 +538,7 @@ public sealed class SdCard
             case 55: q.Enqueue(0x01); appCmd = true; break;
             case 41: q.Enqueue(0x00); break;
             case 1: q.Enqueue(0x00); break;
-            case 58: foreach (int x in new[] { 0x00, 0xC0, 0xFF, 0x80, 0x00 }) q.Enqueue(x); break;
+            case 58: foreach (int x in new[] { 0x00, ByteAddressed ? 0x80 : 0xC0, 0xFF, 0x80, 0x00 }) q.Enqueue(x); break;
             case 16: q.Enqueue(0x00); break;
             case 12: q.Enqueue(0xFF); q.Enqueue(0x00); break;
             case 13: q.Enqueue(0x00); q.Enqueue(0x00); break;
@@ -485,10 +554,13 @@ public sealed class SdCard
                 break;
             case 17:
                 {
-                    q.Enqueue(0x00); q.Enqueue(0xFF); q.Enqueue(0xFE);
-                    foreach (var x in ReadSector(arg)) q.Enqueue(x);
-                    q.Enqueue(0); q.Enqueue(0);
+                    q.Enqueue(0x00); q.Enqueue(0xFF); readyAt = Now + Latency;
+                    QueueBlock(arg);
                 }
+                break;
+            case 18:    // read blocks from here on, until CMD12
+                q.Enqueue(0x00); q.Enqueue(0xFF); readyAt = Now + Latency; multi = arg;
+                QueueBlock(arg);
                 break;
             case 24: q.Enqueue(0x00); wrLba = arg; wrBuf = new List<int>(); wrStarted = false; break;
             default: q.Enqueue(app ? 0x00 : 0x04); break;

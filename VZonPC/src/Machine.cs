@@ -174,6 +174,8 @@ public sealed class VzMachine
         // emulator traps them before they execute.
         for (int i = 0; i < DosRom.Length; i++) DosRom[i] = 0xFF;
         DosRom[0x1F00] = 0xC9; DosRom[0x1F03] = 0xC9; DosRom[0x1F09] = 0xC9;
+        // VZDOS 2.32's sector writer ($568C: LD A,L / LD ($FA26),A ...), which games check for before they save
+        DosRom[0x168C] = 0x7D; DosRom[0x168D] = 0x32; DosRom[0x168E] = 0x26; DosRom[0x168F] = 0xFA; DosRom[0x1690] = 0xC9;
     }
 
     /// <summary>Looks for a BASIC ROM for the current model in roms/. Returns false if none.</summary>
@@ -222,7 +224,10 @@ public sealed class VzMachine
     public void FlushCard()
     {
         if (Card == null || !Card.Dirty || !SdWriteBack) return;
+        long at = -1;
+        if (sdf != null) { at = sdf.Position; sdf.Close(); sdf = null; }   // the file the stand-in DOS has open may be the one written
         try { Card.Flush(s => Log(s)); } catch (Exception ex) { Log("SD card write-back failed: " + ex.Message); }
+        if (at >= 0 && File.Exists(sdfName)) { sdf = File.OpenRead(sdfName); sdf.Position = at; }
     }
     public bool SdFound { get { return Exp == MemExp.BennVenn && RealDos; } }
 
@@ -261,12 +266,20 @@ public sealed class VzMachine
         if (!Quiet) Log("BennVenn BIOS: booting " + Path.GetFileName(f) + " from " + Path.GetDirectoryName(f));
     }
 
+    /// <summary>When the running instruction's I/O cycle ends (the core adds most cycles up front, but not IN r,(C) / OUT (C),r).</summary>
+    long IoTime()
+    {
+        if (Rd(CurPc) != 0xED) return Cpu.Cyc;
+        int op = Rd((CurPc + 1) & 0xFFFF);
+        return (op & 0xC0) == 0x40 ? Cpu.Cyc + 12 : (op & 3) == 2 ? Cpu.Cyc - 3 : Cpu.Cyc;
+    }
+
     SdCard GetCard()
     {
         if (Card == null || !string.Equals(Card.Root, SdDir, StringComparison.OrdinalIgnoreCase))
         {
             if (Card != null) { FlushCard(); Card.Close(); }
-            Card = new SdCard(SdDir);
+            Card = new SdCard(SdDir); Card.Clock = IoTime;
             if (!Quiet) Log("SD card: " + Card.FileCount + " files from " + SdDir);
         }
         return Card;
@@ -591,7 +604,32 @@ public sealed class VzMachine
     }
 
     public Action OnDosCall;   // test hook (DOSSCRIBBLE etc.)
-    int dosRun;
+    int dosRun; string sdfName;
+    const int DosSecBase = 0x400000;   // sector numbers the stand-in DOS gives a file that isn't on the emulated card
+    /// <summary>The number the DOS reports for a sector of the open file: its real place on the emulated card, so a
+    /// program can go on to read the file over SPI itself.</summary>
+    int DosSec(long n)
+    {
+        long l = sdfName != null && Directory.Exists(SdDir) ? GetCard().FileLba(sdfName, n) : -1;
+        return l >= 0 ? (int)l : DosSecBase + (int)n;
+    }
+    void DosWrite()
+    {
+        // write $F800-$F9FF over sector E:HL, which must be one of the open file's: files can't grow here
+        int want = (Cpu.E << 16) | (Cpu.H << 8) | Cpu.L, n = want - DosSecBase;
+        if (n < 0 && sdf != null) for (int i = 0; i < (sdf.Length + 511) / 512; i++) if (DosSec(i) == want) { n = i; break; }
+        long at = (long)n * 512;
+        if (sdf == null || n < 0 || at >= sdf.Length) { Log("DOS write: not a sector of the open file"); return; }
+        byte[] d = new byte[(int)Math.Min(512, sdf.Length - at)];
+        for (int i = 0; i < d.Length; i++) d[i] = (byte)Rd(0xF800 + i);
+        AddDosLog("WRITE 1 SECTOR");
+        if (!Quiet) Log(string.Format("DOS write \"{0}\" sector {1}{2}", sdfName, n, SdWriteBack ? "" : " (not saved: SD card changes are off)"));
+        if (!SdWriteBack) return;
+        long pos = sdf.Position; sdf.Close();
+        try { using (var f = new FileStream(sdfName, FileMode.Open, FileAccess.Write, FileShare.ReadWrite)) { f.Position = at; f.Write(d, 0, d.Length); } }
+        catch (Exception ex) { Log("SD card write failed: " + ex.Message); }
+        sdf = File.OpenRead(sdfName); sdf.Position = pos;
+    }
     void AddDosLog(string s) { DosLog.Add(s); if (DosLog.Count > 40) DosLog.RemoveAt(0); }
 
     void DosTrap()
@@ -604,15 +642,17 @@ public sealed class VzMachine
             for (int n = 0; n < 60; n++) { int c = Rd(p++ & 0xFFFF); if (c == '"' || c == 0 || c == 13) break; sb.Append((char)c); }
             string fn = FindSdFile(sb.ToString().Trim());
             if (sdf != null) sdf.Close();
-            sdf = fn != null ? File.OpenRead(fn) : null;
+            sdf = fn != null ? File.OpenRead(fn) : null; sdfName = fn;
             Wr(0xFB03, sdf != null ? 1 : 0); Wr(0xFB05, 0);
             if (!Quiet) Log(string.Format("DOS open \"{0}\" -> {1} (frame {2}, SP {3:X4})", sb, fn ?? "MISSING", Frames, Cpu.SP));
             DosOpens++;
             AddDosLog("OPEN " + sb.ToString().Trim() + (fn == null ? "  (MISSING)" : ""));
             Cpu.Cyc += 20000;
         }
+        else if (pc == 0x568C) { DosWrite(); Cpu.Cyc += 60000; }
         else
         {
+            if (sdf != null) { int sn = DosSec(sdf.Position / 512); Wr(0xFB06, sn & 255); Wr(0xFB07, (sn >> 8) & 255); Wr(0xFB08, sn >> 16); Wr(0xFB09, 0); }
             byte[] d = new byte[512]; if (sdf != null) sdf.Read(d, 0, 512);
             for (int i = 0; i < 512; i++) Wr((buf + i) & 0xFFFF, d[i]);
             Cpu.Cyc += 44000;   // measured on real hardware: ~44,000 T per sector
@@ -645,7 +685,7 @@ public sealed class VzMachine
         Cpu.IntLine = FsLow;
         CurPc = Cpu.PC;
         if (biosArmed && CurPc == 0x4004 && (Mapper & 1) == 0 && Exp == MemExp.BennVenn) BiosBoot();
-        if (DosTrapActive && (CurPc == 0x5F00 || CurPc == 0x5F03 || CurPc == 0x5F09))
+        if (DosTrapActive && (CurPc == 0x5F00 || CurPc == 0x5F03 || CurPc == 0x5F09 || (CurPc == 0x568C && Rd(0x568C) == 0x7D && Rd(0x568D) == 0x32 && Rd(0x568E) == 0x26 && Rd(0x568F) == 0xFA)))
         {
             long d0 = Cpu.Cyc; DosTrap(); FlushPend(Cpu.Cyc);
             if (Tr != null) Tr.Dos(d0, Cpu.Cyc);

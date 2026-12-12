@@ -30,6 +30,9 @@ public sealed class Headless
     // wav
     BinaryWriter wav = null; long wavN = 0; double wavAcc = 0, wavNext, tps; long wavLastT; int wavLatch;
 
+    // video: every field's picture, as palette numbers
+    BinaryWriter vid = null; byte[] vidLast; Dictionary<int, int> vidPal; long vidFrame; bool vidBorder;
+
     public Headless()
     {
         m.UseRom = false;      // tests are deterministic and ROM-free unless "rom auto" is given
@@ -47,7 +50,7 @@ public sealed class Headless
         m.PowerOn(rr != null ? int.Parse(rr) : -1);
         if (m.HasRom) m.RunFrames(100);
         if (!m.HasRom) { m.Cpu.SP = 0xB7F0; m.Cpu.IM = 1; }   // with a ROM, BASIC (or VZDOS) owns the stack
-        if (m.Exp == MemExp.BennVenn && !m.RealDos) { m.Mapper = 1; m.Vz300Mode = m.Model == Model.VZ300; }
+        if (m.Exp == MemExp.BennVenn && !m.RealDos) { m.Mapper = 1; Array.Copy(m.DosRom, 0, m.Bv, 0, m.DosRom.Length); m.Vz300Mode = m.Model == Model.VZ300; }
         if (Environment.GetEnvironmentVariable("DOSSCRIBBLE") != null) m.OnDosCall = DosScribble;
         booted = true;
     }
@@ -110,6 +113,7 @@ public sealed class Headless
     // run with optional profiling
     void Step()
     {
+        if (vid != null && m.Frames != vidFrame) { vidFrame = m.Frames; VideoFrame(); }
         if (prof == null) { m.StepOne(); return; }
         int pc = cpu.PC; long c0 = cpu.Cyc;
         m.StepOne();
@@ -153,6 +157,34 @@ public sealed class Headless
         SavePng(fn, px, w, h, scale);
     }
     public static void SavePng(string fn, int[] src, int w, int h, int scale) { Portable.SavePng(fn, src, w, h, scale); }
+
+    // ---- video: a Deflate stream of "VZVID1", width and height (16 bits each), then a record per field:
+    // 0 = as the one before, 1 = a picture (a byte a pixel), 2 = a colour (number, R, G, B), 255 = the end
+    void VideoStart(string fn, bool border)
+    {
+        VideoEnd();
+        vid = new BinaryWriter(new System.IO.Compression.DeflateStream(File.Create(fn), System.IO.Compression.CompressionMode.Compress));
+        vidLast = null; vidPal = new Dictionary<int, int>(); vidFrame = m.Frames; vidBorder = border;
+    }
+    void VideoFrame()
+    {
+        int w, h; int[] px = m.Snapshot(vidBorder, out w, out h);
+        if (vidLast == null) { vid.Write(Encoding.ASCII.GetBytes("VZVID1")); vid.Write((short)w); vid.Write((short)h); }
+        var b = new byte[w * h]; bool same = vidLast != null;
+        for (int i = 0; i < b.Length; i++)
+        {
+            int n, c = px[i] & 0xFFFFFF;
+            if (!vidPal.TryGetValue(c, out n))
+            {
+                n = vidPal.Count; if (n > 254) throw new Exception("video: more than 255 colours");
+                vidPal[c] = n; vid.Write((byte)2); vid.Write((byte)n); vid.Write((byte)(c >> 16)); vid.Write((byte)(c >> 8)); vid.Write((byte)c);
+            }
+            b[i] = (byte)n; if (same && vidLast[i] != n) same = false;
+        }
+        if (same) vid.Write((byte)0); else { vid.Write((byte)1); vid.Write(b); }
+        vidLast = b;
+    }
+    void VideoEnd() { if (vid == null) return; vid.Write((byte)255); vid.Close(); vid = null; }
 
     // ---- WAV (44.1 kHz mono, box filtered)
     void WavStart(string fn)
@@ -209,6 +241,7 @@ public sealed class Headless
             if (crashed) { Console.Error.WriteLine("stopping: crash"); break; }
         }
         if (wav != null) WavEnd();
+        VideoEnd();
         m.FlushCard();
         Console.Error.WriteLine("done at frame {0}; min SP {1:X4}; snow {2}", m.Frames, minSp, m.SnowCount);
         return crashed ? 2 : 0;
@@ -368,6 +401,20 @@ public sealed class Headless
             case "rom": m.UseRom = a1.ToLowerInvariant() != "none"; if (m.UseRom && a1.ToLowerInvariant() != "auto") VzMachine.RomDir = Path.GetFullPath(a1); booted = false; break;
             case "joyif": m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off"; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
             case "sd": m.SdDir = Path.GetFullPath(a1); break;
+            case "sdlat": SdCard.Latency = Num(a1); SdCard.BlockGap = a2 != "" ? Num(a2) : 0; break;
+            case "sdspi": SdCard.SpiTime = Num(a1); break;
+            case "sdsave": m.SdWriteBack = a1 != "off" && a1 != "0"; break;
+            case "sdtype": SdCard.ByteAddressed = a1.ToLowerInvariant() == "sc"; break;
+            case "sdwbusy": SdCard.WriteBusy = Num(a1); break;
+            case "sdwfail": SdCard.WriteFail = Num(a1); break;
+            case "sdwrites":    // every sector a program wrote over SPI since the last time, and whose it is
+                {
+                    var wl = m.Card != null ? m.Card.WriteLog : new List<string>();
+                    Console.WriteLine("sdwrites: {0}", wl.Count); foreach (var x in wl) Console.WriteLine("  " + x);
+                    wl.Clear();
+                }
+                break;
+            case "sdfrag": SdCard.FragEvery = Num(a1); break;
             case "sym":
                 foreach (var sl in File.ReadAllLines(a1))
                 {
@@ -474,6 +521,8 @@ public sealed class Headless
                 break;
             case "wav": WavStart(a1); break;
             case "wavend": WavEnd(); break;
+            case "video": VideoStart(a1, a2 == "border"); break;
+            case "videoend": VideoEnd(); break;
             case "regs": Console.Error.WriteLine(Regs()); break;
             case "poke": m.Wr(Num(a1), Num(a2)); break;
             case "peek":
