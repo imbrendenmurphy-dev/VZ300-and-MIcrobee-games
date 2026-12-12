@@ -253,6 +253,8 @@ logo_shine:
 
 ; Skink flicks his tongue: out, in, out, every 2.5 seconds
 logo_tongue:
+        ld bc,(LOGO_Y+TONGUE_ROW)*256+3
+        call mark_rows              ; (changes HL)
         ld a,(logo_phase)
         add a,64
         and 127
@@ -262,9 +264,7 @@ logo_tongue:
         and 4
         jr nz,.w
         ld hl,TONGUE_TAB+3
-.w:     ld bc,(LOGO_Y+TONGUE_ROW)*256+3
-        call mark_rows
-        ld de,SCREEN+(LOGO_Y+TONGUE_ROW)*32+TONGUE_COL
+.w:     ld de,SCREEN+(LOGO_Y+TONGUE_ROW)*32+TONGUE_COL
         ld b,3
 .l:     ld a,(hl)
         ld (de),a
