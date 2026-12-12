@@ -1,4 +1,4 @@
-// VZonPC: an SD card on the BennVenn's SPI port ($39), presented as a FAT32 volume built from a PC folder.
+﻿// VZonPC: an SD card on the BennVenn's SPI port ($39), presented as a FAT32 volume built from a PC folder.
 // Used when the real VZDOS (VZDOS.VZ) is running. File data is read from the PC files on demand.
 // Changes the DOS makes (SAVE, delete, rename, new folders) are written back to the PC folder by Flush(),
 // which the machine calls once the card has been quiet for half a second, at power-off and at exit.
@@ -368,8 +368,11 @@ public sealed class SdCard
             if (!changed && !renamed) continue;
             try
             {
-                if (renamed && !changed && File.Exists(old.PcPath) && !File.Exists(n.PcPath))
+                // a plain move only if nothing new now lives at the old path (NAME.TXT -> NAME.BAK
+                // while a new NAME.TXT is written: copy from the card instead), and with the file closed
+                if (renamed && !changed && File.Exists(old.PcPath) && !File.Exists(n.PcPath) && !targets.Contains(Path.GetFullPath(old.PcPath)))
                 {
+                    Close();
                     File.Move(old.PcPath, n.PcPath);
                     if (old.File >= 0) { paths[old.File] = n.PcPath; Close(); }
                     log("SD card: renamed " + Path.GetFileName(old.PcPath) + " -> " + Path.GetFileName(n.PcPath));

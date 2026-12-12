@@ -30,6 +30,8 @@ public sealed class VzMachine
     public bool Rs232On { get { return Cartridge == Cart.Rs232 && Exp != MemExp.BennVenn; } }
     public bool WordProOn { get { return Cartridge == Cart.WordPro && Exp != MemExp.BennVenn; } }
     public bool JoyInterface = true;
+    public bool JoyCross;                // the strictest guess: up and down are on the arm button's line only
+    public bool JoySplit;                // joysticks as BPM's real interface reads them (see JoyStick)
     public bool ShowSnow = false;
     public bool UseRom = true;          // false = always use the built-in stub ROM
     public bool BootVzdos = true;       // BennVenn: boot VZDOS.VZ from the SD card (or roms\) at power-on, as the real loader does
@@ -48,6 +50,12 @@ public sealed class VzMachine
     // the RASTER screen's 3-T-state mode flick (T 35..55, frame-sync jitter) shows near the left edge of the visible
     // left border, and the finale's flick at T 37..40 doesn't show at all. That puts H0 between 53 and 65.
     public int H0 = 58;
+    // T-state of a line, in the blanking, at which the 6847 counts the line and moves on to the next row. A mode change
+    // just before it clears the count first: no new row, and the old one goes on from its second line. Argosy 0.9.3 on
+    // BPM's VZ300 (photo, 2026-12-12): graphics to text meant for line 108, written at T 14..30 by this model, jumped
+    // between right and an extra row of 11 lines. So the step is somewhere in T 15..30. Change modes later than that,
+    // by about T 32..48, or well inside a row.
+    public int RowStep = 22;
     public int Clock { get { return Model == Model.VZ300 ? 3546894 : 3579500; } }
 
     // ---------------------------------------------------------------- state
@@ -87,6 +95,7 @@ public sealed class VzMachine
     int vLatch;                  // the latch as the 6847 sees it at the start of the next line to draw
     int vBorder;                 // the latch at the end of the last picture line: sets the top and bottom border colour
     int rowAddr, lineCtr;        // the 6847's own address counter: row start and line within the row
+    int rowBefore;               // rowAddr before the step into this line
     int[] lat = new int[LINET];
     public long LineHolds;       // lines where the mode flipped, so the row counter was reset (total)
     public VzTape Tape;          // cassette input (a WAV playing into $6800 bit 6), or null
@@ -318,8 +327,25 @@ public sealed class VzMachine
 
     public int Line { get { return (int)((Cpu.Cyc - FrameStart) / LINET); } }
 
-    public int Rd(int a) { if (Tr != null) Tr.R(a); return Mem(a, false); }
-    public int Fetch(int a) { if (Tr != null) Tr.X(a); return Mem(a, false); }
+    // The VZ200 check (vzemu "banks200"), on a VZ300: $9000-$B7FF as two copies, one a mapping of upper bank 0 sees
+    // and one upper bank 1. A read that would have found something else in its own copy breaks on a VZ200 even with
+    // the same code loaded into both banks.
+    public byte[][] Two; public Dictionary<int, int[]> TwoBad;   // address: {count, first PC, bank, 1 = executed}
+    void TwoRead(int a, int x)
+    {
+        int b = (Mapper >> 2) & 1;
+        if (Two[b][a - 0x9000] == Ram[a]) return;
+        int[] e; if (!TwoBad.TryGetValue(a, out e)) TwoBad[a] = e = new[] { 0, Cpu.PC, b, 0 };
+        e[0]++; e[3] |= x;
+    }
+    public void StartTwo()
+    {
+        Two = new[] { new byte[0x2800], new byte[0x2800] }; TwoBad = new Dictionary<int, int[]>();
+        for (int b = 0; b < 2; b++) Array.Copy(Ram, 0x9000, Two[b], 0, 0x2800);
+    }
+
+    public int Rd(int a) { if (Tr != null) Tr.R(a); if (Two != null && a >= 0x9000 && a < 0xB800) TwoRead(a, 0); return Mem(a, false); }
+    public int Fetch(int a) { if (Tr != null) Tr.X(a); if (Two != null && a >= 0x9000 && a < 0xB800) TwoRead(a, 1); return Mem(a, false); }
     /// <summary>Reads memory as the CPU sees it, without side effects (for debuggers and visualisers).</summary>
     public int Peek(int a) { return Mem(a & 0xFFFF, true); }
 
@@ -370,9 +396,19 @@ public sealed class VzMachine
         }
         if (a < 0x7000) { SpeakerTo(v); if (CassOut.Recording) CassOut.Latch(Cpu.Cyc - 2, v); Pend(-1, Latch, v); Latch = v; return; }
         if (a < 0x7800) { VideoAccess(a, v); int vi = (VBank << 11) + (a - 0x7000); Pend(vi, Vram[vi], v); Vram[vi] = (byte)v; return; }
-        if (a < ramTop) { Ram[a] = (byte)v; return; }
+        if (a < ramTop) { Ram[a] = (byte)v; if (Two != null && a >= 0x9000) Two[(Mapper >> 2) & 1][a - 0x9000] = (byte)v; return; }
         if (Exp == MemExp.Ram16K) { if (a >= packLo && a < packHi) Ram[a] = (byte)v; return; }
         if (Exp == MemExp.BennVenn && a >= 0x9000 && (!Vz300Mode || a >= 0xB800)) Bv[ExpOff(a)] = (byte)v;
+    }
+
+    // A stick on a real interface: the stick's own line (2E, 2B) alone doesn't show a plain up or down, only
+    // one mixed with left or right. With its other line low as well (2C; 29 or 23 for joystick 2) all show.
+    // A model of what games do on BPM's VZ300, not of the wiring.
+    static int JoyStick(int v, bool main, bool other)
+    {
+        if (!main) return 0xFF;
+        if (!other && (v & 0x0C) == 0x0C) v |= 0x03;
+        return v;
     }
 
     public int In(int port)
@@ -381,9 +417,24 @@ public sealed class VzMachine
         if (JoyInterface && lo >= 0x20 && lo <= 0x2F)
         {
             int r = 0xFF;
-            if ((lo & 1) == 0) r &= Joy[0];
+            if (JoyCross)
+            {
+                r &= JoyStick(Joy[0], (lo & 1) == 0, false);
+                r &= JoyStick(Joy[2], (lo & 4) == 0, false);
+                if ((lo & 2) == 0) r &= Joy[0] | 0xFC;
+                if ((lo & 8) == 0) r &= Joy[2] | 0xFC;
+            }
+            else if (JoySplit)
+            {
+                r &= JoyStick(Joy[0], (lo & 1) == 0, (lo & 2) == 0);
+                r &= JoyStick(Joy[2], (lo & 4) == 0, (lo & 8) == 0 || (lo & 6) == 0);
+            }
+            else
+            {
+                if ((lo & 1) == 0) r &= Joy[0];
+                if ((lo & 4) == 0) r &= Joy[2];
+            }
             if ((lo & 2) == 0) r &= Joy[1];
-            if ((lo & 4) == 0) r &= Joy[2];
             if ((lo & 8) == 0) r &= Joy[3];
             if (Tr != null) Tr.Port(lo, r, false);
             return r;
@@ -657,20 +708,21 @@ public sealed class VzMachine
     void RenderLine(int ln)
     {
         long ls = FrameStart + (long)ln * LINET;
-        int cur = vLatch; bool toggled = false;
+        int cur = vLatch; bool toggled = false, early = false;
         int ei = vevHead;
         for (int t = 0; t < LINET; t++)
         {
             long at = ls + t;
             while (ei < vevN && vev[ei].T <= at)
             {
-                if (vev[ei].Addr < 0) { if (((vev[ei].New ^ cur) & 8) != 0) toggled = true; cur = vev[ei].New; }
+                if (vev[ei].Addr < 0) { if (((vev[ei].New ^ cur) & 8) != 0) { if (t < RowStep) early = true; else toggled = true; } cur = vev[ei].New; }
                 ei++;
             }
             lat[t] = cur;
         }
         int py = ln - PicStart;
         if (py == 0) { rowAddr = 0; lineCtr = 0; }
+        else if (early && py > 0 && py < 192) { rowAddr = rowBefore; lineCtr = 1; LineHolds++; }
         if (ln == DebugLine)
         {
             var sb = new System.Text.StringBuilder("line " + ln + " frame " + Frames + " row " + rowAddr / 32 + "." + lineCtr + " latch:");
@@ -686,7 +738,7 @@ public sealed class VzMachine
         int oy = ln - (PicStart - BY);
         if (oy >= 0 && oy < FBH)
         {
-            if (Gfx != GfxMod.None) { int s = Latch; Latch = mid; RenderLineOld(ln); Latch = s; }
+            if (Gfx != GfxMod.None && (mid & 8) != 0) { int s = Latch; Latch = mid; RenderLineOld(ln); Latch = s; }
             else DrawLine(oy, py, ls);
             if (ShowSnow && snowLine == ln && py >= 0 && py < 192)
                 for (int k = 0; k < snowN; k++)
@@ -707,6 +759,7 @@ public sealed class VzMachine
         }
         if (py >= 0 && py < 192)
         {
+            rowBefore = rowAddr;
             if (toggled) { lineCtr = 0; LineHolds++; }
             else if (++lineCtr >= ((cur & 8) != 0 ? 3 : 12)) { lineCtr = 0; rowAddr += 32; }
         }

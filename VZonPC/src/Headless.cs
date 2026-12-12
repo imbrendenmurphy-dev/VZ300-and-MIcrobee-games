@@ -17,12 +17,15 @@ public sealed class Headless
     // diagnostics
     bool crashCheck = false, crashed = false;
     int sprLo = 0, sprHi = 0;
+    int codeLo = 0x7C00;   // a machine-code .VZ loaded below $7C00 makes its own start the limit
     int[] ringPc = new int[4096]; int ringPos = 0;
-    int tmarkAddr = -1; long tmarkLast = -1; int[] tmarkHist = new int[16];
+    int tmarkAddr = -1; long tmarkLast = -1; int[] tmarkHist = new int[16]; List<string> tmarkLong = new List<string>();
+    int busyStart = -1, busyEnd = -1; long busyT0 = -1; int[] busyHist = new int[64]; List<string> busyOver = new List<string>();   // tbusy: work per frame, in 1/32 of 2 fields
     long[] prof = null; long profC0;
     int minSp = 0xFFFF, spLo = 0x7C00, spHi = 0x8000;
     bool romTrap = false;
     List<int[]> watches = new List<int[]>();   // lo, hi
+    readonly Dictionary<string, object> snaps = new Dictionary<string, object>();
 
     // wav
     BinaryWriter wav = null; long wavN = 0; double wavAcc = 0, wavNext, tps; long wavLastT; int wavLatch;
@@ -61,13 +64,15 @@ public sealed class Headless
     {
         int pc = m.CurPc;
         if (prof != null) { profC0 = cpu.Cyc; }
+        if (pc == busyStart) busyT0 = cpu.Cyc;
+        else if (pc == busyEnd && busyT0 >= 0) { int b = (int)((cpu.Cyc - busyT0) * 32 / (2 * VzMachine.FRAMET)); if (b > 63) b = 63; busyHist[b]++; if (b >= 32 && busyOver.Count < 40) busyOver.Add(string.Format("{0}:{1}%", m.Frames, (cpu.Cyc - busyT0) * 100 / (2 * VzMachine.FRAMET))); busyT0 = -1; }
         if (ringOn && !crashCheck) { ringPc[ringPos] = pc | (cpu.SP << 16); ringPos = (ringPos + 1) & 4095; }
         if (crashCheck && !crashed)
         {
             ringPc[ringPos] = pc | (cpu.SP << 16); ringPos = (ringPos + 1) & 4095;
             bool bad = false;
             if (pc < 0x4000 && !(pc >= 0x38 && pc <= 0x3A) && !m.HasRom) bad = true;
-            if (pc >= 0x6800 && pc < 0x7C00) bad = true;
+            if (pc >= 0x6800 && pc < codeLo) bad = true;
             if (cpu.SP >= 0x7000 && cpu.SP < spLo - 0x80 && pc < 0xB800 && !(pc >= 0x5F00 && pc < 0x6800) && !(pc >= sprLo && pc < sprHi)) bad = true;
             if (bad)
             {
@@ -91,7 +96,7 @@ public sealed class Headless
         if (a == tmarkAddr)
         {
             long t = cpu.Cyc;
-            if (tmarkLast >= 0) { int f = (int)((t - tmarkLast + VzMachine.FRAMET / 2) / VzMachine.FRAMET); if (f > 15) f = 15; tmarkHist[f]++; }
+            if (tmarkLast >= 0) { int f = (int)((t - tmarkLast + VzMachine.FRAMET / 2) / VzMachine.FRAMET); if (f > 15) f = 15; tmarkHist[f]++; if (f >= 3 && tmarkLong.Count < 40) tmarkLong.Add(m.Frames + ":" + f); }
             tmarkLast = t;
         }
         foreach (var wr in watches)
@@ -231,6 +236,16 @@ public sealed class Headless
         if (!configCmds.Contains(cmd)) Boot();
         switch (cmd)
         {
+            // ---- save states in memory (for bots: try something, go back)
+            case "snap": snaps[a1] = DeepState.Snap(m); Console.WriteLine("snap {0} at frame {1}", a1, m.Frames); break;
+            case "restore":
+                {
+                    object s;
+                    if (!snaps.TryGetValue(a1, out s)) { Console.Error.WriteLine("no snap " + a1); return false; }
+                    DeepState.Restore(m, s);
+                    Console.WriteLine("restore {0}: frame {1}", a1, m.Frames);
+                }
+                break;
             // ---- configuration (before the first run command)
             case "machine": m.Model = a1.ToLowerInvariant().Contains("200") ? Model.VZ200 : Model.VZ300; booted = false; break;
             case "exp":
@@ -351,7 +366,7 @@ public sealed class Headless
                 }
                 break;
             case "rom": m.UseRom = a1.ToLowerInvariant() != "none"; if (m.UseRom && a1.ToLowerInvariant() != "auto") VzMachine.RomDir = Path.GetFullPath(a1); booted = false; break;
-            case "joyif": m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off"; break;
+            case "joyif": m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off"; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
             case "sd": m.SdDir = Path.GetFullPath(a1); break;
             case "sym":
                 foreach (var sl in File.ReadAllLines(a1))
@@ -370,13 +385,30 @@ public sealed class Headless
             case "spok": sprLo = Num(a1); sprHi = Num(a2); break;
             case "stack": spLo = Num(a1); spHi = Num(a2); break;
             case "watch": watches.Add(new[] { Num(a1), a2 != "" ? Num(a2) : Num(a1) }); break;
+            case "banks200":   // start (after "vz"), then "banks200 report"
+                if (a1 != "report") { if (m.Model == Model.VZ300) m.StartTwo(); break; }
+                {
+                    if (m.Two == null) { Console.WriteLine("banks200: not started (needs machine vz300)"); break; }
+                    var ks = new List<int>(m.TwoBad.Keys); ks.Sort();
+                    Console.WriteLine("banks200: {0} bytes in $9000-$B7FF differ between the banks when used", ks.Count);
+                    for (int i = 0; i < ks.Count; )
+                    {
+                        int j = i; long n = 0; int x = 0;
+                        while (j < ks.Count && ks[j] - ks[i] < 256 && (j == i || ks[j] - ks[j - 1] < 16)) { n += m.TwoBad[ks[j]][0]; x |= m.TwoBad[ks[j]][3]; j++; }
+                        var e = m.TwoBad[ks[i]];
+                        Console.WriteLine("  {0:X4}-{1:X4} {2} bytes, {3} uses, {4}, first at PC {5:X4} in upper bank {6}", ks[i], ks[j - 1], j - i, n, x != 0 ? "code" : "data", e[1], e[2]);
+                        i = j;
+                    }
+                }
+                break;
             case "linelog": m.DebugLine = a1 == "off" ? -1 : Num(a1); break;
             case "print": Console.WriteLine(ln.Length > 5 ? ln.Substring(5).Trim() : ""); break;
 
             // ---- running
             case "vz":
                 {
-                    bool basic; m.LoadVz(a1, out basic);
+                    bool basic; int st = m.LoadVz(a1, out basic);
+                    if (!basic && st >= 0x7800 && st < 0x7C00) codeLo = st;
                     if (vis != null && vis.Sym.Count == 0) vis.FindSymbols(a1);
                     if (basic) { if (m.HasRom) TypeText("RUN\r"); else Console.Error.WriteLine("BASIC program: needs 'rom auto' and a ROM in roms\\"); }
                 }
@@ -463,12 +495,26 @@ public sealed class Headless
                 Console.WriteLine("snow: {0} video accesses during the picture{1}", m.SnowCount,
                     m.SnowCount > 0 ? string.Format(" (first at PC {0:X4} {1}, frame {2}; last line {3})", m.SnowFirstPc, Near(m.SnowFirstPc), m.SnowFirstFrame, m.SnowMaxLine) : "");
                 break;
-            case "tmark": tmarkAddr = Num(a1); tmarkLast = -1; Array.Clear(tmarkHist, 0, 16); break;
+            case "tmark": tmarkAddr = Num(a1); tmarkLast = -1; Array.Clear(tmarkHist, 0, 16); tmarkLong.Clear(); break;
+            case "tbusy": busyStart = Num(a1); busyEnd = Num(a2); busyT0 = -1; Array.Clear(busyHist, 0, 64); busyOver.Clear(); break;
+            case "tbusystats":
+                {
+                    long tot = 0, over = 0, cum = 0; for (int i = 0; i < 64; i++) { tot += busyHist[i]; if (i >= 32) over += busyHist[i]; }
+                    var sb = new StringBuilder("work per frame (start to end), as % of 2 fields:");
+                    int[] pcts = { 50, 75, 90, 95, 99 }; int pi = 0;
+                    for (int i = 0; i < 64 && pi < pcts.Length; i++) { cum += busyHist[i]; while (pi < pcts.Length && cum * 100 >= pcts[pi] * tot) { sb.AppendFormat("  p{0}:{1}%", pcts[pi], (i + 1) * 100 / 32); pi++; } }
+                    sb.AppendFormat("  over 2 fields: {0:F1}%  ({1} frames)", 100.0 * over / Math.Max(1, tot), tot);
+                    Console.Error.WriteLine(sb.ToString());
+                    var h = new StringBuilder("  histogram 50-125%:"); for (int i = 16; i < 40; i++) h.AppendFormat(" {0}", busyHist[i]); Console.Error.WriteLine(h.ToString());
+                    if (busyOver.Count > 0) Console.Error.WriteLine("  over (field:work): " + string.Join(" ", busyOver.ToArray()));
+                }
+                break;
             case "tstats":
                 {
                     long tot = 0; for (int i = 0; i < 16; i++) tot += tmarkHist[i];
                     var sb = new StringBuilder("fields per frame:"); for (int i = 0; i < 16; i++) if (tmarkHist[i] > 0) sb.AppendFormat("  {0}:{1:F1}%", i, 100.0 * tmarkHist[i] / Math.Max(1, tot));
                     Console.WriteLine(sb.ToString() + "  (" + tot + " frames)");
+                    if (tmarkLong.Count > 0) Console.WriteLine("  3+ fields (field:fields): " + string.Join(" ", tmarkLong.ToArray()));
                 }
                 break;
             case "prof": prof = Num(a1) != 0 ? new long[65536] : null; break;
@@ -555,6 +601,21 @@ public sealed class Headless
         return sb.ToString().TrimEnd();
     }
 
+    /// <summary>Interactive: commands from stdin, one per line (or several separated by ;).
+    /// After each line "." on a line of its own and stdout flushed, so a driving program
+    /// can read the answers, decide and send the next line (a bot, a scripted playthrough).</summary>
+    static IEnumerable<string> StdinLines()
+    {
+        Console.Out.Flush();
+        string ln;
+        while ((ln = Console.In.ReadLine()) != null)
+        {
+            foreach (var part in ln.Split(';')) yield return part;
+            yield return "#";       // (skipped) - asked for once every part has run
+            Console.Out.WriteLine("."); Console.Out.Flush();
+        }
+    }
+
     // ---------------------------------------------------------------- entry
     public static int Main(string[] args)
     {
@@ -567,6 +628,7 @@ public sealed class Headless
         }
         var h = new Headless();
         if (args[0] == "-e") return h.RunLines(string.Join(" ", args, 1, args.Length - 1).Split(';'));
+        if (args[0] == "-i") return h.RunLines(StdinLines());
         if (args[0].EndsWith(".vz", StringComparison.OrdinalIgnoreCase))
         {
             var l = new List<string>();

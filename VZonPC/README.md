@@ -363,6 +363,11 @@ The visualiser costs about 1.5 ms of CPU per frame, so everything still runs at 
 - **The 6847's address counter is modelled.** It moves to the next 32-byte row after 12 lines (text) or 3 lines
   (128×64), carrying on from wherever it is when the mode changes. A mode flip (text ↔ graphics) during a line resets
   the line count, so the same row is shown again on the next line. This "line hold" is what Kefrens bars and FLD rely on.
+- **When the row steps matters for split screens.** The 6847 counts the line and moves to the next row at one moment in
+  the blanking, modelled at T-state 22 of a line. Change the mode just before it and the old row is shown again for 11
+  more lines (text), pushing everything below it down. On a real VZ300 the moment is somewhere in T 15–30 (Argosy
+  0.9.3's split jumped there; photos of OCTOCHROME 0.2 and MODEMIX 0.1 on the same VZ show the extra rows too). A split should write the latch at about T 32–48, with as little jitter as it can.
+  `linelog LINE` shows where it lands.
 - **The top and bottom borders** keep the mode from the last picture line, not the live latch.
 - **Where these numbers come from:** photos of the VZ300 Megademo 1.4 on a real VZ300, and 2018 A.D. by Five Finger
   Punch (https://github.com/vilcans/2018AD), whose Kefrens was tuned on a real Laser 200.
@@ -401,9 +406,11 @@ Use `vzemu.exe` instead of writing a new harness. It is script-compatible with t
 used for Crownfall, Override, Bix 2 and the others.
 
 ```
-C:\Users\Owner\Documents\VZonPC\vzemu.exe script.txt      run a script
+vzemu.exe script.txt                                       run a script
 vzemu.exe -e "vz GAME.VZ; frames 300; screen s.png 2"     inline commands, separated by ;
 vzemu.exe GAME.VZ [frames] [out.png]                       quick look: load, run, screenshot at 2x
+vzemu.exe -i                                               interactive: commands from stdin, "." after each line
+                                                           (for bots: read the peeks, decide, send the next line)
 ```
 
 Paths in a script are relative to the current directory. Screenshots are PNG, 256×192 × scale; add
@@ -418,6 +425,8 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `gfx none` / `aus` / `ger` | |
 | `rom auto` / `rom DIR` / `rom none` | `auto` uses `VZonPC\roms`. With a ROM, the BennVenn and a `VZDOS.VZ`, power-on boots the real VZDOS (and VZ-DECK) from the `sd` folder |
 | `joyif off` | remove the joystick interface |
+| `joyif split` | joysticks as on BPM's real VZ300: `$2E` / `$2B` alone miss a plain up or down (they see it only with left or right). Games must read directions on `$2C` (joystick 1) and `$29` AND `$23` (joystick 2), fire on `$2E` / `$2B`, arm on `$2D` / `$27`. **Test every game's joystick with this** |
+| `joyif cross` | stricter, a guess at the wiring: up and down are on the arm button's line, so `$2D` and `$29` show joystick 1's up and down, and `$27` joystick 2's. Catches a stick that moves the other player or sets off the arm button |
 | `sd DIR` | the SD card folder for DOS file reads |
 | `sym FILE` | symbols as `ADDR NAME` (hex), the zasm `--sym` output, so addresses can be names |
 | `quiet` | no DOS logging |
@@ -460,11 +469,14 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `regs` | |
 | `mode` | latch, AG/CSS/GM, mapper |
 | `peek A [n]`, `peekw A`, `in PORT` | |
+| `snap NAME`, `restore NAME` | save states in memory: try something, go back (the whole machine; restored in place) |
 | `dump FILE` | 64K as the CPU sees it |
 | `dumpvram FILE` | |
 | `wav FILE` … `wavend` | speaker audio, 44.1 kHz |
+| `banks200`, `banks200 report` | would it run on a VZ200? There the BennVenn's upper bank starts at `$9000`, not `$B800`. Start this after `vz` on a VZ300, play, then report: the bytes of `$9000`–`$B7FF` written under one upper bank and used under the other. None means that loading that 10K into both banks is enough |
 | `snow`, `snowreset` | video RAM accesses during the picture |
-| `tmark ADDR` + `tstats` | fields per frame, measured by writes to ADDR |
+| `tmark ADDR` + `tstats` | fields per frame, measured by writes to ADDR (the first 40 frames of 3 or more fields listed with the field they ended in) |
+| `tbusy START END` + `tbusystats` | work per frame: T-states from PC = START to PC = END (e.g. the frame's first routine to `wait_frame`), as percentiles of 2 fields, and how many frames ran over (the first 40 listed with the field they ended in) |
 | `prof 1` … `profsave FILE` | T-states per symbol |
 | `minsp`, `stack LO HI` | lowest SP in a range |
 | `dos` | DOS call count |
