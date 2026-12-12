@@ -26,8 +26,9 @@ trial_screen:
         jr nz,.out
         ld a,(key_extra)
         and 1
-        or b
-        and K_FIRE+1
+        bit B_FIRE,b
+        jr nz,.go
+        or a
         jr nz,.go
         ld hl,tr_sel
         ld a,(hl)

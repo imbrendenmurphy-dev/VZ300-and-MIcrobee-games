@@ -614,27 +614,46 @@ read_keys:
         pop bc
         ret
 
-; joystick 1: A = its K_ bits (0 when nothing is plugged in: an
-; interface that reads up and down, or left and right, at once is
-; taken to be absent).  Keeps BC, DE, HL.
+; both joysticks: A = their K_ bits.  On a real VZ a stick's own port (2Eh,
+; 2Bh) misses a plain up or down, and sees them only along with left or
+; right: the directions are on 2Ch, and 29h and 23h for joystick 2 (and
+; 20h, every line of both sticks at once, to be sure of it).  Those
+; ports see fire buttons too, so each button is read on its own port.
+; All four directions at once = no interface.  Keeps BC, DE, HL.
 joy_read:
-        in a,(JOYPORT)
-        cpl
-        and 1Fh
         push bc
+        in a,(JOY1DIR)
         ld b,a
-        and 3
-        cp 3
-        jr z,.none
-        ld a,b
-        and 0Ch
-        cp 0Ch
-        jr z,.none
+        in a,(JOY2DIR)
+        and b
+        ld b,a
+        in a,(JOY2DIRB)
+        and b
+        ld b,a
+        in a,(JOYALL)
+        and b
+        or 0F0h
+        ld b,a                      ; the directions
+        in a,(JOY1FIRE)
+        ld c,a
+        in a,(JOY1ARM)
+        and c
+        ld c,a
+        in a,(JOY2FIRE)
+        and c
+        ld c,a
+        in a,(JOY2ARM)
+        and c
+        or 0EFh                     ; the buttons
+        and b
+        cpl                         ; (bits 5-7 are 0 now)
+        ld b,a
+        and 0Fh
+        cp 0Fh
         ld a,b
         pop bc
-        ret
-.none:  xor a
-        pop bc
+        ret nz
+        xor a
         ret
 
 ; any key down? NZ if so

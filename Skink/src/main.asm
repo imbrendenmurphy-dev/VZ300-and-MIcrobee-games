@@ -15,7 +15,15 @@
 ; ---------------------------------------------------------------- hardware
 VRAM            equ 7000h           ; 128 x 64, 4 pixels a byte, 32 bytes a row
 LATCH           equ 6800h           ; write: mode latch / speaker; read: keys, bit 7 = /FS
-JOYPORT         equ 2Eh             ; joystick 1 (active low: 1 up 2 down 4 left 8 right 16 fire)
+; the joysticks (active low: 1 up 2 down 4 left 8 right, 16 a button)
+JOY1DIR         equ 2Ch
+JOY2DIR         equ 29h
+JOY2DIRB        equ 23h
+JOYALL          equ 20h             ; ... every line of both at once
+JOY1FIRE        equ 2Eh
+JOY1ARM         equ 2Dh
+JOY2FIRE        equ 2Bh
+JOY2ARM         equ 27h
 MODE_GFX        equ 09h             ; AG (128 x 64 colour), colour set 0, speaker at rest
 MODE_TEXT       equ 01h             ; 32 x 16 text, speaker at rest
 SPK             equ 21h             ; the two speaker lines (driven in opposition)

@@ -62,7 +62,7 @@ any of the fourteen caverns on its own, against the clock and a par time.
 | Screen updates | Drawn in expansion RAM and copied to video RAM by an unrolled stack blit inside each vertical blank, so there is no snow |
 | Graphics | 98 tile looks, pre-shifted 1, 2 and 3 pixels |
 | Sound | The 1-bit speaker, from a 16-bit software oscillator: four tunes, and effects |
-| Controls | Q / A / O / P, the cursor keys, or joystick 1 |
+| Controls | Q / A / O / P, the cursor keys, or either joystick |
 | Media | `SKINK.VZ` on the BennVenn's SD card |
 | File | 27,110 bytes, loads at $7B00 and starts by itself; nothing more is loaded |
 | World data | 14 caverns packed into 3,393 bytes, unpacked into RAM at the start |
@@ -95,5 +95,5 @@ Video RAM ($7000-$77FF) is not counted. A VZ200 also keeps a second copy
 of the last 256 bytes of the tile table at $9000, where its upper banks
 begin.
 
-Tested in the VZonPC emulator as a VZ200 and as a VZ300. It has not been
-run on a real machine yet.
+Played on a real VZ300, and tested in the VZonPC emulator as a VZ200 and
+as a VZ300. It has not been run on a real VZ200 yet.

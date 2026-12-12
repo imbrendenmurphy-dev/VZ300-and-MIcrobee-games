@@ -31,12 +31,14 @@ a VZ200 as well as a VZ300.
 
 | Key | Action |
 |---|---|
-| Q / A / O / P, the cursor keys (CTRL + M , . SPACE), or joystick 1 | move, dig, push a rock or egg |
+| Q / A / O / P, the cursor keys (CTRL + M , . SPACE), or either joystick | move, dig, push a rock or egg |
 | SPACE | world status and a hint; SPACE again for the cavern table |
 | R | restart this cavern (asks Y/N) |
 | RETURN | pause |
 | BREAK (CTRL + -) | give up (asks Y/N) |
 | T (title pages) | the time trials |
+
+Both joysticks are read, and both buttons on each.
 
 A death only resets the cavern you are in.
 
@@ -166,4 +168,6 @@ In VZonPC's `vzemu`, as a VZ200 and as a VZ300 unless it says otherwise:
 - launch from VZ-DECK under the real VZDOS and exit back to it, and the
   message when there is no BennVenn RAM.
 
-It has not been run on a real machine yet.
+It has also been played on a real VZ300, with joystick 1. Still to be
+confirmed on real hardware: joystick 2's up and down (the stick used for
+testing has a fault there), and the VZ200.
