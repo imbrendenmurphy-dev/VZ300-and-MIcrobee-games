@@ -391,7 +391,7 @@ copy_rows:
 ; ---------------------------------------------------------------------
 ; charts and system data: 36 bitmap rows over seven text rows.  The
 ; latch is switched 108 lines into the picture, timed from the end of
-; field sync, with a sample every scan line.  A new page goes over in
+; field sync (sync_end), with a sample every scan line.  A new page goes over in
 ; 256-byte blocks (32 lines each), two a field.
 ; ---------------------------------------------------------------------
 split_field:
@@ -411,16 +411,14 @@ split_field:
         jr .sync2
 .tone1: ld b,32
         call tone_block
-.sync2: ld hl,$68ff                     ; (17 T a look: the least jitter)
-        xor a
-.look:  or (hl)
-        jp p,.look
-        rept 25                         ; (to the left border: measured)
+.sync2: call sync_end
+        rept 30                         ; (the latch, 170 lines on: see sync_end)
         nop
         endr
         ld a,(sp_left)                  ; both ways take the same time
         or a
         jr z,.tone2
+        ld a,(sp_left)                  ; (13 T, to match)
         call split_block
         jr .rest
 .tone2: nop
@@ -440,6 +438,24 @@ split_field:
         pop bc
         exx
         jp field_irq.leave
+
+; Wait for the end of field sync, a look every 12 T: the caller goes on 0 to
+; 11 T after the sync would allow.  That matters for the split.  The VDG steps
+; to its next row at a moment in the blanking, and a mode change before it
+; shows the old row again, 11 lines of it, with the text pushed down.  On a
+; real VZ300 that moment was inside the 17 T the split used to wander over.
+; So: write the latch later, between there and the left edge of the picture
+; (T 35 to 46 of the line in VZonPC), and wander less.
+sync_end:
+        ld hl,$68ff
+        xor a
+.look:  rept 64
+        or (hl)                         ; 7
+        ret m                           ; 5, or 11
+        endr
+        or (hl)
+        jp p,.look                      ; (one look in 65 takes 17 T)
+        ret
 
 ; one 256-byte block of the new page, eight bytes a line
 split_block:

@@ -12,5 +12,5 @@ Saving needs VZDOS 2.32.
 
 Everything else is in ARGOSY-GUIDE.pdf. In the game, V shows the keys.
 
-This is a beta. It has been tested in an emulator, not yet on a real
-VZ300 or VZ200.
+This is a beta. It runs on a real VZ300, but has not been tried on a
+real VZ200 yet.

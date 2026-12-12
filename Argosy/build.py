@@ -10,7 +10,7 @@ from tools import art, waltz, warp
 from tools.models import convert, tables
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "0.9.2"                     # on the title, and in the archive's name
+VERSION = "0.9.4"                     # on the title, and in the archive's name
 parser = argparse.ArgumentParser()
 parser.add_argument("--assembler", default=str(ROOT / "tools" / "sjasmplus.exe"))
 options = parser.parse_args()

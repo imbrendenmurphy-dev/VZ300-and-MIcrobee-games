@@ -45,7 +45,7 @@ def check(condition, message):
     if not condition:
         raise AssertionError(message)
 
-quick=["sd ../../release","vz ../../release/ARGOSY.VZ",until("title_screen.loop"),"frames 40"]
+quick=["joyif split","sd ../../release","vz ../../release/ARGOSY.VZ",until("title_screen.loop"),"frames 40"]
 run(quick+["screen title.png 2","wav title.wav","frames 150","wavend",press("SPACE"),
            until("docked_screen.keys"),"frames 8","screen station.png 2",snap("station"),
            press("2"),until("market_screen.loop"),press("M"),snap("bought"),
@@ -141,6 +141,15 @@ for material,expected in materials.items():
     colours={vram[y*32+x//4]>>(6-2*(x%4))&3
              for y in range(18,36) for x in range(48,100)}-{2}
     check(colours==expected,f"surface class {material} renders its assigned solid or dithered inks")
+# The mode change on the line where the text begins must come after the VDG's row step (T 15-30 of the line, on
+# a real VZ300) and before the picture (T 53 at the earliest), while the chart is being redrawn too.
+for key in "IOP":
+    moves=sum([[f"tap {k} 6","frames 10"] for k in "NSXM"*6],[]) if key!="P" else []
+    log=run(quick+[press("SPACE"),until("docked_screen.keys"),press(key),"frames 40","linelog 226",*moves,"frames 400"])
+    times=[int(re.search(r"(\d+)=2?0[01]?|(\d+)=2[01]",l.split("latch:")[1].split(" ",2)[2])[0].split("=")[0])
+           for l in log.splitlines() if l.startswith("line 226")]
+    check(len(times)>=400 and 32<=min(times) and max(times)<=48,f"split on {key}: T {min(times)} to {max(times)}")
+print("Split: mode changes clear of the row step on all three screens.")
 print("Six planet materials, mixed charts, mixed-mode audio and 120 identical consecutive system-data fields passed.")
 
 # Contracts: a delivery, a hunt, and the Black Fleet to its end. Only the fixture moves the ship
@@ -176,7 +185,7 @@ check(read_state("stage3","fleet")==254 and read_state("victory","fleet")==255,"
 print("Contracts: delivery, hunt, the Black Fleet and the ending passed.")
 
 # As a VZ200, whose upper banks begin at $9000 (port $3A, as VZDOS sets it there): a trip out and back.
-run(["machine vz200"]+quick[:2]+["out $3A 0"]+quick[2:]+[
+run(["machine vz200"]+quick[:3]+["out $3A 0"]+quick[3:]+[
     press("SPACE"),until("docked_screen.keys"),press("C"),press("M"),press("SPACE"),press("1"),*fly,
     "screen vz200.png 2",press("O"),"frames 40",press("SPACE"),press("H"),until("warp"),*fly,*shoot,*dock,
     snap("vz200"),press("SPACE"),until("docked_screen.keys")])

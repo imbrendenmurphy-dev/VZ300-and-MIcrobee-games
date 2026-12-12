@@ -6,7 +6,7 @@
 
 A PAL VZ300 and VZ200 port of the original MZ-700 game, targeting the BennVenn 128K SD loader and the standard MC6847 display. The Z80 flight simulation, ship and station models, hidden-line rendering, combat, trading and 256-system galaxy come from Argosy.
 
-Version 0.9.2, a beta. Players: read the [Pilot's Guide](docs/ARGOSY-GUIDE.pdf). Trying it on a real VZ300? Here is [what to check](docs/HARDWARE-TEST.md).
+Version 0.9.4, a beta. Players: read the [Pilot's Guide](docs/ARGOSY-GUIDE.pdf). Trying it on a real VZ300? Here is [what to check](docs/HARDWARE-TEST.md).
 
 ## Play
 
@@ -31,7 +31,7 @@ In VZonPC, choose **VZ300**, **BennVenn**, and **standard graphics**. For full s
 | Trading and outfitting | **S/X** choose an item, **M** buy, **N** sell at the market, **Space/Return** or joystick fire to leave |
 | Cockpit instruments | The central scanner shows nearby contacts, each on a stalk: the foot is its place around you, the double dot at the other end how far above or below you it is. The round dial beside it points to the station: a yellow pip ahead, red behind. When the station is dead ahead it becomes a picture of it: solid yellow with its slot if you are facing the docking side, a red outline if not. Bars turn red when they run low. Left gauges are SP speed, SH shields, EN energy and LS laser heat. Right gauges are FU fuel, CT cabin temperature, MS seekers and HY hyperspace countdown. |
 | Help and sound | **V** help (two pages), **:** toggles music. **Ctrl** pauses flight. While paused **Q/S** mute/enable sound, **Ctrl/Space** resume. |
-| Joystick | Stick 1 steers, fire operates lasers and menus, arm requests a seeker. **J** on the title toggles the joystick. VZonPC's joystick arrow-key setting works too. |
+| Joystick | Either stick steers, fire operates lasers and menus, arm requests a seeker. **J** on the title toggles the joystick. VZonPC's joystick arrow-key setting works too. |
 
 **Contracts** (`src/missions.asm`): every station offers a courier run, a load of freight and a pirate to hunt. You hold one at a time, and jumps run down its deadline. From 20 kills and five contracts on, the Black Fleet is offered too: three captains in three systems, then the ending. Contracts are saved after the old pilot record, so pilots saved by earlier versions still load.
 
@@ -66,11 +66,11 @@ py tools/bench.py
 py tools/showcase.py path\to\vzemu.exe
 ```
 
-Python 3 and the bundled Windows [sjasmplus](https://github.com/z00m128/sjasmplus) build the release. `vzemu.exe` is in the public VZ300 and Microbee repository, in the [VZonPC](../VZonPC) folder beside this one. `showcase.py` makes the pictures and the GIF, and needs Pillow. On another host, pass a native sjasmplus executable using `--assembler`. The build emits the three SD files in `release` and packages them with the guide as `Argosy-VZ300-0.9.2.zip`. `VERSION` in `build.py` sets the number there and on the title. After changing it, or `docs/guide.html`, run `py tools/guide.py` to print the guide's PDF, then build again. The archive always contains an empty pilot slot. Rebuilding preserves an existing pilot in the loose release folder.
+Python 3 and the bundled Windows [sjasmplus](https://github.com/z00m128/sjasmplus) build the release. `vzemu.exe` is in the public VZ300 and Microbee repository, in the [VZonPC](../VZonPC) folder beside this one. `showcase.py` makes the pictures and the GIF, and needs Pillow. On another host, pass a native sjasmplus executable using `--assembler`. The build emits the three SD files in `release` and packages them with the guide as `Argosy-VZ300-0.9.4.zip`. `VERSION` in `build.py` sets the number there and on the title. After changing it, or `docs/guide.html`, run `py tools/guide.py` to print the guide's PDF, then build again. The archive always contains an empty pilot slot. Rebuilding preserves an existing pilot in the loose release folder.
 
 The emulator tests cover launch, market transactions, equipment and shipyard entry, view switching, joystick steering and weapons, chart selection, hyperspace, contracts through to the ending, speaker output, both chart displays and six planet materials. A visual fixture checks 120 successive fields of the system-data screen. A separate disposable card boots VZ-DECK and the real VZDOS image, saves a pilot with cargo and a contract, restores it after a cold restart, and rejects a damaged record. Screenshots and WAV captures go in `build/qa`.
 
-Hardware testing remains open, particularly the PAL split boundary and speaker balance on a physical VZ300, and anything at all on a physical VZ200. The firmware write path was tested with the supplied VZDOS 2.32 image.
+It runs on a real VZ300 (0.9.4: joysticks and charts are right). There 0.9.3 showed that the join between picture and text on the charts jumped: the VDG steps to its next row at a moment in the blanking that the mode change was sometimes ahead of. `sync_end` in `src/platform.asm` has the story, and a test keeps the switch between T-states 32 and 48 of its line. Speaker balance is still open, and so is a real VZ200. The firmware write path was tested with the supplied VZDOS 2.32 image.
 
 ## Source layout
 

@@ -1,6 +1,6 @@
 # ARGOSY
 ### 3D space trading and combat for the Dick Smith VZ300 and VZ200
-*VIBED BY BPM 2026 · version 0.9.2 (beta)*
+*VIBED BY BPM 2026 · version 0.9.4 (beta)*
 
 ![ARGOSY showcase](showcase/showcase.gif)
 
@@ -47,7 +47,7 @@ Argosy began on the Sharp MZ-700. The VZ300 version keeps its flight model, ship
 | Code | 100% Z80 assembly, about 15,900 lines, with Python tools for the models, tables, art and music |
 | Files | ARGOSY.VZ (358 bytes, the launcher), ARGDATA.DAT (60 KB, loaded once), ARGPILOT.DAT (512 bytes, your save) |
 | Controls | Keyboard, or joystick for flying and menus |
-| Testing | Scripted tests in VZonPC, from a cold boot through VZDOS to a save and restore, plus hours of random play. **Not yet tested on a real VZ300 or VZ200** |
+| Testing | Scripted tests in VZonPC, from a cold boot through VZDOS to a save and restore, plus hours of random play. It has been run on a real VZ300, not yet on a real VZ200 |
 
 ## RAM breakdown (VZ300)
 | Where | What | Bytes |
