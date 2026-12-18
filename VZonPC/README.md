@@ -388,7 +388,9 @@ The visualiser costs about 1.5 ms of CPU per frame, so everything still runs at 
 - **The BennVenn SD loader** follows MAME's `sdloader.cpp`. Port `$37` bit 0 selects the DOS ROM or DOS RAM at
   `$4000`–`$67FF`, bit 1 picks which 10K bank appears there, and bit 2 picks which 18K bank appears at `$B800`–`$FFFF`.
   Port `$3A` bit 0 sets VZ300 mode (expansion RAM only from `$B800`). The DOS itself is emulated at a
-  high level, through the three calls the games use. A loaded game starts with mapping 1 and VZ300 mode set.
+  high level, through the three calls the games use. As on the real machine they reach it only with DOS RAM bank 0
+  mapped (port `$37` bit 0 set, bit 1 clear). A call made with the loader's ROM mapped (bit 0 clear) is logged and goes nowhere,
+  because on a real VZ it would crash. A loaded game starts with mapping 1 and VZ300 mode set.
   When the real VZDOS boots (see above), those traps are off and the SD card is emulated at the SPI byte level on
   port `$39` (CMD0/8/55/41/58/17/18/12/24, SDHC block addressing), the same model VZ-DECK's own test harness uses.
   A sector read takes 44,000 T-states, the speed measured on real hardware. Those reads also report the sector's real

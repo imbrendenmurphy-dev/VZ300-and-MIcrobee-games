@@ -299,7 +299,7 @@ public sealed class VzMachine
         else { Array.Clear(Ram, 0, Ram.Length); Array.Clear(Bv, 0, Bv.Length); Array.Clear(Vram, 0, Vram.Length); }
         LoadRom();
         Fdc.LoadRom(RomDir); Rtty.LoadRom(RomDir); Ser.LoadRom(RomDir); LoadWordPro();
-        Mapper = 0; Latch = 0; ShrgPort = 0x08; GerBank = 0; Vz300Mode = false;
+        Mapper = 0; Latch = 0; ShrgPort = 0x08; GerBank = 0; Vz300Mode = false; dosMissWarned = 0;
         if (sdf != null) { sdf.Close(); sdf = null; }
         DosLog.Clear(); DosSectors = DosOpens = 0;
         BuildDosRom(); RealDos = false;
@@ -581,7 +581,9 @@ public sealed class VzMachine
     }
 
     // ---------------------------------------------------------------- DOS (high level)
-    public bool DosTrapActive { get { return Exp == MemExp.BennVenn && (Mapper & 2) == 0 && !RealDos; } }
+    // The DOS is only there with DOS RAM bank 0 at $4000 (port $37 bit 0 set, bit 1 clear), as on the real loader.
+    public bool DosTrapActive { get { return Exp == MemExp.BennVenn && (Mapper & 3) == 1 && !RealDos; } }
+    int dosMissWarned;
 
     string FindSdFile(string name)
     {
@@ -690,6 +692,13 @@ public sealed class VzMachine
             long d0 = Cpu.Cyc; DosTrap(); FlushPend(Cpu.Cyc);
             if (Tr != null) Tr.Dos(d0, Cpu.Cyc);
             return true;
+        }
+        else if (Exp == MemExp.BennVenn && !RealDos && (Mapper & 1) == 0 && dosMissWarned < 5   // the loader's ROM: no program's own code
+            && (CurPc == 0x5F00 || CurPc == 0x5F03 || CurPc == 0x5F09))
+        {
+            dosMissWarned++;
+            Log(string.Format("DOS call at ${0:X4} with port $37 = {1:X2}: the loader's ROM is mapped in, not the DOS RAM, so on a real VZ this would not reach the DOS (frame {2}){3}",
+                CurPc, Mapper, Frames, dosMissWarned == 5 ? " - no more of these" : ""));
         }
         if (PreStep != null && !PreStep()) { FlushPend(Cpu.Cyc); return true; }
         if (Tr == null) { Cpu.Step(); FlushPend(Cpu.Cyc); return true; }
