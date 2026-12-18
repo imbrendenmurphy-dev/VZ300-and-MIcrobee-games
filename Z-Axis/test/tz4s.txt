@@ -1,0 +1,48 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 4
+poke s_dead 1
+frames 20
+poke demo 1
+tmark frames
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields
+frames 25
+peekw scroll
+peek fields

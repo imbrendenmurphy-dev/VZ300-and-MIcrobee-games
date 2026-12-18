@@ -1,0 +1,170 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 9
+poke level 4
+poke checkpoint 180
+poke checkpoint+1 4
+poke s_dead 1
+frames 300
+peekw scroll
+peek boss
+tbusy render wait_tick
+prof 1
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+poke s_inv 200
+poke s_lx 80
+poke s_h 12
+poke fuel 60
+frames 20
+peekw scroll
+peek boss
+profsave test/prof5.txt
+tbusystats

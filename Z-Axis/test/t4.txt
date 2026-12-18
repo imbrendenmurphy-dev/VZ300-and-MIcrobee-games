@@ -1,0 +1,9 @@
+sym build/skewfire.sym
+vz build/SKEWFIRE.VZ
+frames 60
+poke demo 1
+tap SPACE 4
+frames 120
+shots test/t4_ 16 50
+peekw scroll
+peek lives

@@ -1,0 +1,21 @@
+sym build/skewfire.sym
+crash
+vz build/SKEWFIRE.VZ
+frames 60
+screen test/t1_title.png 2 border
+tap SPACE 4
+frames 150
+screen test/t1_g1.png 2 border
+down P
+frames 30
+up P
+down Q
+frames 20
+up Q
+down SPACE
+frames 120
+screen test/t1_g2.png 2 border
+frames 200
+up SPACE
+screen test/t1_g3.png 2 border
+regs

@@ -1,0 +1,259 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 1
+poke checkpoint 10
+poke checkpoint+1 4
+poke s_dead 1
+frames 120
+peek level
+peekw scroll
+poke s_h 16
+down SPACE
+frames 200
+peek boss
+screen test/b1.png 2
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+poke s_inv 200
+poke s_lx 80
+poke s_h 16
+poke fuel 60
+frames 50
+peek boss
+peekw scroll
+peek level
+peek loop_n
+screen test/b2.png 2
+frames 900
+peek level
+peek loop_n
+peek zone_in
+screen test/b3.png 2

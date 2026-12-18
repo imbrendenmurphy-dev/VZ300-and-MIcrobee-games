@@ -1,0 +1,30 @@
+sym build/zaxis.sym
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 2
+poke checkpoint 106
+poke checkpoint+1 3
+poke s_dead 1
+frames 20
+poke demo 1
+frames 60
+screen test/nz0.png 2 border
+peekw scroll
+frames 60
+screen test/nz1.png 2 border
+peekw scroll
+frames 60
+screen test/nz2.png 2 border
+peekw scroll
+frames 60
+screen test/nz3.png 2 border
+peekw scroll
+frames 60
+screen test/nz4.png 2 border
+peekw scroll
+frames 60
+screen test/nz5.png 2 border
+peekw scroll

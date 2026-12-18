@@ -1,0 +1,153 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 3
+poke s_dead 1
+frames 20
+poke demo 1
+tmark frames
+tbusy render wait_tick
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_00.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_01.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_02.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_03.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_04.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_05.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_06.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_07.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_08.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_09.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_10.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_11.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_12.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_13.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_14.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_15.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_16.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_17.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_18.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_19.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_20.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_21.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_22.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_23.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_24.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_25.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_26.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_27.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_28.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_29.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_30.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_31.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_32.png 1
+frames 100
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/n3_33.png 1
+peekw scroll
+peek level
+tstats
+tbusystats

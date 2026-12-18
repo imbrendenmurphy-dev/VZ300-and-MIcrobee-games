@@ -1,0 +1,31 @@
+sym build/zaxis.sym
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke level 3
+poke s_dead 1
+until $8494
+regs
+until $8497
+regs
+until $8494
+regs
+until $8497
+regs
+until $8494
+regs
+until $8497
+regs
+until $8494
+regs
+until $8497
+regs
+until $8494
+regs
+until $8497
+regs
+until $8494
+regs
+until $8497
+regs

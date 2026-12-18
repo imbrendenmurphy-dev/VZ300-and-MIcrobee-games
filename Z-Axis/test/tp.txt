@@ -1,0 +1,17 @@
+sym build/zaxis.sym
+vz build/ZAXIS.VZ
+frames 30
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 2
+poke s_dead 1
+frames 20
+poke demo 1
+frames 1850
+peekw scroll
+prof 1
+frames 30
+profsave test/prof.txt
+peekw scroll
+screen test/slow.png 2

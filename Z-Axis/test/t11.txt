@@ -1,0 +1,30 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 3
+poke checkpoint 144
+poke checkpoint+1 1
+poke s_dead 1
+frames 200
+peekw scroll
+poke s_inv 200
+poke s_lx 80
+frames 4
+peek s_deck
+poke s_lx 50
+frames 4
+peek s_deck
+poke s_lx 20
+frames 4
+peek s_deck
+poke s_lx 105
+frames 4
+peek s_deck
+poke s_lx 130
+frames 4
+peek s_deck
+screen test/z4_gap.png 2

@@ -1,0 +1,36 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+down SPACE
+frames 400
+screen test/t6_a.png 2
+peek lives
+peekw scroll
+peekw checkpoint
+frames 300
+screen test/t6_b.png 2
+peek lives
+poke score 3
+frames 1500
+screen test/t6_c.png 2
+peek lives
+peek game_over
+up SPACE
+frames 300
+screen test/t6_d.png 2
+tap Q 3
+frames 10
+tap SPACE 3
+frames 10
+tap A 3
+tap A 3
+frames 10
+tap SPACE 3
+frames 10
+tap SPACE 3
+frames 30
+screen test/t6_e.png 2
+frames 400
+screen test/t6_f.png 2

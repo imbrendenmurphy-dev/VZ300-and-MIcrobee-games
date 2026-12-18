@@ -1,0 +1,77 @@
+sym build/zaxis.sym
+vz build/ZAXIS.VZ
+frames 60
+screen screenshots/01_title.png 2 border
+tap SPACE 4
+down P
+frames 140
+up P
+screen screenshots/02_rampart_right.png 2 border
+down O
+frames 150
+up O
+screen screenshots/03_rampart_left.png 2 border
+poke demo 1
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen screenshots/04_space.png 2 border
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen screenshots/05_citadel.png 2 border
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen screenshots/06_warden.png 2 border

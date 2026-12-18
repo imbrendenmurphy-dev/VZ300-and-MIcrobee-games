@@ -1,0 +1,8 @@
+sym build/zaxis.sym
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 300
+snowreset
+frames 1500
+snow

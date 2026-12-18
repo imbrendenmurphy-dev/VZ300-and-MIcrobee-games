@@ -1,0 +1,16 @@
+sym build/skewfire.sym
+crash
+vz build/SKEWFIRE.VZ
+frames 60
+tap SPACE 4
+frames 60
+down SPACE
+down Q
+frames 8
+up Q
+shots test/t2_ 8 25
+frames 100
+regs
+peek s_dead
+peek lives
+peekw scroll

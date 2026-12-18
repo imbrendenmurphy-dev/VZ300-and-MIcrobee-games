@@ -1,0 +1,188 @@
+sym build/skewfire.sym
+romtrap
+vz build/SKEWFIRE.VZ
+frames 60
+poke demo 1
+tap SPACE 4
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_00.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_01.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_02.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_03.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_04.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_05.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_06.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_07.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_08.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_09.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_10.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_11.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_12.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_13.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_14.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_15.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_16.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_17.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_18.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_19.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_20.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_21.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_22.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_23.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_24.png 1
+peekw scroll
+peek level
+peek cam_x
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/t5_25.png 1
+peekw scroll
+peek level
+peek cam_x

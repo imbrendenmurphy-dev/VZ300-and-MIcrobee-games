@@ -1,0 +1,129 @@
+sym build/zaxis.sym
+romtrap
+vz build/ZAXIS.VZ
+frames 60
+tap SPACE 4
+frames 40
+poke lives 5
+poke level 3
+poke checkpoint 0
+poke checkpoint+1 0
+poke s_dead 1
+frames 20
+poke demo 1
+tmark frames
+snowreset
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_00.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_01.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_02.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_03.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_04.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_05.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_06.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_07.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_08.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_09.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_10.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_11.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_12.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+frames 300
+poke demo_ptr 0
+poke demo_ptr+1 0
+screen test/z4_13.png 1
+peekw scroll
+peek level
+peek loop_n
+peek lives
+tstats
+snow
