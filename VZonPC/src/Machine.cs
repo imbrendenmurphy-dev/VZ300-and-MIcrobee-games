@@ -37,7 +37,8 @@ public sealed class VzMachine
     public bool BootVzdos = true;       // BennVenn: boot VZDOS.VZ from the SD card (or roms\) at power-on, as the real loader does
 
     // ---------------------------------------------------------------- timing
-    public const int LINES = 312, LINET = 228, FRAMET = LINES * LINET;
+    public const int LINES = 310, LINET = 228, FRAMET = LINES * LINET;
+    public static int FieldT = FRAMET;  // T from one field sync to the next (vzemu `fieldt` changes it). A real VZ300 measured about 70630: 310 lines, not the 312 of PAL
     public const int FSLINES = 56;      // field sync (INT held, $6800 bit 7 low) for the first 56 lines
     // Lines between the end of FS and the first picture line: 62, so the picture starts on line 118. Pinned down by
     // three things that all hold only for line 118: photos of the megademo's finale Kefrens on a real VZ300 (its
@@ -107,7 +108,7 @@ public sealed class VzMachine
 
     // snow diagnostics
     public long SnowCount; public int SnowFirstPc = -1; public long SnowFirstFrame; public int SnowMaxLine;
-    public int[] SnowLineHist = new int[LINES];
+    public int[] SnowLineHist = new int[LINES * 2];
 
     // hooks used by the headless test runner
     public Action<int, int> WriteHook;   // (addr, value) before every memory write
@@ -673,10 +674,10 @@ public sealed class VzMachine
     public bool StepOne()
     {
         long rel = Cpu.Cyc - FrameStart;
-        if (rel >= FRAMET)
+        if (rel >= FieldT)
         {
             FlushPend(Cpu.Cyc);
-            RenderTo(LINES); if (Tr != null) Tr.EndFrame(); FrameStart += FRAMET; Frames++; lastLine = -1;
+            RenderTo(LINES); if (Tr != null) Tr.EndFrame(); FrameStart += FieldT; Frames++; lastLine = -1;
             if (Card != null && Card.Dirty && SdWriteBack && Frames - cardWriteFrame > 25) FlushCard();   // the DOS has finished writing
             if (DiskOn) Fdc.Tick();
             return false;
@@ -796,6 +797,7 @@ public sealed class VzMachine
                     int o = oy * FBW + BX + snowX[k];
                     for (int i = 0; i < 8; i++) Fb[o + i] = ((snowB[k] >> (7 - i)) & 1) != 0 ? 0xFFFFFF : 0x202020;
                 }
+            if (snowLine == ln) { snowLine = -1; snowN = 0; }   // shown once: not again on the same line of later frames
         }
         for (int i = vevHead; i < ei; i++) if (vev[i].Addr >= 0) vevVram--;
         vevHead = ei; if (vevHead == vevN) vevHead = vevN = 0;

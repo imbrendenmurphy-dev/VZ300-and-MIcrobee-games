@@ -10,7 +10,11 @@ using System.Text;
 
 public sealed class SdCard
 {
-    public const int SPC = 8, RES = 32, SEC = 512;          // 4K clusters, like a typical card
+    public const int RES = 32, SEC = 512;
+    /// <summary>Sectors per cluster (default 8: 4K clusters). Test aid: real SDHC cards are often formatted with 32K (64).</summary>
+    public static int SPC = 8;
+    /// <summary>Test aid: put the FAT32 volume in a partition starting at this sector, behind an MBR (0 = no partition table).</summary>
+    public static long Part;
     const int MAXFILES = 20000; const long MAXBYTES = 2L << 30;
 
     public readonly string Root;
@@ -65,7 +69,7 @@ public sealed class SdCard
     {
         for (int i = 0; i < paths.Count; i++)
             if (string.Equals(paths[i], path, StringComparison.OrdinalIgnoreCase))
-                return n / SPC < fileClus[i].Count ? ClusLba(fileClus[i][(int)(n / SPC)]) + n % SPC : -1;
+                return n / SPC < fileClus[i].Count ? Part + ClusLba(fileClus[i][(int)(n / SPC)]) + n % SPC : -1;
         return -1;
     }
 
@@ -149,7 +153,11 @@ public sealed class SdCard
             if (n > 0) { fileClus.Add(chain); paths.Add(f); }
             nfiles++; nbytes += fi.Length;
             string fn = ShortName(fi.Name, false, used);
-            d.Ents.Add(Ent(fn, 0x20, c, fi.Length, fi.LastWriteTime));
+            // the file's own FAT attributes, as a card written by Windows has them: VZDOS 2.32 only opens a file whose
+            // attribute byte is exactly $20 (archive), so a file without the archive flag (7-Zip can leave it off)
+            // is listed by VZ-DECK but NOT FOUND by the DOS, as on the real machine
+            int fattr = ((fi.Attributes & FileAttributes.Archive) != 0 ? 0x20 : 0) | ((fi.Attributes & FileAttributes.ReadOnly) != 0 ? 0x01 : 0);
+            d.Ents.Add(Ent(fn, fattr, c, fi.Length, fi.LastWriteTime));
             var node = new Node { Clus = c, Parent = d.Clus, Name11 = fn, PcPath = f, Size = fi.Length, File = n > 0 ? paths.Count - 1 : -1 };
             node.Chain.AddRange(chain);
             AddNode(node);
@@ -190,7 +198,7 @@ public sealed class SdCard
         // boot sector (FAT32 BPB, no partition table) and FSInfo
         var b = new byte[SEC];
         b[0] = 0xEB; b[1] = 0x58; b[2] = 0x90; Encoding.ASCII.GetBytes("MSDOS5.0", 0, 8, b, 3);
-        W16(b, 11, SEC); b[13] = SPC; W16(b, 14, RES); b[16] = 2; b[21] = 0xF8; W16(b, 24, 63); W16(b, 26, 255);
+        W16(b, 11, SEC); b[13] = (byte)SPC; W16(b, 14, RES); b[16] = 2; b[21] = 0xF8; W16(b, 24, 63); W16(b, 26, 255);
         W32(b, 32, (uint)totalSec); W32(b, 36, (uint)fatSz); W32(b, 44, 2); W16(b, 48, 1); W16(b, 50, 6);
         b[64] = 0x80; b[66] = 0x29; W32(b, 67, 0x56A30001);
         Encoding.ASCII.GetBytes("VZONPC SD  FAT32   ", 0, 19, b, 71);
@@ -206,7 +214,26 @@ public sealed class SdCard
     // ------------------------------------------------------------ sectors
     FileStream cur; int curIdx = -1;
 
-    public byte[] ReadSector(long lba) { Reads++; return Sector(lba); }
+    public byte[] ReadSector(long lba)
+    {
+        Reads++;
+        if (Part > 0)
+        {
+            if (lba == 0) return Mbr();
+            if (lba < Part) return new byte[SEC];
+            lba -= Part;
+        }
+        return Sector(lba);
+    }
+
+    byte[] Mbr()
+    {
+        var m = new byte[SEC];
+        m[0x1BE] = 0; m[0x1BE + 4] = 0x0C;
+        W32(m, 0x1BE + 8, (uint)Part); W32(m, 0x1BE + 12, (uint)totalSec);
+        m[510] = 0x55; m[511] = 0xAA;
+        return m;
+    }
 
     byte[] Sector(long lba)
     {
@@ -245,6 +272,7 @@ public sealed class SdCard
     public void WriteSector(long lba, byte[] d)
     {
         Writes++;
+        if (Part > 0) { if (lba < Part) return; lba -= Part; }
         written[lba] = d;
         dirty.Add(lba);
         if (lba >= RES && lba < data0)

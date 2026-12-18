@@ -147,7 +147,7 @@ public sealed class SdlFront
             if (quitAtFrame >= 0 && framesRun >= quitAtFrame) { QuitWithShot(); break; }
 
             if (warp) { nextT = now; continue; }
-            double frameMs = 1000.0 * VzMachine.FRAMET / m.Clock;
+            double frameMs = 1000.0 * VzMachine.FieldT / m.Clock;
             if (m.AudioOn)
             {
                 if (muted) for (int i = 0; i < m.AudioN; i++) m.Audio[i] = 0;

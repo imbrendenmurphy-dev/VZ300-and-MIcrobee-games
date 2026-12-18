@@ -490,7 +490,7 @@ public sealed class VzVis
     {
         int rh = VzTrace.LINES / 2;   // 2 scan lines per row
         int h = 15 + rh + 4 + 20;
-        int y = Panel(y0, h, "BEAM AND CPU", "1 FIELD: 228 T X 312 LINES");
+        int y = Panel(y0, h, "BEAM AND CPU", "1 FIELD: 228 T X " + VzTrace.LINES + " LINES");
         int bx = 4;
         var ras = T.Ras; var ov = T.Ov;
         for (int r = 0; r < rh; r++)

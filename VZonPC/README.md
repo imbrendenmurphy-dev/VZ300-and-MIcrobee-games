@@ -75,7 +75,8 @@ machine, like swapping the card.
 - **Saving goes to the PC folder.** Changes VZDOS makes to the card are written back to the PC folder about half a
   second after the DOS stops writing, and again at power-off and when you close VZonPC. That covers BASIC `SAVE "NAME"`,
   overwriting, new folders, renames and deletes. Saved files get their 8.3 name (`SAVE "TEST"` → `TEST.VZ`). Files
-  with long PC names keep them. A file the DOS deletes goes to the Windows **Recycle Bin**, so nothing is lost by mistake.
+  with long PC names keep them. Files keep their archive and read-only flags. VZDOS 2.32 opens only a file whose
+  attribute is exactly archive (`$20`), so a PC file without the archive flag is listed but NOT FOUND, as on a real card. A file the DOS deletes goes to the Windows **Recycle Bin**, so nothing is lost by mistake.
   Turn it off under **Machine → Save SD card changes to the PC folder**: saves then last until the next power cycle.
 
 ## Using it
@@ -335,7 +336,7 @@ or pressing F10 again turns the visualiser off. It's remembered between runs.
 - **Memory map**: all 64K, one pixel per byte. Reads glow green, writes glow red and instruction fetches
   glow blue, and all of them fade over about half a second. The faint texture underneath is the memory's
   contents. PC (white) and SP (amber) are marked, and the regions are labelled.
-- **Beam and CPU**: one whole field as 228 T-states × 312 lines (two lines per row). It shows what the CPU was
+- **Beam and CPU**: one whole field as 228 T-states × 310 lines (two lines per row). It shows what the CPU was
   doing at every moment, overlaid with video RAM writes (white) and reads (cyan), speaker clicks (red),
   port OUT/IN, and keyboard reads. The picture area (lines 118–309, T-states 58–185), field sync, and a strip showing
   the 6847 mode on each line are drawn alongside. A tick beside the strip marks a line whose mode changed part-way
@@ -354,7 +355,7 @@ The visualiser costs about 1.5 ms of CPU per frame, so everything still runs at 
 
 ## Hardware details
 
-- **Timing.** Each field is 312 lines × 228 T-states. INT and field sync (`$6800` bit 7 low) are held for the
+- **Timing.** Each field is 310 lines × 228 T-states (70,680 T, 50.2 Hz), as measured on a real VZ300 (about 70,630 T). INT and field sync (`$6800` bit 7 low) are held for the
   first 56 lines, and the picture starts 62 lines after that (line 118). The interrupt is level-triggered as on the
   real VZ.
 - **The 6847 is timed to the pixel.** Every latch and video RAM write is logged with the T-state it happens at
@@ -436,6 +437,7 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `joyif split` | joysticks as on BPM's real VZ300: `$2E` / `$2B` alone miss a plain up or down (they see it only with left or right). Games must read directions on `$2C` (joystick 1) and `$29` AND `$23` (joystick 2), fire on `$2E` / `$2B`, arm on `$2D` / `$27`. **Test every game's joystick with this** |
 | `joyif cross` | stricter, a guess at the wiring: up and down are on the arm button's line, so `$2D` and `$29` show joystick 1's up and down, and `$27` joystick 2's. Catches a stick that moves the other player or sets off the arm button |
 | `sd DIR` | the SD card folder for DOS file reads |
+| `fieldt T` | length of a TV field in T-states (default 70680 = 310 lines, like a real VZ300; 71136 = 312 lines was the default before). Programs that run more than one field between syncs should be tested with other values too |
 | `sdlat T [GAP]` | for programs reading port `$39` themselves: T-states from a read command to its data, and between the blocks of a multi-block read (default 0: an ideal card) |
 | `sdspi T` | an IN whose I/O cycle comes less than T T-states after its OUT's gets a wrong byte (default 0). `OUT (C),r` / `INI` is 13, `OUT (n),A` / `NOP` / `IN A,(n)`, the tightest VZDOS uses, is 15 |
 | `sdsave off` | what the program writes on the card stays in the emulated card: the PC folder is not changed |

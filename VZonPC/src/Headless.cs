@@ -1,4 +1,4 @@
-// VZonPC headless runner: scripted tests, screenshots, WAV capture, profiling, crash checks.
+﻿// VZonPC headless runner: scripted tests, screenshots, WAV capture, profiling, crash checks.
 // Script commands are compatible with the per-game vzemu harnesses used for earlier VZ games.
 using System;
 using System.Collections.Generic;
@@ -402,6 +402,7 @@ public sealed class Headless
             case "joyif": m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off"; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
             case "sd": m.SdDir = Path.GetFullPath(a1); break;
             case "sdlat": SdCard.Latency = Num(a1); SdCard.BlockGap = a2 != "" ? Num(a2) : 0; break;
+            case "fieldt": VzMachine.FieldT = Num(a1); break;
             case "sdspi": SdCard.SpiTime = Num(a1); break;
             case "sdsave": m.SdWriteBack = a1 != "off" && a1 != "0"; break;
             case "sdtype": SdCard.ByteAddressed = a1.ToLowerInvariant() == "sc"; break;
@@ -415,6 +416,8 @@ public sealed class Headless
                 }
                 break;
             case "sdfrag": SdCard.FragEvery = Num(a1); break;
+            case "sdspc": SdCard.SPC = Num(a1); break;      // sectors per cluster of the emulated card (before "sd")
+            case "sdpart": SdCard.Part = Num(a1); break;    // the volume starts at this sector, behind an MBR (before "sd")
             case "sym":
                 foreach (var sl in File.ReadAllLines(a1))
                 {
