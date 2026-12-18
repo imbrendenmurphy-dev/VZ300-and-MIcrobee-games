@@ -75,8 +75,9 @@ machine, like swapping the card.
 - **Saving goes to the PC folder.** Changes VZDOS makes to the card are written back to the PC folder about half a
   second after the DOS stops writing, and again at power-off and when you close VZonPC. That covers BASIC `SAVE "NAME"`,
   overwriting, new folders, renames and deletes. Saved files get their 8.3 name (`SAVE "TEST"` → `TEST.VZ`). Files
-  with long PC names keep them. Files keep their archive and read-only flags. VZDOS 2.32 opens only a file whose
-  attribute is exactly archive (`$20`), so a PC file without the archive flag is listed but NOT FOUND, as on a real card. A file the DOS deletes goes to the Windows **Recycle Bin**, so nothing is lost by mistake.
+  with long PC names keep them. Every file appears on the card as freshly copied (attribute `$20`, archive), so the whole
+  folder works. (On a real card VZDOS 2.32 opens only a file whose attribute is exactly `$20`, so a file without the
+  archive flag, as 7-Zip can leave it, is listed but NOT FOUND; vzemu's `sdattr real` reproduces that.) A file the DOS deletes goes to the Windows **Recycle Bin**, so nothing is lost by mistake.
   Turn it off under **Machine → Save SD card changes to the PC folder**: saves then last until the next power cycle.
 
 ## Using it

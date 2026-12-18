@@ -15,6 +15,8 @@ public sealed class SdCard
     public static int SPC = 8;
     /// <summary>Test aid: put the FAT32 volume in a partition starting at this sector, behind an MBR (0 = no partition table).</summary>
     public static long Part;
+    /// <summary>Test aid: give files their PC archive and read-only flags, as on a real card (off: every file is $20).</summary>
+    public static bool RealAttributes;
     const int MAXFILES = 20000; const long MAXBYTES = 2L << 30;
 
     public readonly string Root;
@@ -153,10 +155,11 @@ public sealed class SdCard
             if (n > 0) { fileClus.Add(chain); paths.Add(f); }
             nfiles++; nbytes += fi.Length;
             string fn = ShortName(fi.Name, false, used);
-            // the file's own FAT attributes, as a card written by Windows has them: VZDOS 2.32 only opens a file whose
-            // attribute byte is exactly $20 (archive), so a file without the archive flag (7-Zip can leave it off)
-            // is listed by VZ-DECK but NOT FOUND by the DOS, as on the real machine
-            int fattr = ((fi.Attributes & FileAttributes.Archive) != 0 ? 0x20 : 0) | ((fi.Attributes & FileAttributes.ReadOnly) != 0 ? 0x01 : 0);
+            // Every file is shown as freshly copied to a card ($20, archive), so the whole folder works. With
+            // RealAttributes (vzemu `sdattr real`) the PC file's own flags are used instead, as a card written by
+            // Windows has them: VZDOS 2.32 only opens a file whose attribute byte is exactly $20, so a file without
+            // the archive flag (7-Zip can leave it off) is listed by VZ-DECK but NOT FOUND by the DOS.
+            int fattr = !RealAttributes ? 0x20 : ((fi.Attributes & FileAttributes.Archive) != 0 ? 0x20 : 0) | ((fi.Attributes & FileAttributes.ReadOnly) != 0 ? 0x01 : 0);
             d.Ents.Add(Ent(fn, fattr, c, fi.Length, fi.LastWriteTime));
             var node = new Node { Clus = c, Parent = d.Clus, Name11 = fn, PcPath = f, Size = fi.Length, File = n > 0 ? paths.Count - 1 : -1 };
             node.Chain.AddRange(chain);

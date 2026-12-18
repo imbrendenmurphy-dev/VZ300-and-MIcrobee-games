@@ -418,6 +418,7 @@ public sealed class Headless
             case "sdfrag": SdCard.FragEvery = Num(a1); break;
             case "sdspc": SdCard.SPC = Num(a1); break;      // sectors per cluster of the emulated card (before "sd")
             case "sdpart": SdCard.Part = Num(a1); break;    // the volume starts at this sector, behind an MBR (before "sd")
+            case "sdattr": SdCard.RealAttributes = a1.ToLowerInvariant() == "real"; break;   // real: the PC files' own archive/read-only flags (before "sd")
             case "sym":
                 foreach (var sl in File.ReadAllLines(a1))
                 {
