@@ -1,0 +1,16 @@
+vz WYRMMOCK.VZ
+snowreset
+frames 100
+screen ../out/vz_0.png 2
+frames 202
+screen ../out/vz_1.png 2
+frames 202
+screen ../out/vz_2.png 2
+frames 202
+screen ../out/vz_3.png 2
+frames 202
+screen ../out/vz_4.png 2
+frames 202
+screen ../out/vz_5.png 2
+snow
+mode

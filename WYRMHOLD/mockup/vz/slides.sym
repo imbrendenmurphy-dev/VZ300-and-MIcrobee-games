@@ -1,0 +1,11 @@
+0006 NFRAMES
+00C8 HOLD
+6800 LATCH
+7000 VRAM
+8000 start
+8009 loop
+800E next
+8025 hold
+8030 vwait
+8036 vw2
+803D frames
