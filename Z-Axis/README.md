@@ -12,7 +12,8 @@ set of enemy sprites into a 2K sprite bank, so every zone can bring different ha
 Fly the Kestrel over the Rampart, through open space, into the Citadel to bring down the Warden,
 back along the Drive to the great nozzles at the stern, over the Gantry, and down into the Reactor to
 put out the dreadnought's Heart.
-Watch your shadow and the altimeter at the right edge: height is everything.
+Watch your shadow and the altimeter at the right edge: height is everything. Fly through a door or under a beam
+and the wall hides the Kestrel until it climbs clear behind it; the shadow on the deck shows where you are.
 
 ## Controls
 
@@ -22,6 +23,7 @@ Watch your shadow and the altimeter at the right edge: height is everything.
 | O / P or Z / X (stick left / right) | left / right |
 | SPACE or M (fire) | fire |
 | RETURN | pause |
+| I (on the title) | pull back to climb: down climbs and up dives, as in a plane (press again to switch back) |
 | S | sound on / off |
 
 Either joystick works (directions read as on a real VZ300 interface).

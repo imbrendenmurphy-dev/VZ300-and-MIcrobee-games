@@ -153,6 +153,9 @@ ease:       ds 1               ; 3 (Zone 1, first time round) .. 0 (Zone 4 on): 
 fire_gap:   ds 1               ; frames until the enemy may fire again (while ease > 0)
 steer_m:    ds 1               ; shells steer on frames where (frames & steer_m) = 0
 fuel_rl:    ds 1               ; frames a unit of fuel lasts over the deck
+s_clip:     ds 1               ; the ship's rows above this screen row are hidden (under a beam or lintel)
+s_clipb:    ds 1               ; and its rows from this one down (behind one it has just flown under)
+inv_ctl:    ds 1               ; 1: pull back (down) to climb, as in a plane
 start_at:   ds 2               ; where a new game starts (the demo skips the flight school)
 scroll_on:  ds 1
 cam_x:      ds 1               ; the camera's pan, pixels (even), 0..CAMMAX

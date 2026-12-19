@@ -838,7 +838,7 @@ def level4():
     a += 140
     stripes(w, a - 10, a - 4)
     w.zones.append((a - 20, 3))
-    wall(w, a, 26, [(64, 96, 8, 18)], thick=20)    # the bridge: one window
+    wall(w, a, 26, [(64, 96, 8, 18)], thick=6)     # the bridge: one window
     a += 20
     for i, x in enumerate((10, 130)):
         tower(w, a + 20, x, x + 20, 22 + i * 2, thick=10)
@@ -896,7 +896,7 @@ def level5():
     a = 640
     w.zones.append((a - 30, 3))
     stripes(w, a - 10, a - 4)
-    wall(w, a, 26, [(28, 44, 4, 16), (116, 132, 10, 22)], thick=12, style=1)
+    wall(w, a, 26, [(28, 44, 4, 16), (116, 132, 10, 22)], thick=6, style=1)
     a += 12
     obj(w, a + 20, OT_FUEL, 36)
     obj(w, a + 22, OT_FUEL, 124)

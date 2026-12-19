@@ -33,15 +33,47 @@ title:
             ld a,(in_new)
             and IN_FIRE
             jp nz,play
-            ; the prompt, blinking with the credit
+            call key_i              ; I: pull back to climb, on / off
+            jr nz,.ni0
+            ld a,(i_held)
+            or a
+            jr nz,.ni
+            inc a
+            ld (i_held),a
+            ld a,(inv_ctl)
+            xor 1
+            ld (inv_ctl),a
+            ld hl,0
+            ld (att_t),hl           ; stay on the title a while
+            ld a,(frames)           ; show it now
+            and $FF-31
+            or 64+32
+            ld (frames),a
+            ld a,6
+            ld hl,sfx_life
+            call play_sfx
+            jr .show
+.ni0:       xor a
+            ld (i_held),a
+.ni:        ; the prompt, blinking with the credit and the stick
             ld a,(frames)
             and 31
             jr nz,.nb
-            ld a,(frames)
-            and 64
+.show:      ld a,(frames)
+            and 96
             ld hl,s_press
             jr z,.p1
+            cp 32
             ld hl,s_credit
+            jr z,.p1
+            cp 64
+            ld hl,s_press
+            jr z,.p1
+            ld hl,s_up
+            ld a,(inv_ctl)
+            or a
+            jr z,.p1
+            ld hl,s_back
 .p1:        ld b,C_GREEN
             ld c,C_BLUE
             push hl
@@ -55,15 +87,18 @@ title:
             ld de,320
             or a
             sbc hl,de
-            jr c,.lp
+            jp c,.lp
             call aces
             ret c                   ; fire: aces jumped into a game
             jp run_demo
 att_t:      dw 0
+i_held:     db 0
 
 s_hi:       db "HI",0
-s_press:    db "PRESS FIRE  ",0
-s_credit:   db "BPM  2026   ",0
+s_press:    db "PRESS FIRE       ",0
+s_credit:   db "BPM  2026        ",0
+s_up:       db "I:PUSH UP=CLIMB  ",0
+s_back:     db "I:PULL BACK=CLIMB",0
 
 play:
             call stop_tune

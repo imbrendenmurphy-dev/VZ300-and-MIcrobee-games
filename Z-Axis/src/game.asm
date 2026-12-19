@@ -137,6 +137,7 @@ ship_update:
             ld (tb_h1),a
             call hit_solid
             jp c,ship_hit
+            call ship_clip
             ; fuel
             ld a,(demo)
             or a
@@ -288,6 +289,98 @@ hit_solid:
             jr .l
 .no:        pop hl
             or a
+            ret
+
+; ship_clip: what hides the ship.  A solid that is over the ship (higher than
+; its bottom, across its line) and not beyond its nose covers the band of
+; screen rows from the lower edge of its front face up to the far edge of its
+; top.  While the ship is in the opening that band reaches above the ship and
+; hides its upper part (s_clip: rows above it hidden); once the ship is out
+; behind, the band covers its lower part until it climbs clear (s_clipb: rows
+; from it down hidden).  Solids it flies beside or over don't count.
+ship_clip:
+            ld a,TOPROW
+            ld (s_clip),a
+            ld a,64
+            ld (s_clipb),a
+            ld a,63-SHIP_AR-3       ; the middle row of the ship
+            ld hl,s_h
+            sub (hl)
+            ld (.mid+1),a
+            push ix
+            ld ix,(lv_solid)
+            ld de,(scroll)
+.l:         ld l,(ix+0)
+            ld h,(ix+1)
+            ld a,h
+            and l
+            inc a
+            jr z,.x                 ; the end
+            or a
+            sbc hl,de               ; a0 from the bottom row
+            ld a,h
+            or a
+            jr z,.pos
+            inc a
+            jr nz,.x                ; far ahead: this one and the rest
+            ld a,l                  ; behind: no further than 64 back
+            cp $C0
+            jr nc,.k
+            ld l,$C0
+            jr .k
+.pos:       ld a,l
+            cp SHIP_AR+2
+            jr nc,.x                ; starts beyond the ship's nose
+.k:         ld c,l                  ; C = a0
+            ld a,(s_lx)
+            cp (ix+4)
+            jr c,.n
+            cp (ix+5)
+            jr nc,.n                ; not across the ship's line
+            ld a,(s_h)
+            cp (ix+7)
+            jr nc,.n                ; all below the ship
+            ld l,(ix+2)
+            ld h,(ix+3)
+            or a
+            sbc hl,de               ; a1 from the bottom row
+            ld a,h
+            or a
+            jr z,.a1
+            inc a
+            ld a,l
+            ld l,127                ; (a very long one)
+            jr nz,.a1
+            ld l,a                  ; behind: as it is, if no more than 64 back
+            cp $C0
+            jr nc,.a1
+            ld l,$C0
+.a1:        ld a,64
+            sub l
+            sub (ix+7)              ; the band's top: 64 - a1 - h1
+.mid:       cp 0
+            jr z,.top
+            jp p,.bot               ; it starts below the middle: hide the bottom
+.top:       ld a,64                 ; the band reaches above: hide the top
+            sub c
+            sub (ix+6)              ; 64 - a0 - h0: the row under the face
+            ld b,a
+            ld a,(s_clip)
+            cp b
+            jr nc,.n
+            ld a,b
+            ld (s_clip),a
+            jr .n
+.bot:       ld b,a
+            ld a,(s_clipb)
+            cp b
+            jr c,.n
+            ld a,b
+            ld (s_clipb),a
+.n:         ld bc,8
+            add ix,bc
+            jp .l
+.x:         pop ix
             ret
 
 ; solid_advance: forget solids well behind

@@ -403,9 +403,9 @@ draw_spr:
             ld a,(sp_h)
             ld b,a
 .row:       ld a,c
-            cp 64
+.cb:        cp 64                   ; (draw_ship: rows hidden below)
             jp nc,.skip
-            cp TOPROW
+.ct:        cp TOPROW               ; (draw_ship moves this down under a beam)
             jp c,.skip
             push bc
             push hl                 ; the sprite's data
@@ -519,18 +519,20 @@ dsf:
             ld e,a
             ld d,0
 .sk:        ld a,c                  ; rows above the playfield
-            cp TOPROW
+.ct:        cp TOPROW               ; (as in draw_spr)
             jr nc,.in
 .skr:       add hl,de
             inc c
             djnz .sk
             ret
-.in:        cp 64
+.in:
+.cb:        cp 64                   ; (as in draw_spr)
             jr c,.vis
             cp $80
             jr nc,.skr              ; (above the screen)
             ret                     ; below it
-.vis:       ld a,64
+.vis:
+.cb2:       ld a,64
             sub c
             cp b
             jr nc,.k

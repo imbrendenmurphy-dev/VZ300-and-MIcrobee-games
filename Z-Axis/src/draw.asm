@@ -153,12 +153,27 @@ draw_ship:
             ld b,a
             ld a,(s_h)
             ld c,a
+            ld a,(s_clip)
+            ld (draw_spr.ct+1),a
+            ld (dsf.ct+1),a
+            ld a,(s_clipb)
+            ld (draw_spr.cb+1),a
+            ld (dsf.cb+1),a
+            ld (dsf.cb2+1),a
             ld a,(frames)
             and 4
             ld a,SP_SHIP
             jr z,.a
             inc a
-.a:         jp put_spr
+.a:         call put_spr
+            ld a,TOPROW
+            ld (draw_spr.ct+1),a
+            ld (dsf.ct+1),a
+            ld a,64
+            ld (draw_spr.cb+1),a
+            ld (dsf.cb+1),a
+            ld (dsf.cb2+1),a
+            ret
 
 draw_objs:
             ld ix,objs

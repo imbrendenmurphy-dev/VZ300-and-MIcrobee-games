@@ -39,12 +39,29 @@ read_input:
 .n8:        call joy_read
             or e
             ld e,a
-            ld a,(in_now)
+            ld a,(inv_ctl)          ; pull back to climb: swap up and down
+            or a
+            jr z,.n9
+            ld a,e
+            and 3
+            jr z,.n9
+            cp 3
+            jr z,.n9
+            ld a,e
+            xor 3
+            ld e,a
+.n9:        ld a,(in_now)
             cpl
             and e
             ld (in_new),a
             ld a,e
             ld (in_now),a
+            ret
+
+; key_i: Z if I is held (the title: pull back to climb, on / off)
+key_i:
+            ld a,($68BF)
+            bit 3,a
             ret
 
 ; key_s: Z if S is held (sound on/off)
