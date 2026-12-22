@@ -14,10 +14,13 @@ from PIL import Image, ImageDraw
 S = 8                          # oversampling
 W = H = 24
 # segment lengths (pixels at 1x)
-# Lithe proportions: a small head, long legs, slim limbs (the first set read as a blob).
-HEAD_R, NECK, TORSO, THIGH, SHIN, FOOT = 2.45, 0.7, 6.3, 5.9, 5.9, 2.2
-UARM, FARM = 4.3, 4.1
-WID = dict(torso=3.9, thigh=2.35, shin=1.85, foot=1.5, uarm=1.6, farm=1.35)
+# A slim athletic woman seen from the side: small head, narrow waist, long legs.
+HEAD_R, NECK, TORSO, THIGH, SHIN, FOOT = 2.2, 0.7, 5.9, 5.6, 5.5, 2.1
+UARM, FARM = 3.9, 3.7
+# limb widths at each end (they taper)
+WID = dict(thigh=(2.7, 1.9), shin=(1.9, 1.3), foot=(1.5, 1.1), uarm=(1.7, 1.4), farm=(1.4, 1.1))
+# the torso's depth going up from the hip: seat, waist, ribs, shoulders  (fraction, back, front)
+TORSO_SHAPE = [(-0.10, 1.35, 0.95), (0.08, 1.45, 1.05), (0.38, 0.95, 1.0), (0.72, 1.2, 1.75), (0.95, 1.35, 1.25), (1.05, 0.7, 0.7)]
 
 def vec(angle, length):
     a = math.radians(angle)
@@ -25,7 +28,7 @@ def vec(angle, length):
 
 class Pose:
     def __init__(s, lean=0, hipA=0, kneeA=0, hipB=0, kneeB=0, shA=0, elA=0, shB=0, elB=0,
-                 footA=90, footB=90, rot=0, ground=True, bob=0, head=0, dx=0):
+                 footA=90, footB=90, rot=0, ground=True, bob=0, head=0, dx=0, hair=(-20, -8)):
         s.__dict__.update(locals()); del s.__dict__['s']
 
 def joints(p):
@@ -64,40 +67,57 @@ def render(p):
     img = Image.new('L', (W * S, H * S), 0)
     d = ImageDraw.Draw(img)
     P = lambda q: ((q[0] + ox) * S, (q[1] + oy) * S)
-    def limb(a, b, w, col=255, outline=False, gap=0.9):
-        if outline:
-            limb(a, b, w + gap, 0)
-        d.line([P(a), P(b)], fill=col, width=int(w * S))
-        for q in (a, b):
-            r = w * S / 2; x, y = P(q); d.ellipse([x - r, y - r, x + r, y + r], fill=col)
-    near_ok = not p.rot            # no outlines on the tucked spin: it's a ball
+    def limb(a, b, ws, col=255, outline=False, gap=0.8):
+        w0, w1 = ws
+        if outline: limb(a, b, (w0 + 2 * gap, w1 + 2 * gap), 0)
+        n = 14
+        for q in range(n + 1):
+            f = q / n; w = w0 + (w1 - w0) * f; r = w * S / 2
+            x, y = P((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f)); d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+    near_ok = not p.rot            # no outlines on the tucked spin
     def side(sd, near):
-        near = near and near_ok
-        limb(j['hip'], j['knee' + sd], WID['thigh'], outline=near)
-        limb(j['knee' + sd], j['ankle' + sd], WID['shin'], outline=near)
-        limb(j['ankle' + sd], j['toe' + sd], WID['foot'], outline=near)
+        o = near and near_ok
+        limb(j['hip'], j['knee' + sd], WID['thigh'], outline=o, gap=0.45)
+        limb(j['knee' + sd], j['ankle' + sd], WID['shin'], outline=o, gap=0.5)
+        limb(j['ankle' + sd], j['toe' + sd], WID['foot'], outline=o, gap=0.4)
     def arm(sd, near):
-        limb(j['sh'], j['elbow' + sd], WID['uarm'], outline=near, gap=1.15)
-        limb(j['elbow' + sd], j['hand' + sd], WID['farm'], outline=near, gap=1.15)
-    arm('B', False); side('B', False)                            # far side
-    limb(j['hip'], j['sh'], WID['torso'])
+        o = near and near_ok
+        limb(j['sh'], j['elbow' + sd], WID['uarm'], outline=o, gap=0.5)
+        limb(j['elbow' + sd], j['hand' + sd], WID['farm'], outline=o, gap=0.5)
+    bx, by = j['hip']; sx, sy = j['sh']; hx, hy = j['head']
+    ux, uy = (sx - bx) / TORSO, (sy - by) / TORSO               # up the spine
+    nx, ny = -uy, ux                                            # forward (the way she faces)
+    vx, vy = hx - sx, hy - sy; vl = math.hypot(vx, vy); vx /= vl; vy /= vl    # up through the head
+    gx, gy = -vy, vx                                            # the way her face points
+    arm('B', False); side('B', False)                           # far side
+    hb = (hx - gx * 1.5 + vx * 0.5, hy - gy * 1.5 + vy * 0.5)   # ponytail: two segments from the back of the head
+    q = hb
+    for k, (ang, ln) in enumerate(zip(p.hair, (2.6, 2.7))):
+        hv = vec(ang, ln); e = (q[0] + hv[0], q[1] + hv[1])
+        limb(q, e, ((1.7, 1.7) if k == 0 else (1.7, 0.7)), outline=False); q = e
+    pts = [(bx + ux * TORSO * f - nx * bk, by + uy * TORSO * f - ny * bk) for f, bk, fr in TORSO_SHAPE] + \
+          [(bx + ux * TORSO * f + nx * fr, by + uy * TORSO * f + ny * fr) for f, bk, fr in reversed(TORSO_SHAPE)]
+    d.polygon([P(q) for q in pts], fill=255)
+    limb(j['sh'], (hx - vx * 1.2, hy - vy * 1.2), (2.3, 2.3))   # neck
     x, y = P(j['head']); r = HEAD_R * S
-    d.ellipse([x - r, y - r * 1.08, x + r, y + r * 1.08], fill=255)
-    # visor slit, facing forward along the body's heading
-    a = math.radians(180 - p.lean - p.head + (p.rot or 0) * -1)
-    fx, fy = math.sin(a + math.pi / 2), math.cos(a + math.pi / 2)
-    hx, hy = j['head']
-    eye = (hx + fx * 0.4 + math.sin(a) * 0.3, hy + fy * 0.4 + math.cos(a) * 0.3)
-    d.line([P(eye), P((eye[0] + fx * 2.6, eye[1] + fy * 2.6))], fill=0, width=int(0.9 * S))
-    if not p.rot:                                                # belt: a dark band at the hips
-        bx, by = j['hip']; sx, sy = j['sh']
-        ux, uy = (sx - bx) / TORSO, (sy - by) / TORSO               # along the torso
-        c = (bx + ux * 1.3, by + uy * 1.3); n = (-uy, ux)
-        w = WID['torso'] / 2 + 0.2
-        d.line([P((c[0] - n[0] * w, c[1] - n[1] * w)), P((c[0] + n[0] * w, c[1] + n[1] * w))], fill=0, width=int(0.85 * S))
-    side('A', True); arm('A', True)                              # near side
+    d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    limb((hx - gx * 0.6 + vx * 0.7, hy - gy * 0.6 + vy * 0.7), (hx - gx * 0.9, hy - gy * 0.9), (3.1, 2.8))   # hair
+    limb((hx + gx * 0.9 - vx * 0.9, hy + gy * 0.9 - vy * 0.9), (hx + gx * 1.5 - vx * 0.7, hy + gy * 1.5 - vy * 0.7), (1.9, 1.3))  # jaw, nose
+    cut = lambda a, b, w: d.line([P(a), P(b)], fill=0, width=max(1, int(w * S)))
+    cut((hx + gx * 0.2 + vx * 0.35, hy + gy * 0.2 + vy * 0.35), (hx + gx * 2.6 + vx * 0.35, hy + gy * 2.6 + vy * 0.35), 0.95)     # goggles
+    if near_ok:
+        c = (bx + ux * 1.6, by + uy * 1.6)                      # belt
+        cut((c[0] - nx * 2.2, c[1] - ny * 2.2), (c[0] + nx * 2.2, c[1] + ny * 2.2), 0.6)
+    side('A', True)
+    if near_ok:                                                 # boot tops
+        for sd in 'BA':
+            kx, ky = j['knee' + sd]; ax, ay = j['ankle' + sd]; f = 0.55
+            m = (kx + (ax - kx) * f, ky + (ay - ky) * f); l = math.hypot(ax - kx, ay - ky)
+            px, py = -(ay - ky) / l, (ax - kx) / l
+            cut((m[0] - px * 1.4, m[1] - py * 1.4), (m[0] + px * 1.4, m[1] + py * 1.4), 0.3)
+    arm('A', True)                                              # near side
     small = img.resize((W, H), Image.BOX)
-    bm = [[1 if small.getpixel((x, y)) >= 96 else 0 for x in range(W)] for y in range(H)]
+    bm = [[1 if small.getpixel((x, y)) >= 104 else 0 for x in range(W)] for y in range(H)]
     # tidy: fill pin-holes, drop lone pixels (they shimmer at 50 Hz)
     def n4(x, y): return sum(bm[y + dy][x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
                              if 0 <= x + dx < W and 0 <= y + dy < H)
@@ -200,11 +220,56 @@ SLUMP = Pose(lean=48, hipA=90, kneeA=110, hipB=70, kneeB=120, shA=20, elA=10, sh
 LIE = Pose(lean=0, rot=-88, hipA=6, kneeA=10, hipB=-4, kneeB=16, shA=10, elA=20, shB=-10, elB=30, head=10)
 FRAMES['die'] = [ZAP1, ZAP2, SLUMP, LIE]
 
+# her standing pose: weight on one leg, near arm loose at her side (held in front of the
+# waist it read as a belly), far arm behind
+SOM[0] = Pose(lean=1, hipA=2, kneeA=3, hipB=-7, kneeB=5, shA=-9, elA=12, shB=9, elB=16, head=2, hair=(-26, -10))
+FRAMES['stand'] = [SOM[0]]
+# the ponytail streams out behind as she runs, whips round in the somersault, flies up in a fall
+for k, q in enumerate(FRAMES['run']):
+    b = math.sin(4 * math.pi * k / 10); q.hair = (-78 - 14 * b, -62 - 30 * b)
+for q, h in zip(FRAMES['turn'], ((-40, -20), (10, 15), (45, 25))): q.hair = h
+VH = [(-35, -20), (-95, -80), (-120, -100), (-175, -150), (130, 160), (75, 100), (20, 45), (-30, 0), (-60, -30), (-85, -60), (-150, -170)]
+for q, h in zip(FRAMES['vault'], VH): q.hair = h
+FRAMES['fall'][0].hair, FRAMES['fall'][1].hair = (-160, 170), (-150, -165)
+for k, q in enumerate(FRAMES['search']): q.hair = ((-20, -4), (-26, -8), (-14, 4), (-24, -6))[k]
+for q, h in zip(FRAMES['die'], ((-130, -150), (-100, -80), (30, 10), (-75, -85))): q.hair = h
+
+# The standing frame is drawn by hand: it's the one you look at most.
+STAND_PIX = """
+..XXXX....
+.XXXXXX...
+XXXXX.....
+XXXX.XXX..
+XXXXXXXX..
+XX.XXXX...
+XX..XX....
+X..XXXX...
+..XXXXXX..
+..XX.XXX..
+..XX.XXX..
+..XX.XX...
+..XX.XX...
+...X......
+...XXXXX..
+...XXXXX..
+...XX.XX..
+...XX.XX..
+..XXX.XX..
+..XX..XX..
+..XX..XX..
+..........
+..XX..XX..
+..XXX.XXX.
+"""
+def pixels(text, x0=7):
+    rows = text.split()
+    return [[1 if 0 <= x - x0 < len(r) and r[x - x0] == 'X' else 0 for x in range(W)] for r in rows]
+
 def all_frames():
     order = []
     for name in ('stand', 'run', 'turn', 'vault', 'fall', 'search', 'die'):
         for i, p in enumerate(FRAMES[name]):
-            order.append((name, i, render(p)))
+            order.append((name, i, pixels(STAND_PIX) if name == 'stand' else render(p)))
     return order
 
 if __name__ == '__main__':

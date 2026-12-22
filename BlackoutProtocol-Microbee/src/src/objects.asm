@@ -67,7 +67,9 @@ objs_gather:
         ld (ix+OB_H),24
         ld a,(wface)
         ld (ix+OB_FACE),a
-        ld (ix+OB_INK),WREN_FG
+        ld a,(wframe)
+        call wren_ink
+        ld (ix+OB_INK),a
         ld iy,robots            ; robots and sparks
         ld b,0
 .r:     push bc
@@ -110,7 +112,7 @@ objs_gather:
         ld a,h
         or l
         ld a,9                  ; asleep
-        ld c,$0C
+        ld c,$CC
         jr nz,.fr
         ld a,(iy+RB_KIND)       ; its colour
         ld hl,rb_inks
@@ -164,9 +166,9 @@ objs_gather:
         ld (ix+OB_FACE),0
         ld a,(iy+RB_KIND)       ; frame: (kind-4)*2 + flicker
         sub 4
-        ld c,$0F                ; steam white, laser bright red
+        ld c,$FF                ; steam white, laser bright red
         jr z,.hk
-        ld c,$09
+        ld c,$99
 .hk:    ld (ix+OB_INK),c
         add a,a
         ld c,a
@@ -205,7 +207,7 @@ objs_gather:
         ld (ix+OB_H),6
         ld a,(iy+SP_DIR)
         ld (ix+OB_FACE),a
-        ld (ix+OB_INK),$0B
+        ld (ix+OB_INK),$BF
         ld a,(frames)
         and 1
         ld hl,spark_vt
@@ -431,4 +433,5 @@ rect_meet:
         ret
 .no:    or a
         ret
-rb_inks: db $09,$0B,$0D,$0E       ; patrol red, zapper yellow, hunter magenta, sentry cyan
+rb_inks: db $F9,$FB,$DB,$EF     ; upper, lower: patrol white dome on red, zapper white coil on
+                                ; yellow, hunter magenta over a yellow flame, sentry cyan on white

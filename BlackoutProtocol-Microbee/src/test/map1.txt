@@ -1,0 +1,48 @@
+crash
+sym build\game.sym
+disk A: outputs\BLACKOUT.DS8
+boot
+until mus_play 4000
+poke dbg_r 20
+poke dbg_side 0
+pc dbg_room
+until loop 900
+fields 60
+poke visited+0 $77
+poke visited+1 $77
+poke visited+2 $77
+poke visited+3 $77
+poke visited+4 $77
+poke srch_bits+16 $FF
+poke srch_bits+17 $FF
+poke srch_bits+18 $FF
+poke srch_bits+19 $FF
+poke srch_bits+52 $FF
+poke srch_bits+53 $FF
+poke srch_bits+54 $FF
+poke srch_bits+55 $FF
+poke srch_bits+140 $FF
+poke srch_bits+141 $FF
+poke srch_bits+142 $FF
+poke srch_bits+143 $FF
+poke shards $3F
+poke shards+1 $04
+poke keys_done 1
+poke n_sleep 2
+poke n_pulse 1
+poke logs_got $15
+down W
+fields 30
+up W
+seconds 4
+screen test\mp1.png 1 both
+fields 12
+screen test\mp2.png 1 colour
+fields 14
+screen test\mp3.png 1 colour
+down W
+fields 20
+up W
+until loop 900
+fields 30
+screen test\mp4.png 1 colour

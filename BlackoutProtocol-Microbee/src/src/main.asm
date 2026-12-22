@@ -305,6 +305,7 @@ room_update:
         or a
         ret nz
         call pads_update
+        call pulse_key
         call robots_update
         call robots_hit
         ld a,(wstate)
@@ -498,7 +499,7 @@ ovl2_run_end:
         ENT
 ovl2_image_end:
 OVL2_LEN equ ovl2_image_end-ovl2_image
-        ASSERT ovl2_run_end <= BACK
+        ASSERT ovl2_run_end <= LOG_BUF
         ASSERT ovl_run_end <= CPM_SP-$70   ; the overlays stay clear of the save stack
         ASSERT ovl2_run_end <= CPM_SP-$70  ; and record (save.asm)
         SAVEBIN "../build/BLACKOUT.OV2",ovl2_image,OVL2_LEN
@@ -593,6 +594,7 @@ slow_hunt: db 0
 hunt_off: db 0
 hb_trim: db 0
 mus_key2: db 0
+mus_blink: db 0
 pn_col: db 0
 pn_r1:  dw 0
 packs_in: db 0
@@ -620,6 +622,7 @@ d_y:    db 0
 d_h:    db 0
 d_face: db 0
 d_ink:  db 0
+d_rink: db 0
 d_rcx:  db 0
 d_rcy0: db 0
 d_rcy1: db 0
@@ -655,6 +658,10 @@ searches: db 0
 deaths: db 0
 tones_done: db 0                ; tone locks opened (bit = wing)
 sleep_t: dw 0
+intel:  db 0                    ; pieces towards the next shard fix (0-7)
+n_pulse: db 0
+logs_got: ds 3
+located: ds 3                   ; shards marked on the map
 game_vars_end:
 fb_frame: db 0
 fc_port: db 0

@@ -55,7 +55,8 @@ def run(level):
 if __name__ == '__main__':
     levels = sys.argv[1:] or list(LEVELS)
     old = json.load(open('test/balance.json')) if len(sys.argv) > 1 else {}
-    data = {lv: run(lv) for lv in levels}
+    from concurrent.futures import ThreadPoolExecutor      # (each level is its own emulator)
+    with ThreadPoolExecutor(4) as ex: data = dict(zip(levels, ex.map(run, levels)))
     old.update(data); data = {lv: {int(k): v for k, v in d.items()} for lv, d in old.items()}; levels = list(data)
     json.dump(data, open('test/balance.json', 'w'))
     rows = [f'{"room":<18}{"wing":>4} ' + ''.join(f'{lv:>16}' for lv in levels)]

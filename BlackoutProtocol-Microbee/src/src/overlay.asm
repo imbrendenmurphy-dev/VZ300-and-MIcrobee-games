@@ -6,90 +6,222 @@
         jp title_page_open      ; (the splice terminal moved to overlay 3)
         jp won_open
         jp over_open
+; The wrist-deck: the station in cutaway.  The picture (tools/station_art.py) shows every
+; room as an unexplored box; rooms you've been in get a miniature of their real layout on
+; their wing's colour, a gem while a known shard waits there, a tick when all is searched.
+M_SHARD equ NROOMS*4            ; cells after the miniatures
+M_TICK  equ M_SHARD+1
+M_SLOT  equ M_SHARD+2
 deck_page_open:
         call page_begin
-        ld hl,deck_page
-        call page_run
-        ld b,0                  ; key rows 2..7
-.k:     push bc
+        ld b,ROWS
+        call station_art
+        ld hl,minis_far         ; the miniatures, over the picture's copy
+        ld de,NATIVE
+        call far_load
+        ld b,0                  ; rooms
+.rm:    push bc
         ld a,b
-        add a,2
-        ld c,a
-        ld (tmp_x),a
-        ld hl,str_key
-        ld a,3
-        ld e,$0F
-        call print_at
-        ld a,b
+        ld (tmp_k),a
+        call visited_bit
+        jr z,.nr
+        call room_ink
+        push af                 ; its four cells
+        call room_cell
+        ld a,(tmp_k)
+        add a,a
+        add a,a
+        call map_cell
+        inc c
         inc a
-        call put_digit
-        ld a,b                  ; three shard slots at columns 10, 12, 14
+        call map_cell
+        inc b
+        dec c
+        inc a
+        call map_cell
+        inc c
+        inc a
+        call map_cell
+        pop af
+        jr nc,.nr
+        inc b                   ; all searched
+        ld a,M_TICK
+        ld e,$0A
+        call map_cell
+.nr:    pop bc
+        inc b
+        ld a,b
+        cp NROOMS
+        jr nz,.rm
+        ld a,(gmode)            ; in a lift shaft: light the shaft at this floor
+        or a
+        jr z,.sh
+        ld a,(cur_shaft)
+        ld c,a
+        add a,a
+        add a,c
+        add a,4
+        ld c,a
+        ld a,(cur_level)
+        ld b,a
         add a,a
         add a,b
-        ld (tmp_k),a
-        ld d,10
-.s:     ld a,(tmp_k)
-        call shard_have
-        ld a,T_SLOT_ON
-        ld e,$0A
-        jr nz,.have
-        ld a,T_SLOT_OFF
-        ld e,$08
-.have:  push bc
-        push af
-        ld a,(tmp_x)
+        add a,5
         ld b,a
-        ld c,d
-        pop af
-        call put_tile
-        pop bc
-        ld hl,tmp_k
-        inc (hl)
-        inc d
-        inc d
-        ld a,d
-        cp 16
-        jr nz,.s
-        pop bc
+        ld a,M_SLOT
+        ld e,$B0
+        call map_cell
+        inc b
+        call map_cell
+.sh:    ld b,0                  ; shards: the slots under each wing, gems on the map
+.s:     push bc
+        ld a,b
+        ld c,-1
+.w:     inc c
+        sub 3
+        jr nc,.w
+        add a,3                 ; C = wing, A = 0..2: column 4 + 6w + 2k (centred)
+        ld e,a
+        ld a,c
+        add a,a
+        add a,c
+        add a,e
+        add a,a
+        add a,4
+        ld c,a
+        ld a,b
+        call shard_have
         push bc
-        ld a,(keys_done)        ; online?
+        ld b,19
+        ld a,M_SLOT
+        ld e,$08
+        jr z,$+6
+        ld a,M_SHARD
+        ld e,$0A
+        call map_cell
+        pop bc
+        jr nz,.sn               ; held: nothing left to mark
+        ld a,b                  ; marked by intel?
+        push bc
+        ld hl,located
+        call flag_bit
+        and (hl)
+        pop bc
+        ld hl,shard_room
+        ld d,0
+        ld e,b
+        add hl,de
+        ld b,(hl)
+        jr nz,.mk
+        ld a,(skill)            ; or (Story, Agent) its signal heard in a room visited
+        cp 2
+        jr nc,.sn
+        call visited_bit
+        jr z,.sn
+.mk:    call room_cell
+        inc b
+        inc b
+        ld a,M_SHARD
+        ld e,$0D
+        call map_cell
+.sn:    pop bc
+        inc b
+        ld a,b
+        cp 18
+        jr nz,.s
+        call full_redraw        ; (NATIVE is the picture from here on)
+        ld b,0                  ; each wing's key
+.k:     push bc
+        ld a,b
+        add a,a
+        add a,b
+        ld (tmp_k),a            ; its first shard
+        add a,a
+        add a,4
+        ld (tmp_x),a
+        ld a,(keys_done)
         inc b
 .kb:    rrca
         djnz .kb
         ld hl,str_online
         ld e,$A0
-        jr c,.on
+        jr c,.kp
+        ld a,(tmp_k)            ; all three shards: time to splice
+        ld b,3
+.k3:    push af
+        call shard_have
+        jr z,.kn
+        pop af
+        inc a
+        djnz .k3
+        ld hl,str_splice
+        ld e,$0B
+        jr .kp
+.kn:    pop af
         ld hl,str_offline
         ld e,$08
-.on:    ld a,(tmp_x)
-        ld c,a
-        ld a,17
+.kp:    ld a,(tmp_x)
+        ld c,20
         call print_at
         pop bc
         inc b
         ld a,b
         cp NKEYS
         jr nz,.k
-        call show_clock_at_top
-        ld a,38                 ; codes
-        ld (pr_col),a
-        ld a,$0B
-        ld (pr_ink),a
-        ld c,5
+        ld a,33                 ; the clock
+        ld c,0
+        call print_clock
+        ld c,21                 ; what she carries
         ld a,(n_sleep)
-        call put_digit
-        ld a,38
-        ld (pr_col),a
-        ld c,7
+        ld d,7
+        call .num
         ld a,(n_reset)
-        call put_digit
-        call deck_map
-        call page_show
+        ld d,15
+        call .num
+        ld a,(n_pulse)
+        ld d,23
+        call .num
+        ld a,(intel)
+        ld d,31
+        call .num
+        ld a,39
+        ld (pr_col),a
+        call logs_count
+        ld c,21
+        call put2
+        call show_all
+        ld hl,NATIVE+5*COLS*16+12 ; the other page's half of the blink: the room she's in,
+        ld bc,13*COLS           ; and the shards
+.b:     ld a,(hl)
+        cp $B0
+        ld d,$0B
+        jr z,.bs
+        cp $0D
+        ld d,$05
+        jr nz,.bn
+.bs:    ld (hl),d
+        ld a,l
+        and $F0
+        ld l,a
+        call dirty_cell
+        or 12
+        ld l,a
+.bn:    ld de,16
+        add hl,de
+        dec bc
+        ld a,b
+        or c
+        jr nz,.b
+        call present
         call wait_up
+        ld a,1
+        ld (mus_blink),a
         ld hl,mus_deck
         ld a,KEY_W
         ld b,KEY_S
         call mus_loop
+        xor a
+        ld (mus_blink),a
         ld a,KEY_S
         call scan_key
         push af
@@ -98,35 +230,119 @@ deck_page_open:
         ld a,OVL_SAVE
         jp nz,ovl_call
         jp resume_room
-
-deck_page:
-        db PG_PANEL,1,1,9,24,$0E
-        db PG_HEAD,1,3,$0D,"OVERRIDE KEYS",0
-        db PG_PANEL,1,26,9,40,$0E
-        db PG_HEAD,1,28,$0B,"STATUS",0
-        db PG_BUL,3,28
-        db PG_BUL,5,28
-        db PG_TEXT,5,30,$0F,"SLEEP",0
-        db PG_BUL,7,28
-        db PG_TEXT,7,30,$0F,"RESET",0
-        db PG_PANEL,11,1,21,40,$0E
-        db PG_HEAD,11,3,$0A,"STATION MAP",0
-        db PG_TEXT,20,3,$0B,"HERE",0
-        db PG_TEXT,20,9,$0E,"SEEN",0
-        db PG_TEXT,20,15,$0A,"CLEARED",0
-        db PG_TEXT,20,24,$08,"UNKNOWN",0
-        db PG_KEY,22,2," W ",0
-        db PG_TEXT,22,6,$0F,"BACK TO THE MISSION",0
-        db PG_KEY,22,27," S ",0
-        db PG_TEXT,22,31,$0F,"SAVE",0
-        db PG_END
-
-show_clock_at_top:
-        ld a,30                 ; HH:MM:SS in the status panel
+.num:   ld e,a
+        ld a,d
         ld (pr_col),a
         ld a,$0B
         ld (pr_ink),a
-        ld c,3
+        ld a,e
+        cp 10
+        jr c,$+4
+        ld a,9
+        jp put_digit
+
+; The top B rows of the station picture into BACK (the rest of the page keeps its own).
+station_art:
+        push bc
+        ld hl,map_far
+        ld de,NATIVE
+        call far_load
+        pop bc
+        ld hl,NATIVE
+        ld de,BACK
+.r:     push bc
+        ld b,COLS
+.c:     push bc
+        ld a,(hl)               ; colour, then 12 bytes
+        inc hl
+        ld bc,12
+        ldir
+        ld (de),a
+        ld a,e
+        and $F0
+        add a,16
+        ld e,a
+        jr nc,$+3
+        inc d
+        pop bc
+        djnz .c
+        pop bc
+        djnz .r
+        ret
+
+; Cell A of the miniatures at (row B, col C) in colour E, into BACK.  Preserves all.
+map_cell:
+        push af
+        push bc
+        push de
+        push hl
+        ld l,a
+        ld h,0
+        ld d,h
+        ld e,l
+        add hl,hl
+        add hl,de
+        add hl,hl
+        add hl,hl
+        ld de,NATIVE
+        add hl,de
+        push hl
+        ld a,c
+        ld c,b
+        call cell_addr
+        ld a,h
+        sub $40
+        ld d,a
+        ld e,l
+        pop hl
+        ld bc,12
+        ldir
+        pop hl
+        pop bc                  ; (= DE: C = colour)
+        push bc
+        ld a,c
+        ld (de),a
+        pop de
+        pop bc
+        pop af
+        ret
+
+; Room B -> its cell: row B, column C.  Uses A, HL.
+room_cell:
+        push de
+        ld a,b
+        add a,a
+        ld l,a
+        ld h,0
+        ld de,room_mapinfo
+        add hl,de
+        ld c,(hl)
+        inc hl
+        ld b,(hl)
+        pop de
+        ret
+
+; A = data logs read.
+logs_count:
+        ld hl,logs_got
+        ld bc,$0300
+.y:     ld a,(hl)
+.i:     or a
+        jr z,.n
+        add a,a
+        jr nc,.i
+        inc c
+        jr .i
+.n:     inc hl
+        djnz .y
+        ld a,c
+        ret
+
+; HH:MM:SS at (row C, column A).
+print_clock:
+        ld (pr_col),a
+        ld a,$0B
+        ld (pr_ink),a
         ld a,(clk_h)
         call put2
         ld a,':'
@@ -138,77 +354,30 @@ show_clock_at_top:
         ld a,(clk_s)
         jp put2
 
-; The station: shaft lines with letters, room tags coloured by what you know.
-deck_map:
-        ld b,0                  ; shafts: a letter over a pair of rails
-.sh:    push bc
-        ld a,b
-        ld c,a
-        add a,a
-        add a,c
-        add a,4                 ; x = 4 + 3s
-        ld (tmp_x),a
-        ld (pr_col),a
-        ld a,$0C
-        ld (pr_ink),a
-        ld a,b
-        add a,'A'
-        ld c,12
-        call put_char
-        ld c,13
-.ln:    push bc
-        ld b,c
-        ld a,(tmp_x)
-        ld c,a
-        ld a,T_SHAFTW
-        ld e,$04
-        call put_tile
-        pop bc
-        inc c
-        ld a,c
-        cp 20
-        jr nz,.ln
-        pop bc
-        inc b
-        ld a,b
-        cp NSHAFTS
-        jr nz,.sh
-        ld b,0                  ; rooms: a block each, coloured by what you know
-.rm:    push bc
-        ld a,b
-        add a,a
-        ld l,a
-        ld h,0
-        ld de,room_mapinfo
-        add hl,de
-        ld c,(hl)               ; column
-        inc hl
-        ld a,(hl)
-        push af                 ; row
-        call room_ink
-        ld e,a
-        pop af
-        ld b,a
-        ld a,T_SLOT_ON
-        call put_tile
-        pop bc
-        inc b
-        ld a,b
-        cp NROOMS
-        jr nz,.rm
-        ret
-
-; A = the map ink for room B: here yellow, cleared green, seen cyan, unknown grey.
+; Room B (visited): E = its colour, carry if every fitting in it has been searched.
+; Here = black on yellow.  Preserves B.
 room_ink:
+        push bc
+        ld a,b
+        ld hl,room_wing
+        add a,l
+        ld l,a
+        jr nc,$+3
+        inc h
+        ld e,(hl)
+        ld d,0
+        ld hl,wing_lit
+        add hl,de
+        ld e,(hl)
+        ld a,(gmode)
+        or a
+        jr nz,.nh
         ld a,(cur_room)
         cp b
-        ld a,$0B
-        ret z
-        call visited_bit
-        ld a,$08
-        ret z
-        push bc                 ; count its searched fittings
-        ld a,b
+        jr nz,.nh
+        ld e,$B0
+.nh:    push de
+        ld a,b                  ; count its searched fittings
         add a,a
         add a,a
         ld l,a
@@ -233,13 +402,16 @@ room_ink:
         ld l,a
         jr nc,$+3
         inc h
+        ld a,(hl)               ; (a room with nothing to search gets no tick)
+        or a
+        jr z,.no
         ld a,c
         cp (hl)
+        ccf                     ; carry = searched >= fittings
+.no:    pop de
         pop bc
-        ld a,$0A
-        ret nc
-        ld a,$0E
         ret
+wing_lit: db $4F,$2B,$6F,$3B,$5F,$1F
 
 title_page_open:
         ld sp,STACKTOP
@@ -327,9 +499,10 @@ title_page:
         db PG_KEY,18,21," S ",0
         db PG_KEY,18,24," R ",0
         db PG_TEXT,18,28,$0F,"SLEEP/RESET",0
-        db PG_TEXT,19,4,$08,"OR THE ARROW KEYS",0
-        db PG_KEY,19,27,"ESC",0
-        db PG_TEXT,19,31,$08,"PAUSE",0
+        db PG_KEY,19,4," E ",0
+        db PG_TEXT,19,8,$0F,"STUN PULSE",0
+        db PG_KEY,19,21," ESC ",0
+        db PG_TEXT,19,27,$0F,"PAUSE",0
         db PG_KEY,22,3," L ",0
         db PG_TEXT,22,7,$08,"LOAD A SAVED GAME",0
         db PG_BUL,21,10
@@ -359,20 +532,8 @@ end_common:
         ld hl,report_page
         call page_run
         ld a,27                 ; time left
-        ld (pr_col),a
-        ld a,$0B
-        ld (pr_ink),a
         ld c,11
-        ld a,(clk_h)
-        call put2
-        ld a,':'
-        call put_c1
-        ld a,(clk_m)
-        call put2
-        ld a,':'
-        call put_c1
-        ld a,(clk_s)
-        call put2
+        call print_clock
         ld a,33                 ; keys online
         ld (pr_col),a
         ld c,13
@@ -385,16 +546,22 @@ end_common:
         jr nz,.kc
         ld a,b
         call put_digit
-        ld a,33
+        ld a,30
         ld (pr_col),a
         ld c,15
-        ld a,(searches)
+        call logs_count
+        ld c,15
         call put2
         ld a,33
         ld (pr_col),a
         ld c,17
         ld a,(deaths)
         call put2
+        ld hl,(end_tune)        ; won: her rank
+        ld de,mus_win
+        or a
+        sbc hl,de
+        call z,rank_show
         call page_show
         ld a,(end_say)
         call say
@@ -425,35 +592,64 @@ report_page:
         db PG_TEXT,13,10,$0F,"KEYS ONLINE",0
         db PG_TEXT,13,34,$0F,"/6",0
         db PG_BUL,15,8
-        db PG_TEXT,15,10,$0F,"SEARCHES",0
+        db PG_TEXT,15,10,$0F,"DATA LOGS",0
+        db PG_TEXT,15,32,$0F,"/18",0
         db PG_BUL,17,8
         db PG_TEXT,17,10,$0F,"DEATHS",0
         db PG_KEY,22,13," SPACE ",0
         db PG_TEXT,22,21,$0F,"TO GO AGAIN",0
         db PG_END
 
-str_deck:    db "WRIST-DECK",0
-str_keys:    db "OVERRIDE KEYS",0
-str_key:     db "KEY ",0
+; Rank: 3 points an hour left, a point a log, 5 a level, less one a death.
+rank_show:
+        call logs_count
+        ld b,a
+        ld a,(clk_h)
+        ld c,a
+        add a,a
+        add a,c
+        add a,b
+        ld b,a
+        ld a,(skill)
+        ld c,a
+        add a,a
+        add a,a
+        add a,c
+        add a,b
+        ld hl,deaths
+        sub (hl)
+        jr nc,$+3
+        xor a
+        ld hl,rank0
+        cp 12
+        jr c,.r
+        ld hl,rank1
+        cp 22
+        jr c,.r
+        ld hl,rank2
+        cp 34
+        jr c,.r
+        ld hl,rank3
+.r:     push hl
+        ld hl,str_rank
+        ld a,10
+        ld c,19
+        ld e,$0F
+        call print_at
+        pop hl
+        ld a,19
+        ld c,19
+        ld e,$0B
+        jp print_at
+str_rank:    db "RANK",0
+rank0:       db "FIELD AGENT",0
+rank1:       db "SENIOR AGENT",0
+rank2:       db "MASTER AGENT",0
+rank3:       db "GHOST OF HALCYON",0
 str_online:  db "ONLINE",0
-str_blank14: db "              ",0
+str_splice:  db "SPLICE",0
 str_offline: db "------",0
-str_codes:   db "SLEEP CODES ",0
-str_codes2:  db "   RESET CODES ",0
-str_map:     db "STATION MAP",0
-str_back:    db "W  BACK TO THE MISSION",0
-str_splice:  db "SPLICE OVERRIDE KEY ",0
-str_sp_help: db "1  2  3  TURN A SHARD",0
-str_sp_help2: db "X  LEAVE THE TERMINAL",0
-str_sp_ghost: db "MATCH THE CIRCUIT:",0
-str_won1:    db "MERIDIAN  OFFLINE",0
-str_won2:    db "THE GRID IS SAFE, AGENT.",0
-str_won3:    db "TIME TO SPARE",0
-str_lost1:   db "THE GRID WENT DARK",0
-str_lost2:   db "MERIDIAN'S BLACKOUT PROTOCOL RAN.",0
-str_stats:   db "SEARCHES ",0
-str_stats2:  db "   DEATHS ",0
+str_blank14: db "              ",0
 str_novoice: db "NO VOICE: DISK UNREADABLE",0
-str_again:   db "PRESS SPACE",0
         include "music_ov1.inc"
         include "mapinfo.inc"

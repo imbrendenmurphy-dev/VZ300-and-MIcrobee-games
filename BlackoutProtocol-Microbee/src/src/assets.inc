@@ -1,7 +1,7 @@
 CORE_BASE equ 4
-PACK1_BASE equ 9
-PACK2_BASE equ 10
-PACK3_BASE equ 11
+PACK1_BASE equ 10
+PACK2_BASE equ 11
+PACK3_BASE equ 12
 ycell:
         db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$01,$01,$01
         db $01,$01,$01,$01,$01,$01,$01,$01,$02,$02,$02,$02,$02,$02,$02,$02
@@ -129,7 +129,7 @@ tiles:
         db $FF,$00,$A4,$00,$22,$00,$00,$00,$00,$00,$00,$00
         db $FF,$AA,$FF,$AA,$FF,$00,$00,$00,$00,$00,$00,$00
         db $00,$00,$00,$00,$7E,$FF,$BD,$7E,$18,$18,$18,$08
-        db $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00
+        db $00,$62,$95,$08,$00,$22,$5D,$80,$00,$C6,$29,$10
         db $81,$42,$42,$24,$18,$18,$18,$18,$24,$42,$42,$81
         db $3C,$18,$18,$18,$18,$18,$3C,$18,$18,$18,$18,$18
         db $FF,$81,$42,$24,$24,$18,$18,$18,$18,$18,$18,$18
@@ -202,7 +202,7 @@ room_far:
         db CORE_BASE+0
         dw $2F4A,1567
         db PACK3_BASE+0
-        dw $0010,1666
+        dw $0010,1669
         db PACK1_BASE+0
         dw $0010,771
         db PACK1_BASE+0
@@ -268,13 +268,13 @@ room_far:
         db PACK2_BASE+0
         dw $4A8B,1493
         db PACK3_BASE+0
-        dw $0692,1512
+        dw $0695,1512
         db PACK3_BASE+0
-        dw $0C7A,1199
+        dw $0C7D,1199
         db PACK3_BASE+0
-        dw $1129,1230
+        dw $112C,1230
         db PACK3_BASE+0
-        dw $15F7,1137
+        dw $15FA,1137
 tile_flags:
         db $00,$00,$00,$01,$01,$01,$00,$00,$00,$00,$00,$00,$00,$02,$00,$02
         db $00,$02,$00,$02,$00,$02,$00,$02,$02,$00,$00,$00,$00,$01,$00,$00
@@ -313,35 +313,37 @@ shaft_far:
 combo_src:
         dw tiles+24,tiles+24,tiles+72,tiles+72,tiles+336,tiles+336,tiles+120,tiles+120
         dw tiles+0,tiles+0,tiles+24,tiles+96,tiles+24,tiles+0,tiles+72,tiles+0
-        dw tiles+96,tiles+0,tiles+336,tiles+0,tiles+120,tiles+0,tiles+0,tiles+36
+        dw tiles+336,tiles+0,tiles+96,tiles+0,tiles+120,tiles+0,tiles+0,tiles+36
         dw tiles+36,tiles+24,tiles+36,tiles+72,tiles+36,tiles+336,tiles+36,tiles+120
-        dw tiles+24,tiles+528,tiles+72,tiles+528,tiles+528,tiles+24,tiles+528,tiles+72
-        dw tiles+948,tiles+948,tiles+936,tiles+936,tiles+936,tiles+96,tiles+948,tiles+96
-        dw tiles+948,tiles+0,tiles+936,tiles+0,tiles+36,tiles+948,tiles+36,tiles+936
-        dw tiles+948,tiles+528,tiles+936,tiles+528,tiles+528,tiles+948,tiles+528,tiles+936
-        dw tiles+996,tiles+996,tiles+996,tiles+96,tiles+996,tiles+0,tiles+36,tiles+996
-        dw tiles+996,tiles+528,tiles+528,tiles+996,tiles+1032,tiles+1032,tiles+1056,tiles+1056
-        dw tiles+1044,tiles+1044,tiles+1032,tiles+96,tiles+1032,tiles+0,tiles+1056,tiles+0
-        dw tiles+1044,tiles+0,tiles+36,tiles+1032,tiles+36,tiles+1056,tiles+36,tiles+1044
-        dw tiles+1032,tiles+528,tiles+1056,tiles+528,tiles+1044,tiles+528,tiles+528,tiles+1032
-        dw tiles+528,tiles+1056,tiles+528,tiles+1044,tiles+1128,tiles+1128,tiles+1116,tiles+1092
-        dw tiles+1104,tiles+1116,tiles+1092,tiles+1104,tiles+1104,tiles+96,tiles+1128,tiles+96
-        dw tiles+1128,tiles+0,tiles+1104,tiles+0,tiles+1092,tiles+0,tiles+1116,tiles+0
-        dw tiles+36,tiles+1128,tiles+36,tiles+1092,tiles+36,tiles+1116,tiles+36,tiles+1104
-        dw tiles+1128,tiles+528,tiles+1092,tiles+528,tiles+1116,tiles+528,tiles+1104,tiles+528
-        dw tiles+528,tiles+1128,tiles+528,tiles+1116,tiles+528,tiles+1104,tiles+528,tiles+1092
-        dw tiles+1116,tiles+96,tiles+1092,tiles+96,tiles+1224,tiles+1200,tiles+1200,tiles+1200
-        dw tiles+1200,tiles+1224,tiles+1212,tiles+1212,tiles+1200,tiles+96,tiles+1200,tiles+0
-        dw tiles+1224,tiles+0,tiles+1212,tiles+0,tiles+36,tiles+1200,tiles+36,tiles+1224
-        dw tiles+36,tiles+1212,tiles+1200,tiles+528,tiles+1224,tiles+528,tiles+1212,tiles+528
-        dw tiles+528,tiles+1224,tiles+528,tiles+1200,tiles+528,tiles+1212,tiles+1224,tiles+96
+        dw tiles+24,tiles+528,tiles+72,tiles+528,tiles+336,tiles+528,tiles+528,tiles+24
+        dw tiles+528,tiles+72,tiles+528,tiles+336,tiles+948,tiles+948,tiles+936,tiles+936
+        dw tiles+936,tiles+96,tiles+948,tiles+96,tiles+948,tiles+0,tiles+936,tiles+0
+        dw tiles+36,tiles+948,tiles+36,tiles+936,tiles+948,tiles+528,tiles+936,tiles+528
+        dw tiles+528,tiles+948,tiles+528,tiles+936,tiles+996,tiles+996,tiles+996,tiles+96
+        dw tiles+996,tiles+0,tiles+36,tiles+996,tiles+996,tiles+528,tiles+528,tiles+996
+        dw tiles+1032,tiles+1032,tiles+1056,tiles+1056,tiles+1044,tiles+1044,tiles+1032,tiles+96
+        dw tiles+1032,tiles+0,tiles+1056,tiles+0,tiles+1044,tiles+0,tiles+36,tiles+1032
+        dw tiles+36,tiles+1056,tiles+36,tiles+1044,tiles+1032,tiles+528,tiles+1056,tiles+528
+        dw tiles+1044,tiles+528,tiles+528,tiles+1032,tiles+528,tiles+1056,tiles+528,tiles+1044
+        dw tiles+1128,tiles+1128,tiles+1116,tiles+1092,tiles+1104,tiles+1116,tiles+1092,tiles+1104
+        dw tiles+1104,tiles+96,tiles+1128,tiles+96,tiles+1128,tiles+0,tiles+1104,tiles+0
+        dw tiles+1092,tiles+0,tiles+1116,tiles+0,tiles+36,tiles+1128,tiles+36,tiles+1092
+        dw tiles+36,tiles+1116,tiles+36,tiles+1104,tiles+1128,tiles+528,tiles+1092,tiles+528
+        dw tiles+1116,tiles+528,tiles+1104,tiles+528,tiles+528,tiles+1128,tiles+528,tiles+1116
+        dw tiles+528,tiles+1104,tiles+528,tiles+1092,tiles+1116,tiles+96,tiles+1092,tiles+96
+        dw tiles+1224,tiles+1200,tiles+1200,tiles+1200,tiles+1200,tiles+1224,tiles+1212,tiles+1212
+        dw tiles+1200,tiles+96,tiles+1200,tiles+0,tiles+1224,tiles+0,tiles+1212,tiles+0
+        dw tiles+36,tiles+1200,tiles+36,tiles+1224,tiles+36,tiles+1212,tiles+1200,tiles+528
+        dw tiles+1224,tiles+528,tiles+1212,tiles+528,tiles+528,tiles+1224,tiles+528,tiles+1200
+        dw tiles+528,tiles+1212,tiles+1224,tiles+96
 combo_a:
-        db $02,$06,$1C,$0A,$00,$02,$02,$06,$08,$1C,$0A,$00,$03,$03,$03,$03
-        db $02,$06,$2C,$2C,$4F,$4E,$4E,$4F,$4F,$4E,$03,$03,$4F,$4E,$2C,$2C
-        db $53,$53,$53,$03,$53,$2C,$56,$58,$57,$56,$56,$58,$57,$03,$03,$03
-        db $56,$58,$57,$2C,$2C,$2C,$5E,$5D,$5C,$5B,$5C,$5E,$5E,$5C,$5B,$5D
-        db $03,$03,$03,$03,$5E,$5B,$5D,$5C,$2C,$2C,$2C,$2C,$5D,$5B,$66,$64
-        db $64,$65,$64,$64,$66,$65,$03,$03,$03,$64,$66,$65,$2C,$2C,$2C,$66
+        db $02,$06,$1C,$0A,$00,$02,$02,$06,$1C,$08,$0A,$00,$03,$03,$03,$03
+        db $02,$06,$1C,$2C,$2C,$2C,$4F,$4E,$4E,$4F,$4F,$4E,$03,$03,$4F,$4E
+        db $2C,$2C,$53,$53,$53,$03,$53,$2C,$56,$58,$57,$56,$56,$58,$57,$03
+        db $03,$03,$56,$58,$57,$2C,$2C,$2C,$5E,$5D,$5C,$5B,$5C,$5E,$5E,$5C
+        db $5B,$5D,$03,$03,$03,$03,$5E,$5B,$5D,$5C,$2C,$2C,$2C,$2C,$5D,$5B
+        db $66,$64,$64,$65,$64,$64,$66,$65,$03,$03,$03,$64,$66,$65,$2C,$2C
+        db $2C,$66
 room_door:
         db $00,$00,$15,$01,$00,$15
         db $00,$01,$15,$01,$01,$0D
@@ -390,13 +392,50 @@ room_door:
         db $0A,$01,$07,$0B,$01,$15
         db $0A,$02,$0D,$0B,$02,$0D
         db $0A,$03,$15,$0B,$03,$0E
-room_nfits:
-        db $0C,$16,$16,$0D,$11,$11,$0C,$10,$06,$09,$00,$11,$0E,$0C,$0B,$0B
-        db $09,$10,$0C,$0E,$0F,$0B,$0F,$0B,$0C,$0D,$10,$0E,$09,$15,$13,$13
-        db $0C,$14,$13,$0E,$0D,$0C,$12,$0A,$10,$0A,$0F,$0D,$12,$17,$0A
+map_far: db CORE_BASE+1
+        dw $0000,13104
+minis_far: db CORE_BASE+1
+        dw $3330,2292
+logs_far:
+        db CORE_BASE+1
+        dw $3C24,123
+        db CORE_BASE+1
+        dw $3C9F,130
+        db CORE_BASE+1
+        dw $3D21,126
+        db CORE_BASE+1
+        dw $3D9F,119
+        db CORE_BASE+1
+        dw $3E16,118
+        db CORE_BASE+1
+        dw $3E8C,129
+        db CORE_BASE+1
+        dw $3F0D,127
+        db CORE_BASE+1
+        dw $3F8C,122
+        db CORE_BASE+1
+        dw $4006,125
+        db CORE_BASE+1
+        dw $4083,126
+        db CORE_BASE+1
+        dw $4101,130
+        db CORE_BASE+1
+        dw $4183,109
+        db CORE_BASE+1
+        dw $41F0,123
+        db CORE_BASE+1
+        dw $426B,118
+        db CORE_BASE+1
+        dw $42E1,134
+        db CORE_BASE+1
+        dw $4367,113
+        db CORE_BASE+1
+        dw $43D8,124
+        db CORE_BASE+1
+        dw $4454,113
 tone_rooms:
         db $05,$0E,$15,$1D,$29,$2D
-NCOMBOS equ 96
+NCOMBOS equ 98
 NLEVELS equ 4
 SHAFT_REC equ 60
 NROOMS equ 47
@@ -405,171 +444,171 @@ NKEYS equ 6
 SHARDS_PER_KEY equ 3
 CORE_ROOM equ 10
 robot_vt:
-        db CORE_BASE+0
-        dw $5645
-        db CORE_BASE+0
-        dw $5B45
-        db CORE_BASE+0
-        dw $6045
-        db CORE_BASE+0
-        dw $6545
-        db CORE_BASE+0
-        dw $6A45
-        db CORE_BASE+0
-        dw $6F45
-        db CORE_BASE+0
-        dw $7445
-        db CORE_BASE+0
-        dw $7945
         db CORE_BASE+1
+        dw $44C5
+        db CORE_BASE+1
+        dw $49C5
+        db CORE_BASE+1
+        dw $4EC5
+        db CORE_BASE+1
+        dw $53C5
+        db CORE_BASE+1
+        dw $58C5
+        db CORE_BASE+1
+        dw $5DC5
+        db CORE_BASE+1
+        dw $62C5
+        db CORE_BASE+1
+        dw $67C5
+        db CORE_BASE+1
+        dw $6CC5
+        db CORE_BASE+1
+        dw $71C5
+        db CORE_BASE+1
+        dw $76C5
+        db CORE_BASE+2
         dw $0000
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $0500
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $0A00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $0F00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $1400
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $1900
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $1E00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $2300
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $2800
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $2D00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $3200
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $3700
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $3C00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $4100
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $4600
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $4B00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $5000
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $5500
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $5A00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $5F00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $6400
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $6900
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $6E00
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $7300
-        db CORE_BASE+1
+        db CORE_BASE+2
         dw $7800
-        db CORE_BASE+2
+        db CORE_BASE+3
         dw $0000
-        db CORE_BASE+2
+        db CORE_BASE+3
         dw $0500
-        db CORE_BASE+2
+        db CORE_BASE+3
         dw $0A00
-        db CORE_BASE+2
+        db CORE_BASE+3
         dw $0F00
-        db CORE_BASE+2
-        dw $1400
-        db CORE_BASE+2
-        dw $1900
-        db CORE_BASE+2
-        dw $1E00
 spark_vt:
-        db CORE_BASE+2
-        dw $2300
-        db CORE_BASE+2
-        dw $2480
+        db CORE_BASE+3
+        dw $1400
+        db CORE_BASE+3
+        dw $1580
 hazard_vt:
-        db CORE_BASE+2
-        dw $2600
-        db CORE_BASE+2
-        dw $2C00
-        db CORE_BASE+2
-        dw $3200
-        db CORE_BASE+2
-        dw $3800
+        db CORE_BASE+3
+        dw $1700
+        db CORE_BASE+3
+        dw $1D00
+        db CORE_BASE+3
+        dw $2300
+        db CORE_BASE+3
+        dw $2900
 wren_vt:
-        db CORE_BASE+2
-        dw $3E00
-        db CORE_BASE+2
-        dw $4400
-        db CORE_BASE+2
-        dw $4A00
-        db CORE_BASE+2
-        dw $5000
-        db CORE_BASE+2
-        dw $5600
-        db CORE_BASE+2
-        dw $5C00
-        db CORE_BASE+2
-        dw $6200
-        db CORE_BASE+2
-        dw $6800
-        db CORE_BASE+2
-        dw $6E00
-        db CORE_BASE+2
-        dw $7400
-        db CORE_BASE+2
-        dw $7A00
         db CORE_BASE+3
+        dw $2F00
+        db CORE_BASE+3
+        dw $3500
+        db CORE_BASE+3
+        dw $3B00
+        db CORE_BASE+3
+        dw $4100
+        db CORE_BASE+3
+        dw $4700
+        db CORE_BASE+3
+        dw $4D00
+        db CORE_BASE+3
+        dw $5300
+        db CORE_BASE+3
+        dw $5900
+        db CORE_BASE+3
+        dw $5F00
+        db CORE_BASE+3
+        dw $6500
+        db CORE_BASE+3
+        dw $6B00
+        db CORE_BASE+3
+        dw $7100
+        db CORE_BASE+3
+        dw $7700
+        db CORE_BASE+4
         dw $0000
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $0600
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $0C00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $1200
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $1800
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $1E00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $2400
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $2A00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $3000
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $3600
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $3C00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $4200
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $4800
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $4E00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $5400
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $5A00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $6000
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $6600
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $6C00
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $7200
-        db CORE_BASE+3
+        db CORE_BASE+4
         dw $7800
-        db CORE_BASE+4
+        db CORE_BASE+5
         dw $0000
-        db CORE_BASE+4
-        dw $0600
-        db CORE_BASE+4
-        dw $0C00
 F_STAND equ 0
 F_RUN equ 1
 F_TURN equ 11
@@ -577,6 +616,10 @@ F_VAULT equ 14
 F_FALL equ 25
 F_SEARCH equ 27
 F_DIE equ 31
+wren_inks:
+        db $FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE
+        db $FF,$EF,$EF,$FF,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE,$FE
+        db $FE,$FE,$FF
 F_COUNT equ 35
 RUN_FRAMES equ 10
 vault_dy:
@@ -588,15 +631,15 @@ vault_dy_lg:
         db $E3,$E2,$E1,$E0,$E0,$DF,$DF,$DE,$DE,$DE,$DE,$DE,$DE,$DF,$DF,$E0
         db $E0,$E1,$E2,$E3,$E4,$E5,$E6,$E8,$E9,$EB,$EC,$EE,$F0,$F2,$F4,$F6
         db $F8,$FB,$FD,$00
-logo_far: db CORE_BASE+4
-        dw $1200,901
-title_far: db CORE_BASE+4
-        dw $1585,1278
+logo_far: db CORE_BASE+5
+        dw $0600,901
+title_far: db CORE_BASE+5
+        dw $0985,1278
 speech_far:
         db PACK3_BASE+0
-        dw $1A68,11268
+        dw $1A6B,11268
         db PACK3_BASE+0
-        dw $466C,13481
+        dw $466F,13481
         db PACK3_BASE+1
         dw $0000,2938
         db PACK3_BASE+1

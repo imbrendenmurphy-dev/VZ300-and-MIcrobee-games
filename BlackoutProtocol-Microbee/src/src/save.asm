@@ -31,18 +31,6 @@ slot_write:
         ld c,34                 ; BDOS write random
         jp cpm_io
 
-; Z if SAVE_BUF holds a save.
-save_valid:
-        ld hl,SAVE_BUF
-        ld de,save_magic
-        ld b,4
-.c:     ld a,(de)
-        cp (hl)
-        ret nz
-        inc hl
-        inc de
-        djnz .c
-        ret                     ; (Z = valid)
 save_magic: db "BPS1"
 
 ; The game as it stands -> SAVE_BUF.
@@ -91,32 +79,6 @@ save_pack:
         ld bc,game_vars_end-game_vars
         ldir
         ret
-
-; SAVE_BUF -> the game, and into the room it was saved in.  Never returns.
-save_restore:
-        ld hl,SAVE_BUF+SV_VARS
-        ld de,game_vars
-        ld bc,game_vars_end-game_vars
-        ldir
-        ld hl,SAVE_BUF+SV_CLK
-        ld de,clk_h
-        ld bc,3
-        ldir
-        ld a,(SAVE_BUF+SV_WINGS)
-        ld (wings_seen),a
-        ld a,(SAVE_BUF+SV_HOUR)
-        ld (said_hour),a
-        ld a,(SAVE_BUF+SV_SKILL)
-        ld (skill),a
-        call skill_apply
-        ld hl,0                 ; asleep robots don't stay asleep across a load
-        ld (sleep_t),hl
-        ld sp,STACKTOP
-        ld a,(SAVE_BUF+SV_SIDE)
-        ld b,a
-        ld a,(SAVE_BUF+SV_ROOM)
-        call enter_room
-        jp loop
 
 ; Autosave into slot 0 (when a key comes online).
 autosave:

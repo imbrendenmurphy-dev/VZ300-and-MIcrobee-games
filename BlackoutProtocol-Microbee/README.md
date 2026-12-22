@@ -12,6 +12,8 @@ MERIDIAN's core.
 
 ![Title](screenshots/01_title.png)
 
+![Station map](screenshots/14_station_map.png)
+
 ## Running it
 
 1. Put `release/BLACKOUT.DS8` in drive A (keep it writable, since saved games go on it).
@@ -33,6 +35,7 @@ In the uBonPC emulator, `src/play.bat` boots the disk.
 | `SPACE` | vault (a forward somersault over robots and gaps) |
 | `W` | wrist-deck: map, keys, shards, codes, time; `S` there to save |
 | `S` / `R` at a security terminal | use a SLEEP code (robots off 20 s) / a RESET code (lift pads back) |
+| `E` | fire a stun pulse, if you've found one: the room's robots freeze for 6 s |
 | `ESC` | pause (`Y` quits to the title) |
 | `L` (title) | load a saved game |
 
@@ -42,8 +45,17 @@ In the uBonPC emulator, `src/play.bat` boots the disk.
   Observatory and the MERIDIAN Core. They're joined by twelve smoothly
   scrolling lift shafts, one room-height per floor, and each wing has its own
   architecture (shafts included), so they look different even on a mono screen.
-- **Searching**: stand at a piece of furniture and hold `Q`. It might hide a
-  shard, a SLEEP or RESET code, or nothing. Searched furniture is half-toned.
+- **Searching**: stand at a piece of furniture and hold `Q`. Every
+  piece holds something. Most hold *intel*, and eight pieces mark a missing shard
+  on the station map. Furniture a robot guards holds the best finds: stun
+  pulses and five minutes back on the clock. There are also SLEEP and
+  RESET codes, and 18 *data logs* that tell the station's story. Searched
+  furniture is half-toned.
+- **The station map** (`W`): a cutaway of the whole station. Each room you've
+  visited is a miniature of its real layout. Your position blinks, gems mark
+  known shards, and ticks mark rooms searched out.
+- **Rank**: finishing earns one of four ranks, from the time left, data logs,
+  level and deaths.
 - **Robots**: patrols, zappers, hunters and sentries, plus steam vents and
   laser gates. They zap at close range when you're in front of them. Watch
   their patterns, vault them, change floors, or put them to sleep from a

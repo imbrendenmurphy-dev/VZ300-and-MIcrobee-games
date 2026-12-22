@@ -547,9 +547,13 @@ show_all:
         ld (cur_end),hl
         ld hl,DIRTY_PREV
         ld (prev_end),hl
-        call .page
+        call show_page
         call swap_hidden
-        call .page
+        call show_page
+        call page_flip
+        jp blank_off
+; Show the hidden page.
+page_flip:
         ld a,12                 ; show this one, draw into the other
         out ($0C),a
         ld a,(pagebase+1)
@@ -558,9 +562,8 @@ show_all:
         out ($0C),a
         ld a,(pagebase)
         out ($0D),a
-        call swap_hidden
-        jp blank_off
-.page:  ld b,0
+        jp swap_hidden
+show_page:  ld b,0
         ld c,ROOM_ROWS-1
         call map_identity
         jp blit_page

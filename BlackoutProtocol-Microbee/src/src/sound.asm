@@ -79,6 +79,9 @@ mus_play:
         jp .it                  ; 10
 .done:  xor a
         out (SPK),a
+        ld a,(mus_blink)        ; the station map blinks in time with its tune
+        or a
+        call nz,page_flip
         pop hl
         ld a,(mus_key)
         or a

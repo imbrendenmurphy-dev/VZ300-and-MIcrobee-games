@@ -144,7 +144,7 @@ def build_room(G, wing, name, rng, splice, solid_tiles):
                 a = rng.randint(c0, max(c0, c1 - 8)); b_ = min(c1, a + rng.randint(6, 11))
                 for rr in (f - 2, f - 1):
                     for c in range(a, b_ + 1):
-                        if r.t[rr][c] == 'empty': r.put(rr, c, 'mist', 0, C['GREEN'])
+                        if r.t[rr][c] == 'empty': r.put(rr, c, 'mist', C['BGREEN'], 0)
         if wing == 3:            # steam vents in the floor
             for f, c0, c1 in rng.sample(long_segs, min(2, len(long_segs))):
                 c = rng.randint(c0 + 2, c1 - 2)

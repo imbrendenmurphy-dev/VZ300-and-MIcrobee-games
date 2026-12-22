@@ -2,7 +2,8 @@
 ; What Wren finds and uses: fittings (searchable furniture) and their contents,
 ; searched marks, security terminals (SLEEP / RESET codes), the inventory.
 ; Room record parts in STAGE: +8 robots, +10 fittings (n, then row, col, item).
-; Items: 0 nothing, $10+k shard k, $20 SLEEP code, $30 RESET code.
+; Items: 0 intel, 1 five minutes, 2 pulse, 8+n data log n, $20 SLEEP code,
+; $30 RESET code, $40+k shard k.
 ; ---------------------------------------------------------------------------
 WS_TERM  equ 6
 WS_DEAD  equ 7
@@ -247,6 +248,7 @@ loot_found:
         inc hl
         inc hl
         ld a,(hl)               ; the item
+        ld (tmp_item),a
         push af
         ld a,(srch_row)
         ld b,a
@@ -257,8 +259,9 @@ loot_found:
         inc (hl)
         pop af
         or a
-        jr z,.empty
+        jp z,.intel
         cp $20
+        jr c,.extra
         jr z,.sleep
         cp $30
         jr z,.reset
@@ -293,6 +296,111 @@ loot_found:
         ld hl,str_greset
         jp msg_show
 .empty: ld hl,str_nothing
+        jp msg_show
+.extra: call sfx_found
+        ld a,(tmp_item)
+        dec a
+        jr z,.time
+        dec a
+        jr z,.pulse
+        sub 6                   ; a data log: note it and read it
+        ld (tmp_k),a
+        ld hl,logs_got
+        call flag_bit
+        or (hl)
+        ld (hl),a
+        ld a,OVL_LOG
+        jp ovl_call
+.pulse: ld hl,n_pulse
+        inc (hl)
+        ld hl,str_pulse
+        jp msg_show
+.time:  ld hl,clk_m             ; five minutes back on the clock
+        ld a,(hl)
+        add a,5
+        cp 60
+        jr c,.tm
+        sub 60
+        ld (hl),a
+        ld hl,clk_h
+        ld a,(hl)
+        inc a
+.tm:    ld (hl),a
+        call show_clock
+        ld hl,str_time
+        jp msg_show
+; A piece of intel: the eighth puts a missing shard on the map (this wing's first).
+.intel: ld hl,intel
+        inc (hl)
+        ld a,(hl)
+        cp 8
+        jr nc,.fix
+        add a,'0'
+        ld (str_intel+6),a
+        call sfx_tick
+        ld hl,str_intel
+        jp msg_show
+.fix:   ld (hl),0
+        call sfx_found
+        ld a,(cur_room)
+        ld hl,room_wing
+        add a,l
+        ld l,a
+        jr nc,$+3
+        inc h
+        ld a,(hl)
+        ld c,a
+        add a,a
+        add a,c
+        ld c,a                  ; the wing's first shard
+        ld b,18
+.lk:    ld a,c
+        call shard_have
+        jr nz,.nxt
+        push bc
+        ld a,c
+        ld hl,located
+        call flag_bit
+        ld b,a
+        and (hl)
+        ld a,b
+        pop bc
+        jr nz,.nxt
+        or (hl)
+        ld (hl),a
+        ld hl,str_fix
+        jp msg_show
+.nxt:   inc c
+        ld a,c
+        cp 18
+        jr c,$+4
+        ld c,0
+        djnz .lk
+        jr .time                ; nothing left to find: time instead
+
+; E: a pulse stuns every robot in the room for a few seconds, no terminal needed.
+KEY_E equ 5
+PULSE_FRAMES equ 300
+pulse_key:
+        ld a,(n_pulse)
+        or a
+        ret z
+        ld a,(nrob)
+        or a
+        ret z
+        ld hl,(sleep_t)
+        ld a,h
+        or l
+        ret nz
+        ld a,KEY_E
+        call scan_key
+        ret z
+        ld hl,n_pulse
+        dec (hl)
+        ld hl,PULSE_FRAMES
+        ld (sleep_t),hl
+        call sfx_sleep
+        ld hl,str_asleep
         jp msg_show
 
 ; HL = the byte holding shard A's flag, A = its mask.
@@ -422,6 +530,11 @@ pads_reset:
         ret
 
 str_nothing: db "NOTHING HERE",0
+str_time:    db "+5 MINUTES",0
+str_pulse:   db "PULSE: KEY E",0
+str_intel:   db "INTEL n/8",0
+str_fix:     db "SHARD ON MAP",0
+tmp_item:    db 0
 str_shard:   db "SHARD n FOUND",0
 str_gsleep:  db "SLEEP CODE",0
 str_greset:  db "RESET CODE",0

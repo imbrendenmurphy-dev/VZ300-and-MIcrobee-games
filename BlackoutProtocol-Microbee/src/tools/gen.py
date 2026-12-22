@@ -187,7 +187,7 @@ tile('convl', ["XXXXXXXX", "X.X..X.X", ".X.XX.X.", "XXXXXXXX", ".X...X..", "X...
 tile('ice', ["XXXXXXXX", "........", "X.X..X..", "........", "..X...X.", E, E, E, E, E, E, E], WHITE)
 tile('ventf', ["XXXXXXXX", "X.X.X.X.", "XXXXXXXX", "X.X.X.X.", "XXXXXXXX", E, E, E, E, E, E, E], GREY)
 tile('lasem', [E, E, E, E, ".XXXXXX.", "XXXXXXXX", "X.XXXX.X", ".XXXXXX.", "...XX...", "...XX...", "...XX...", "....X..."], BRED)
-tile('mist', E, BLACK)
+tile('mist', ["........", ".XX...X.", "X..X.X.X", "....X...", "........", "..X...X.", ".X.XXX.X", "X.......", "........", "XX...XX.", "..X.X..X", "...X...."], BGREEN)
 
 # --- each wing's own architecture (tools/styles.py) -------------------------------
 import sys as _s0; _s0.path.insert(0, 'tools')
@@ -557,6 +557,32 @@ for w in range(6):
     for ri in rnd.sample(members, 3): hide(ri, 0x20)          # SLEEP: three a wing (generous)
     for ri in rnd.sample(members, 2 if w else 1): hide(ri, 0x30)
 
+# Everything else holds something too.  Fittings a robot guards (on its beat) get the good
+# things: a PULSE (stuns the room's robots anywhere, $02), +5 minutes ($01), most of the
+# DATA LOGS ($08+n, three a wing, told in order); the rest hold INTEL ($00): eight pieces
+# put the next missing shard on the station map.
+def guarded(ri, r, c):
+    return any(k < 4 and f == r + 1 and lo // 4 - 2 <= c <= hi // 4 + 5 for (k, f, lo, hi, st, sp) in rooms[ri].robots)
+for w in range(6):
+    members = [k for k, rm in enumerate(rooms) if rm.wing == w and rm.searchables()]
+    free = [(ri, rc) for ri in members for rc in rooms[ri].searchables() if rc not in loot[ri]]
+    G = [x for x in free if guarded(x[0], *x[1])]; U = [x for x in free if x not in G]
+    rnd.shuffle(G); rnd.shuffle(U)
+    seen_r = set(); logs_at = []
+    for x in G + U:                                              # logs: three different rooms
+        if x[0] not in seen_r and len(logs_at) < 3: seen_r.add(x[0]); logs_at.append(x)
+    for n, (ri, rc) in enumerate(sorted(logs_at)): loot[ri][rc] = 8 + w * 3 + n
+    G = [x for x in G if x not in logs_at]; U = [x for x in U if x not in logs_at]
+    if w == 0: ri, rc = next(x for x in U if x[0] == 0); loot[ri][rc] = 2; U.remove((ri, rc))   # one to learn with, in the first room
+    for ri, rc in G[:2]: loot[ri][rc] = 2
+    G = G[2:]
+    for ri, rc in G[:len(G) * 2 // 5]: loot[ri][rc] = 1
+    for ri, rc in U[:len(U) // 12]: loot[ri][rc] = 1
+import collections as _co
+_all = [loot[i].get(rc, 0) for i, rm in enumerate(rooms) for rc in rm.searchables()]
+print('finds:', {n: sum(1 for x in _all if f(x)) for n, f in (('intel', lambda x: x == 0), ('+5 min', lambda x: x == 1), ('pulse', lambda x: x == 2),
+      ('logs', lambda x: 8 <= x < 0x20), ('sleep', lambda x: x == 0x20), ('reset', lambda x: x == 0x30), ('shards', lambda x: x >= 0x40))})
+
 # Each room is one record in the DAT, copied to the staging window on entry:
 #   dw name, pads, signs, runs, robots, fittings (offsets) ; then the parts
 def room_record(i, rm):
@@ -600,10 +626,12 @@ db("tile_flags", [(1 if n in SOLID else 0) | (2 if n in SEARCH else 0) | (4 if n
 TOP = 12; GAP = ROOM_ROWS; NLEV = 4
 level_rows = [TOP + GAP * i for i in range(NLEV)]
 SH_ROWS = level_rows[-1] + (ROOM_ROWS - 12) + 1
+SHAFT_LIT = {0: (BLUE, BCYAN), 1: (GREEN, BGREEN), 2: (BBLUE, WHITE), 3: (RED, YELLOW), 4: (MAG, WHITE), 5: (RED, BMAG)}
 SHAFT_TINT = {0: (BLUE, BBLUE), 1: (GREEN, BGREEN), 2: (BLUE, BCYAN), 3: (RED, YELLOW), 4: (MAG, BMAG), 5: (RED, BRED)}
 def shaft_wall(wing, r, c):
     """The wing's wall texture away from the shaft (r = row in the shaft map)."""
     k = c if c < 16 else c - 26
+    if k in (5, 10): return 'shaftw'             # pillars
     if wing == 0: return 'wall' if k % 5 else 'rivet'
     if wing == 1: return 'gl_m' if k % 6 == 0 else 'gl_d'
     if wing == 2: return 'ic_a'
@@ -645,8 +673,12 @@ for s, (letter, levels) in enumerate(SHAFTS):
     lv = []
     for (left, right), lr in zip(levels, level_rows):
         lv += [lr - 12, 255 if left is None else left, 255 if right is None else right]
-    bg, ink = SHAFT_TINT[wing]
-    colcol = [ink | (bg << 4) if c < 16 or c > 25 else ink for c in range(COLS)]
+    ink = SHAFT_TINT[wing][1]
+    # lit like the rooms: dim wall on black, bright pillars, the landing columns by the
+    # shaft and its rails in the wing's neon (colour is fixed per column in the scroller)
+    dim, lit = SHAFT_LIT[wing]
+    colcol = [lit if c in (0, 5, 10, 15, 26, 31, 36, 41) else BBLUE if c in (17, 24) else GREY if c in (16, 25)
+              else dim if c < 16 or c > 25 else ink for c in range(COLS)]
     shaft_tab.append([blk, ofs & 255, ofs >> 8, n & 255, n >> 8] + lv + [ord(letter)] + colcol)
     shaft_packs.append(WING_PACK[wing])
 assert len(pairs) <= 128, len(pairs)
@@ -671,10 +703,23 @@ for i, rm in enumerate(rooms):
         d += found
     room_door += d
 db("room_door", room_door, 6)
-# wrist-deck map: per room the column and row of its block; per room its number of fittings
-_mi = sum(([2 + (rm.gap + 1) * 3, 13 + rm.level * 2] for rm in rooms), [])    # (in overlay 1: only the deck uses it)
-Path('src/mapinfo.inc').write_text('room_mapinfo:\n' + ''.join('        db ' + ','.join(str(x) for x in _mi[k:k + 16]) + '\n' for k in range(0, len(_mi), 16)))
-db("room_nfits", [len(rm.searchables()) for rm in rooms])
+# the wrist-deck's station map (tools/station_art.py): the picture, the room miniatures, and
+# (in overlay 1, only the deck uses them) each room's cell, fitting count, each shard's room
+import station_art as _sa
+far("map_far", dat.add(_sa.picture(rooms)[2]))
+far("minis_far", dat.add(_sa.minis(rooms, SOLID)))
+def _dbs(label, v): return label + ':\n' + ''.join('        db ' + ','.join(str(x) for x in v[k:k + 16]) + '\n' for k in range(0, len(v), 16))
+_sr = {it - 0x40: ri for ri in loot for it in loot[ri].values() if it >= 0x40}
+Path('src/mapinfo.inc').write_text(_dbs('room_mapinfo', sum((list(_sa.room_cell(rm.gap, rm.level)) for rm in rooms), []))
+    + _dbs('room_nfits', [len(rm.searchables()) for rm in rooms]) + _dbs('shard_room', [_sr[k] for k in range(18)]))
+# DATA LOGS: each a little page script (src/ui.asm) shown by overlay 2
+out.append("logs_far:")
+for _n, _l in enumerate(Path('tools/logs.txt').read_text().strip().splitlines()):
+    _t, *_b = _l.split('|'); assert all(len(x) <= 34 for x in _b) and len(_t) <= 24, _l
+    _k = [BCYAN, BGREEN, WHITE, YELLOW, BMAG, BRED][_n // 3]
+    _s = bytes([2, 7, 4, _k]) + _t.encode() + b'\0'
+    for _q, _x in enumerate(_b): _s += bytes([3, 9 + 2 * _q, 4, WHITE]) + _x.encode() + b'\0'
+    blk, ofs, n = dat.add(_s + b'\0'); out.append(f"        db {blk}\n        dw ${ofs:04X},{n}")
 # splice puzzle: each shard is a circuit node with arms N=1 E=2 S=4 W=8
 # --- key cards: each wing's key is a 4 x 4 punch card cut into three connected
 # fragments (its shards).  At the splice terminal the shards are found scrambled
@@ -771,6 +816,13 @@ first = {}
 for n, (name, i, bm) in enumerate(frames): first.setdefault(name, n)
 vtab("wren_vt", [(bm, dil(bm)) for (name, i, bm) in frames], 24)
 for name, n in first.items(): out.append(f"F_{name.upper()} equ {n}")
+# her two colours per frame (upper cells, lower cells): white jacket, cyan trousers, the
+# other way up when she's upside down, and all jacket where she lies level
+def _wink(name, i):
+    if name == 'vault' and i in (3, 4): return 0xEF
+    if (name, i) in (('vault', 2), ('vault', 5), ('die', 3)): return 0xFF
+    return 0xFE
+db("wren_inks", [_wink(name, i) for (name, i, bm) in frames])
 out.append(f"F_COUNT equ {len(frames)}")
 out.append(f"RUN_FRAMES equ {wren_anim.RUN_FRAMES}")
 # vault arc: 36 airborne frames, peak 20 px

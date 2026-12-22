@@ -448,6 +448,22 @@ now somersaults in the car and tunnels (half-height arc; the lift won't start mi
 `cmb_list` moved to free RAM at EB40 and the old floppy variables went. `tools/build_fix.sh` builds
 and turns out-of-range JR/DJNZ into JP.
 
-**Next (asked for 2026-12-22, not started)**: full art review; redraw Wren (no belly when standing,
-more than one colour: jacket and trousers by cell row, ponytail, tapered torso); a better station
-map screen; searching with purpose and risk rewards; a second disk is fine if one fills up; new title?
+**Art review, station map, searching with purpose (2026-12-22)**
+- *Wren*: tapered torso and limbs, a ponytail that streams, goggles and boot tops, a hand-drawn
+  standing frame (the old "belly" was her forearm drawn across the waist). Sprites have two inks:
+  `d_ink` = upper << 4 | lower, chosen per cell row by its centre; `wren_inks` flips them while she's
+  upside down. Any cell where a sprite lights a new pixel takes the sprite's ink, scenery included.
+  Robots are two-tone as well (`rb_inks`). Frame rate within 4 frames per 100 fields of before.
+- *Station map* (`tools/station_art.py`): a 42 x 24 picture in the banks (`map_far`, 13 bytes a cell)
+  plus a 16 x 24 miniature of every room from its real floor plan (`minis_far`). The deck patches in
+  visited rooms, gems, ticks, keys. The blink costs nothing: the two display pages hold the two
+  states and `mus_play` flips them on every note (`mus_blink`). The skyline also heads the
+  Clearance and data log pages.
+- *Shafts*: dim walls on black with bright pillars, like the rooms (`SHAFT_LIT`).
+- *Finds* (gen.py): 499 intel, 83 x +5 min, 13 pulses, 18 logs, 18 SLEEP, 11 RESET, 18 shards. Guarded
+  fittings (on a robot's beat) get the pulses, 40% of the time bonuses, and logs first. Eight intel =
+  one missing shard on the map, this wing's first; when none are left, +5 minutes. Logs are in
+  `tools/logs.txt`, compiled to page scripts. New saved fields follow `sleep_t`, so older saves load.
+- *Rank*: 3 x hours left + logs + 5 x level - deaths; 12 / 22 / 34 are the steps.
+- `save_valid` and `save_restore` moved into overlay 2 to make room. `tools/findtest.py` writes the
+  find tests; `tools/balance.py` runs its levels at the same time.

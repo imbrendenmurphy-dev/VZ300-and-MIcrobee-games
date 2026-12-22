@@ -101,44 +101,67 @@ spr_draw:
         ld c,a
         ld a,(d_port)
         call spr_blit
-        ld a,(d_rcy0)           ; ink + queue the rectangle
-        ld c,a
-.r:     ld a,(d_rcy1)
+        ld a,(d_rcy0)           ; ink + queue the rectangle.  d_ink = upper ink << 4 |
+        ld c,a                  ; lower ink: a sprite has two colours, one for the
+.r:     ld a,(d_rcy1)           ; cell rows centred in its top half, one for the rest
         cp c
         ret c
+        ld a,(d_h)
+        srl a
+        ld e,a
+        ld a,c                  ; this row's centre from the sprite's top
+        add a,a
+        add a,c
+        add a,a
+        add a,a
+        add a,6
+        ld hl,d_y
+        sub (hl)
+        cp $C0
+        jr nc,.up
+        cp e
+        ld a,(d_ink)
+        jr nc,.lo
+.up:    ld a,(d_ink)
+        rrca
+        rrca
+        rrca
+        rrca
+.lo:    and $0F
+        ld (d_rink),a
         ld a,(d_rcx)
         call cell_addr
         ld b,4
-.c:     push hl                 ; bare cells (no ink of their own) take the
-        ld a,h                  ; sprite's ink; scenery keeps its colour
+.c:     push bc
+        ld d,h                  ; a cell where the sprite lit new pixels takes its
+        ld e,l                  ; ink, scenery or not, so it stays its own colour in
+        ld a,d                  ; front of furniture (erasing gives the cell back)
         sub $40
-        ld h,a
-        ld a,l
-        or 12
-        ld l,a
-        ld a,(gmode)
-        or a
-        ld a,0
-        jr nz,.bare             ; (the shaft: always)
-        ld a,(hl)
-        and $0F
-.bare:  pop hl
-        or a
-        jr nz,.keep
-        ld a,l
+        ld d,a
+        ld b,12
+.px:    ld a,(de)
+        cpl
+        and (hl)
+        jr nz,.lit
+        inc e
+        inc l
+        djnz .px
+        jr .nx
+.lit:   ld a,l
+        and $F0
         or 12
         ld l,a
         ld a,(hl)
         and $F0
-        push hl
-        ld hl,d_ink
-        or (hl)
-        pop hl
+        ld e,a
+        ld a,(d_rink)
+        or e
         ld (hl),a
-        ld a,l
+.nx:    ld a,l
         and $F0
         ld l,a
-.keep:  call dirty_cell
+        pop bc
+        call dirty_cell
         ld de,16
         add hl,de
         djnz .c
@@ -189,7 +212,8 @@ wren_draw:
         ld (d_face),a
         ld a,24
         ld (d_h),a
-        ld a,WREN_FG
+        ld a,(wframe)
+        call wren_ink
         ld (d_ink),a
         ld a,(rcx)
         ld (d_rcx),a
@@ -206,3 +230,15 @@ wren_place:
         ld (wstate),a
         call wren_rect
         jp wren_draw
+
+; A = Wren's frame -> A = its two inks (jacket and trousers; swapped upside down).
+wren_ink:
+        push hl
+        ld hl,wren_inks
+        add a,l
+        ld l,a
+        jr nc,$+3
+        inc h
+        ld a,(hl)
+        pop hl
+        ret

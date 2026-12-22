@@ -203,8 +203,9 @@ OVL_OVER equ 4
 OVL_SAVE equ 5                  ; (the second overlay from here)
 OVL_LOAD equ 6
 OVL_LEVEL equ 7
-OVL_CARD  equ 8                 ; (the third overlay from here)
-OVL_TONE  equ 9
+OVL_LOG  equ 8
+OVL_CARD  equ 9                 ; (the third overlay from here)
+OVL_TONE  equ 10
 ovl_call:
         push af
         ld hl,ovl_far

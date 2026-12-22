@@ -1,0 +1,34 @@
+crash
+sym build\game.sym
+disk A: outputs\BLACKOUT.DS8
+boot
+until mus_play 4000
+poke dbg_r 0
+poke dbg_side 0
+pc dbg_room
+until loop 900
+fields 60
+poke sleep_t $FF
+poke sleep_t+1 $7F
+poke wstate 0
+poke wy 60
+poke wx 16
+fields 4
+down Q
+fields 160
+up Q
+fields 6
+peek n_pulse 1
+screen test\f_pulse.png 1 colour
+poke sleep_t 0
+poke sleep_t+1 0
+poke grace 0
+fields 30
+down E
+fields 8
+up E
+peek n_pulse 1
+peek sleep_t 2
+screen test\f_pulse2.png 1 colour
+fields 320
+peek sleep_t 2
