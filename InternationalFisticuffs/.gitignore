@@ -4,3 +4,4 @@ src/gen/
 emu/vzemu
 emu/vzemu.exe
 __pycache__/
+archive/

@@ -378,7 +378,7 @@ def normals(a, b, ca, cb, ja, jb):
 FAST = normals((2, 1, 2, 5), (4, 2, 5, 10), (2, 1, 3, 4), (4, 2, 7, 9), (2, 3, 0, 6), (2, 3, 0, 10))
 SLOW = normals((3, 1, 3, 6), (6, 2, 7, 12), (3, 1, 4, 5), (6, 2, 9, 10), (3, 5, 0, 7), (3, 5, 0, 11))
 MID = normals((3, 1, 2, 5), (5, 2, 6, 11), (3, 1, 3, 5), (5, 2, 8, 9), (2, 4, 0, 6), (3, 4, 0, 10))
-HEAVY = normals((3, 2, 3, 7), (7, 2, 8, 14), (3, 1, 4, 6), (6, 2, 9, 11), (3, 4, 0, 8), (3, 5, 0, 12))
+HEAVY = normals((3, 2, 2, 8), (6, 2, 7, 15), (3, 1, 3, 7), (6, 2, 9, 11), (3, 4, 0, 8), (3, 5, 0, 12))
 BOSS = normals((2, 2, 2, 7), (5, 2, 6, 13), (3, 1, 3, 6), (5, 2, 8, 11), (2, 4, 0, 8), (3, 5, 0, 12))
 
 # projectile shapes
@@ -409,22 +409,22 @@ ROSTER = [
          aix=(24, SB, 48, SP1, SP2)),
     dict(name='DUSTY', country='USA', body=body(TALL), poses=dusty,
          look=dict(sleeve=B, legs=B, coat=True, head='hat'),
-         walk=(5, 4), jump=(8, 7, 18, 18), hurt=34,
-         moves=SLOW + [
+         walk=(6, 5), jump=(8, 7, 18, 18), hurt=34,
+         moves=normals((3, 1, 3, 6), (5, 2, 6, 12), (3, 1, 3, 5), (5, 2, 8, 10), (3, 5, 0, 8), (3, 5, 0, 12)) + [
              mv(9, 2, 14, 11, ('abs', 34, 56, 12, 30), SPEC, 10, 5, 'SP1_S', 'SP1_W', 'SP1_S', 0, 1),
              mv(9, 2, 15, 10, ('abs', 30, 50, 0, 6), SPEC + LOW + KD, 0, 5, 'SP2_S', 'SP2_W', 'SP2_S', 0, 0x82)],
          specials=('WHIP CRACK', 'ANKLE SNARE'),
          fin=('LAST ROUNDUP', BK, FW, 6, 20, 5),
-         hab=habits([(40, SA), (40, CA), (30, SB), (30, CB), (50, BACK), (20, JBACK), (25, BLOCK), (0, WAIT)],
+         hab=habits([(50, SA), (44, CA), (40, SB), (34, CB), (26, BACK), (20, JBACK), (25, BLOCK), (0, WAIT)],
                     [(40, SP1), (24, SP2), (36, SB), (50, WAIT), (30, BACK), (26, CBLOCK), (0, FWD)],
                     [(120, FWD), (80, WAIT), (20, JFWD), (0, BACK)], 34, 58),
          aix=(34, SB, 56, SP1, SB)),
     dict(name='NIKOS', country='GREECE', body=body(COMPACT, torso_r=6.8, arm_r=2.8, leg_r=3.0, fist_r=3.3, torso=14.5),
          poses=nikos, look=dict(sleeve=Y, legs=Y, boots=B, torso=Y, sash=B, skirt=7.5, belt=Y, head='crest'),
-         walk=(5, 4), jump=(8, 6, 15, 15), hurt=31,
+         walk=(6, 4), jump=(8, 6, 15, 15), hurt=31,
          moves=HEAVY + [
              proj(7, 10, 9, 14, 20, P_DISC),
-             mv(5, 7, 10, 15, ('abs', 2, 16, 8, 24), SPEC + KD, 0, 6, 'SP2_W', 'SP2_W', 'SP2_S', 20)],
+             mv(4, 7, 9, 15, ('abs', 2, 16, 8, 24), SPEC + KD, 0, 6, 'SP2_W', 'SP2_W', 'SP2_S', 20)],
          specials=('DISCUS', 'BULL RUSH'),
          fin=('OLYMPIC THROW', FW, BK, 6, 24, 4),
          hab=habits([(44, SA), (30, CA), (40, SB), (30, CB), (30, BLOCK), (30, BACK), (0, WAIT)],
@@ -447,8 +447,8 @@ ROSTER = [
          look=dict(sleeve=Y, legs=Y, boots=B, torso=Y, skirt=10, belt=Y, head='nemes'),
          walk=(6, 5), jump=(8, 7, 17, 17), hurt=35,
          moves=SLOW + [
-             proj(8, 11, 10, 8, 22, P_SUN),
-             mv(8, 2, 13, 11, ('abs', 14, 52, 14, 28), SPEC, 10, 5, 'SP2_S', 'SP2_W', 'SP2_S', 0, 5)],
+             proj(8, 12, 9, 8, 22, P_SUN),
+             mv(8, 2, 14, 10, ('abs', 14, 52, 14, 28), SPEC, 10, 5, 'SP2_S', 'SP2_W', 'SP2_S', 0, 5)],
          specials=('SUN DISC', 'COBRA STAFF'),
          fin=("PHARAOH'S CURSE", DN, DN, 6, 12, 6),
          hab=habits([(40, SA), (36, CA), (30, SB), (30, CB), (50, BACK), (30, BLOCK), (0, WAIT)],
@@ -457,9 +457,9 @@ ROSTER = [
          aix=(34, SB, 54, SP2, SB)),
     dict(name='SIGRUN', country='ICELAND', body=body(COMPACT, thigh=10.5, shin=11, torso=15, torso_r=6.6, arm_r=2.7, leg_r=2.9, fist_r=3.2),
          poses=sigrun, look=dict(sleeve=Y, legs=B, torso=B, cape=13, belt=Y, head='braids'),
-         walk=(5, 4), jump=(7, 6, 16, 15), hurt=33,
+         walk=(6, 5), jump=(7, 6, 16, 15), hurt=33,
          moves=HEAVY + [
-             mv(6, 6, 11, 15, ('abs', 2, 18, 8, 28), SPEC + KD + INVSU, 0, 6, 'SP1_W', 'SP1_W', 'SP1_S', 18),
+             mv(5, 6, 9, 16, ('abs', 2, 18, 8, 28), SPEC + KD + INVSU, 0, 6, 'SP1_W', 'SP1_W', 'SP1_S', 18),
              mv(4, 5, 13, 18, ('abs', 0, 15, 10, 44), SPEC + KD + RISE, 0, 5, 'SP2_S', 'SP2_W', 'SP2_S')],
          specials=('GLACIER CHARGE', 'GEYSER'),
          fin=('RAGNAROK', FW, FW, 7, 18, 6),
@@ -663,12 +663,20 @@ def block(idx, f, frames):
     return bytes(data)
 
 
+def _one(i):
+    fr = frames_of(ROSTER[i])
+    return ROSTER[i], fr, block(i, ROSTER[i], fr)
+
+
+def _all():
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(4) as ex:
+        return list(ex.map(_one, range(len(ROSTER))))
+
+
 def build_all():
-    out = []
-    for i, f in enumerate(ROSTER):
-        fr = frames_of(f)
-        out.append((f, fr, block(i, f, fr)))
-    return out
+    from cache import cached
+    return cached('fighters', ('fighters.py', 'art.py'), _all)
 
 
 PAL = {0: (40, 160, 40), 1: (240, 230, 70), 2: (40, 60, 220), 3: (220, 40, 40)}

@@ -1,7 +1,7 @@
 # CLAUDE.md: INTERNATIONAL FISTICUFFS!
 
 Street Fighter II-style one-on-one fighter for a real Dick Smith VZ300 with the BennVenn SD loader and 128K SRAM.
-All Z80 assembly; the art is drawn by Python. Handed over from a Claude chat to Claude Code on 22 Dec 2026, at v0.8.
+All Z80 assembly; the art, film and voices are made by Python. Now at v1.1 (22 Dec 2026).
 It was called RED DUST RUMBLE (files `RUMBLE.VZ`, `RDRUMBL*.DAT`) until v0.8.
 
 ## The person
@@ -15,61 +15,60 @@ It was called RED DUST RUMBLE (files `RUMBLE.VZ`, `RDRUMBL*.DAT`) until v0.8.
 ## Commands
 
 ```
-py build.py              Windows (python3 on Linux/Mac). Needs Pillow. -> build/FISTICUF.VZ, build/sd/FISTCUF0-9.DAT
-py build.py --check      build and compare with release/ byte for byte (passes at handover)
-py build.py --release    build, copy into release/, make the SD card zip in build/ (bump VERSION in build.py)
-python3 tests/run.py     automated checks in emu/vzemu.c (needs gcc or an existing emu/vzemu; --quick skips the speed run)
-python3 tools/arenas.py out.png [0-8 ...]      preview arenas in real pixels, fighters standing in
-python3 tools/fighters.py outdir               fighter pose sheets and block sizes
+py build.py              everything -> build/sd/FISTICUF.VZ, FISTDATA.DAT (makes film and voices if missing)
+py build.py --code       only src/*.asm changed (5 s)
+py build.py --media      remake voices and film (about a minute) after changing tools/voice.py, speaker.py, film*.py
+py build.py --release    build, copy into release/, make release/FISTICUFFS-sd.zip (bump VERSION in build.py)
+py tests/run.py [name]   all checks, or those whose name contains [name], in ../VZonPC/vzemu.exe, four at a time
+py tests/run.py --balance --half|--half2     CPU against CPU, a table (each half under a minute)
+py tools/arenas.py out.png [0-8 ...]         preview arenas; tools/fighters.py outdir: pose sheets
+py tools/film.py --sheet out.png             contact sheet of the title film
+py tools/showcase.py     showcase/: attract_*, game_* and the GIF (40 s; moments are picked by number, so check them after game changes)
+py tools/sheet.py out.png COLUMNS a.png b.png ...   join screenshots
 ```
 
 `build/` and `src/gen/` are generated and not in git. Never edit `src/gen/*`.
-Before you start, run `--check` and the tests, so any later difference is yours.
-
-Screenshots: `emu/vzemu build/FISTICUF.VZ -S build/sd -f 800 -i tests/scripts/tour.txt -s 290,700 -p build/n`, then
-`python3 tools/shot.py build/n_0700.ppm out.png` (makes it 4:3). Look at the picture after any art or drawing change.
-
-`../VZonPC/` in this repo is BPM's own Windows emulator, newer than this game and modelled on his real machine
-(310-line fields, `joyif split` joystick wiring, real DOS option). **This game has not been run in VZonPC yet.** Its headless
-runner is `vzemu.exe` with a different script format from `emu/vzemu.c`; see "headless" in its README.
+Look at a screenshot after any art or drawing change. Test scripts and pictures land in `build/test/`.
+A new script must skip the film first (`FILM` in `tests/run.py`).
 
 ## What is proven, and what isn't
 
-- Emulator only (`emu/vzemu.c`): everything in v0.8. It has no ROM and fakes the DOS file calls, so it proves logic, not hardware.
-- BPM said of v0.7 "it plays pretty good". He didn't say whether that was the real VZ300 or an emulator. **Ask before relying on it.**
-- The riskiest assumption is port `$37` bit 2 (the second 18K bank at `$B800-$FFFF`), which holds fighter B, the draw tables and
-  6K of code. RASTEST on his machine showed it switching; BIX saw no separate bank, but was testing `$4000`, which bit 2 doesn't affect.
-- Never measured on hardware: slow ticks, and joystick 2 (its up/down was faulty; he planned to fix it). The title menu's CONTROL TEST
-  and the `T` key in a fight show both. A photo of each is the most useful thing to ask for.
+- v0.8 ran on BPM's real VZ300 and he thought it was brilliant, so the second high bank (`$37` bit 2) works there.
+- v1.0 ran on his real VZ300 too ("just about brilliant"): the loader, film and voices work there. He reported two faults, both
+  fixed in v1.1 but not yet confirmed by him: borders flickering black during the film, and hissy, quiet speech.
+  The emulated cards cover his own (30 GB, 16K clusters, files 28 GB in), SDSC, FAT16, slow and fragmented ones.
+- Never measured on hardware: slow ticks, and joystick 2 (its up/down was faulty; he planned to fix it). CONTROL TEST shows it.
+- Speech: Windows' recogniser got 0 of 25 v1.0 clips and about 16 of 25 v1.1 clips through a model of the speaker.
+  His ears decide.
+- VZDOS quirk found in the emulator: it cannot open a file whose first cluster number ends in $0000 or $0001. Copying it again cures it.
 
 ## Memory (full map at the top of `src/main.asm`)
 
 | `$37` | `$4000-$67FF` | `$B800-$FFFF` | used for |
 |---|---|---|---|
-| 1 | SD DOS | normal | SD reads only |
-| 3 | fighter A | normal: arena, shifted arena, animation list, clean view | backdrop work (`h0_on`) |
-| 7 | fighter A | second bank: fighter B, draw tables, `fight.asm` + `front.asm` | everything else (`h0_off`) |
+| 3 | fighter A | normal: portraits, voice buffers, arena, shifted arena, clean view | backdrop work, voices, film |
+| 7 | fighter A | second bank: fighter B, draw tables, code overlay `$E800` | everything else |
 
-Always visible: `$7B00-$7FFF` stack and interrupt table, `$8000-$ADFF` code, `$AE00` variables, `$B000-$B7FF` shadow screen.
-
-Room left at v0.8 (the build asserts all of these):
-- always-visible code: 960 bytes (ends `$AA40`, limit `$AE00`)
-- variables: 59 bytes (end `$AFC5`, limit `$B000`)
-- banked code: 1,380 bytes (ends `$FA9C` of `$FFFF`)
-- fighters: 10,240 bytes each; Sigrun is the largest at 9,826
-- animation: 111 changed bytes per arena across both copies; the big top uses 110
+Room left at v1.1 (the build prints it and asserts it): always-visible code 704 bytes, variables 49, front overlay 2,251, fight overlay 1,180.
+Fighters: 10,240 bytes each at most.
 
 ## Rules that prevent crashes
 
-1. Code or data used while `$37=3` (between `h0_on` and `h0_off`) must be below `$B800`. That includes strings: `show_msg` copies its text first for this reason.
-2. Code in `fight.asm` and `front.asm` lives in the second bank, so it may not switch banks itself. Call a routine in low memory.
-3. Anything the interrupt touches (sound data, input, screen copy) must be in low memory.
-4. DOS calls (`load.asm`): `$37=1`, sector buffer `$F800`, 2.5K stack below it, interrupts ON during the call, `DI` straight after,
-   `in_dos` set, nothing of ours in `$FA00-$FFFF` of the normal bank or below `$7AE9`. This recipe was found the hard way on the real
-   machine (Graves 'n' Gargoyles, Dracula's Castle II). Don't change it.
+1. Code or data used while `$37=3` must be below `$B800`. That includes strings: `show_msg` copies its text first for this reason.
+2. Overlay code (`front.asm`, `fight.asm`, `cpu.asm`) lives in the second bank, so it may not switch banks itself, and one overlay can't call the other.
+3. Anything the interrupt touches must be in low memory.
+4. VZDOS is called only by `stub.asm`. The game reads the card itself (`card.asm`) with interrupts off. `quit_to_sd` restarts the machine.
 5. The interrupt must wait for field sync to end before `EI`, or it re-enters.
 6. The screen is composed in the shadow screen and copied at the top of field sync. Don't draw straight to `$7000` in a fight.
-7. No reset button on a VZ: always leave a way back to the SD menu (`quit_to_sd`).
+7. No reset button on a VZ: always leave a way back to the SD menu.
+8. The film overwrites the arena area: `stage_cur` must be `$FF` afterwards.
+9. `flash_t` must be set to an EVEN number, or the wrong palette stays.
+10. `voice` freezes the game while it plays. If the player needs to act, pass C=1 (stick) or C=$10 (fire) so they can cut it short.
+11. The voice and film loops are cycle-counted and generated (`tools/voiceplay.py`, `tools/filmplay.py`). Don't edit their output.
+12. Every byte written to `$6800` must have bit 3 set in graphics mode, or the 6847 goes to text and the top and bottom borders
+    turn black. The film's sound bytes ARE latch bytes, so its player must never read past them, however late the card is.
+13. Test streaming with card delays (`sdlat 6000 500`, `sdspi 13`): an ideal emulated card hides these faults.
+    Keep a NOP between `OUT (SPI),A` and `IN A,(SPI)`.
 
 ## Input
 
@@ -83,20 +82,28 @@ Room left at v0.8 (the build asserts all of these):
 | File | What's in it |
 |---|---|
 | `src/main.asm` | memory map, equates, include order. `TOURSTART` = 7 or 8 jumps to Sable or the ending for testing; set it back to 0 |
-| `src/boot.asm` | start-up and the three hardware checks (red error screen) |
-| `src/load.asm` | SD loading, checksum and relocation of fighter blocks, error screen |
-| `src/sys.asm` | interrupt, input, frame timing, sound player, arena row copying, background animation step |
-| `src/gfx.asm` | sprite drawing, text, HUD |
-| `src/render.asm` | one tick's picture: restore, shadows, fighters, whip/staff effects, projectiles, messages |
-| `src/fight.asm` | fighter records (`F_*`), states (`ST_*`), moves (`M_*`, `MF_*`), hits, blocks, projectiles, taunts, finishers |
+| `src/stub.asm` | `FISTICUF.VZ`: one sector; finds `FISTDATA.DAT` through VZDOS and loads the first part |
+| `src/boot.asm` | start-up and hardware checks (red error screen) |
+| `src/card.asm` | reading the SD card directly: card types, FAT walk (`EXTS`, up to 120 pieces), sector runs |
+| `src/load.asm` | overlays, fighters, arenas, screens; the title film player |
+| `src/voice.asm`, `tools/voiceplay.py` | announcer and theme player: finds the clip; the 27-level player itself, at `$C800` (the film overwrites it) |
+| `src/sys.asm`, `snd.asm`, `data.asm` | interrupt, input, frame timing, sound effects, arena copying |
+| `src/gfx.asm`, `render.asm`, `shared.asm` | sprites, text, HUD; one tick's picture; portraits and helpers |
+| `src/fight.asm` | fighter records (`F_*`), states (`ST_*`), moves, hits, throws, combos, finishers |
 | `src/cpu.asm` | CPU opponent: sees you 8/5/3 ticks late, reaction dice, then each fighter's weighted habits |
-| `src/match.asm` | match and round flow, pause, results, demo, control test |
-| `src/front.asm` | title, select grid, world map, versus card, ending |
+| `src/match.asm` | match and round flow, announcer calls, pause, demo |
+| `src/front.asm` | title, select, world map, versus card, result, ending |
 | `tools/fighters.py` | **the roster**: bodies, costumes, poses, move data, CPU habits, finishers |
 | `tools/arenas.py` | **the nine arenas**, one function each, with two animation phases |
-| `tools/pack.py` | builds the .DAT files, select picture, world map, `gen/roster.asm` |
+| `tools/portraits.py` | **the big faces**, normal and battered |
+| `tools/screens.py` | full-screen pictures, and every fighter's nickname, quotes and ending words |
+| `tools/film.py`, `filmplay.py` | the title film: its scenes and music, and its encoder |
+| `tools/voice.py`, `speaker.py` | announcer clips and country themes; the speaker encoder |
+| `tools/pack.py`, `datafile.py` | build the parts and `FISTDATA.DAT` with its directory `gen/dir.asm` |
 | `tools/mktables.py` | unrolled sprite blitter, lookup tables, effect shapes |
-| `tools/z80asm.py` | the assembler. No macros; a global label inside a routine ends the scope of its `.local` labels |
+| `tools/z80asm.py` | the assembler. No macros; a global label inside a routine ends the scope of its `.local` labels (use `routine.local`) |
+
+`archive/` (only on BPM's PC, not in GitHub) holds v0.8 (source and release), its emulator and test scripts, and one-shot edit scripts that must not be run again.
 
 Leftovers, only partly used: `tools/art.py` (skeleton renderer and font are used; its old Flick/Dusty output isn't),
 `tools/stage.py` and `tools/worldtour.py` (drawing helpers are used; their old arenas aren't), `floor_names` in `gfx.asm`.
@@ -114,17 +121,16 @@ Logic runs at 25 ticks a second (two fields); all move timings are in ticks. Pos
 
 ## Open items, most useful first
 
-1. BPM's verdict on the v0.8 arenas hasn't come back. The weakest are Palace of Winds (`jaipur`) and the big top's canvas, which goes jagged at the edges.
-2. Four arenas (`oia`, `kyoto`, `mercado`, `jaipur`) use palette 1. He has said palette 1 can be hard to read over composite video and is
-   "okay for occasional levels, not for everything". Consider repainting one or two in palette 0.
-3. Run the game in VZonPC with `joyif split`, then get real VZ300 results (see "What is proven").
-4. Fighters have never been balanced against each other. Dusty's whip was too strong once and was weakened in v0.6.
-5. Select-screen portraits have no outline. Poses can hop 2 pixels when a fighter stops or is pushed back while blocking.
-6. The title credit line is blue on the speckled street and could read more clearly.
-7. No in-fight music. His taste: gritty, separate notes, not screechy.
-8. Not done: a proper release package (blurb, separate screenshots, showcase GIF), which he has asked for on other games.
+1. BPM's verdict on v1.1 on the real machine: steady borders in the film, cleaner and louder speech.
+2. No in-fight music. His taste: gritty, separate notes, not screechy.
+3. Best score is lost at power-off (nothing is ever written to the card). No bonus stage.
+4. Balance, CPU against CPU: Dusty wins least (about a quarter of rounds) and Sable most (about 80%, on purpose).
+5. Four arenas (`oia`, `kyoto`, `mercado`, `jaipur`) use palette 1. He has said it is "okay for occasional levels, not for everything".
+   The weakest arenas are Palace of Winds (`jaipur`) and the big top's canvas.
+6. Poses can hop 2 pixels when a fighter stops or is pushed back while blocking.
+7. The public package is `BLURB.md`, `BLURB_SOCIAL.txt` and `showcase/`. Update the figures in them with each release.
 
 ## Git
 
 `main` is shared by about 80 projects that change often: stay inside this folder, `git pull --rebase` before pushing, and never force-push.
-History and reasons for past decisions are in `DESIGN.md` (sections 14 and 15 are current; 1-13 are history).
+History and reasons for past decisions are in `DESIGN.md` (section 16 is current; the rest is history).

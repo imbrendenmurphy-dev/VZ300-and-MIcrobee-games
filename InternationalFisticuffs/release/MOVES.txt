@@ -1,3 +1,11 @@
+INTERNATIONAL FISTICUFFS!                                             VIBED BY BPM 2026
+
+A: light attack        B: heavy attack        A+B: signature move     UP + A+B: taunt
+BLOCK: hold away from the other fighter (down and away for low attacks)
+THROW: close up, push towards or away and press B.  Away throws over the shoulder
+BREAK A THROW: press B as you are taken hold of
+FINISHER: when FINISH! shows, the two directions, then A+B
+
 FLICK   A+B: BLADE RUN       DOWN + A+B: TIN ROOF        FINISHER: DOWN, FORWARD, A+B  (OUTBACK EXPRESS)
 DUSTY   A+B: WHIP CRACK      DOWN + A+B: ANKLE SNARE     FINISHER: BACK, FORWARD, A+B  (LAST ROUNDUP)
 NIKOS   A+B: DISCUS          DOWN + A+B: BULL RUSH       FINISHER: FORWARD, BACK, A+B  (OLYMPIC THROW)

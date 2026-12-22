@@ -1,0 +1,33 @@
+🥊 INTERNATIONAL FISTICUFFS! 🥊
+One-on-one fighting for the Dick Smith VZ300
+VIBED BY BPM 2026
+
+Eight fighters. Eight countries. One crown.
+
+A gun shearer from the outback. A rodeo queen with a whip. A Greek who throws goats for practice. Pick one, board the plane, and fight your way round the world through seven rivals and their home crowds. Then the curtain opens on the big top, where a gentleman in a very tall hat has been waiting for you.
+
+It's the arcade fighter the VZ300 never got in the early '90s: big outlined sprites, scrolling arenas, signature moves, throws, combos and finishers, plus an announcer who shouts your name and an opening film with sound that streams off the SD card.
+
+🌏 FEATURES
+▪ Eight playable fighters and a boss, each with two signature moves, a finisher and a big portrait (and a battered one)
+▪ Nine scrolling, animated arenas
+▪ World tour with unlimited retries and an ending for every fighter
+▪ Two-player versus with instant rematches
+▪ High and low blocking, throws you can break, combos, counter hits and perfect rounds
+▪ A 21-second opening film with sound
+▪ An announcer with 25 spoken calls, and a theme tune for each country
+
+💾 TECH SPECS
+▪ Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, tear-free
+▪ Fights run at 25 steps a second
+▪ Film: 528 pictures at 25 a second, streamed at about 77 KB a second while the same loop plays the sound
+▪ Speech: 27 loudness levels at 22 kHz, from a speaker with only three positions
+▪ Reads the SD card directly, so big cards work
+▪ 100% Z80 assembly, about 10,100 lines
+▪ Two files, 2.8 MB
+▪ Joysticks (two buttons) or keyboard
+
+Version 1.0 has been played on a real VZ300. Version 1.1 steadies the film's borders and cleans up the speech.
+
+⚠️ Knock-outs and the film use bright, fast flashes.

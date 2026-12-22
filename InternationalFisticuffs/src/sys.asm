@@ -122,17 +122,7 @@ mask4:  ; 11 for every 00 pixel
 ; ---------------------------------------------------------------------------
 isr:
         push af
-        ld a,(in_dos)
-        or a
-        jr z,.game
-        ; the SD DOS is running: just wait for field sync to end
-.dw:    ld a,(LATCH)
-        rla
-        jr nc,.dw
-        pop af
-        ei
-        reti
-.game:  push bc
+        push bc
         push de
         push hl
         ld a,(frame_ready)

@@ -52,6 +52,8 @@ F_SEQ   equ 58      ; progress through the finisher's two directions
 F_SEQT  equ 59
 F_HIDE  equ 60      ; not drawn (sent flying off the screen)
 F_VY    equ 61
+F_COMBO equ 62      ; hits in a row without the other recovering
+F_BRK   equ 63      ; thrown: the CPU has rolled for its escape
 FSIZE   equ 64
 
 ; states
@@ -72,6 +74,9 @@ ST_DIZZY  equ 13
 ST_FIN    equ 14
 ST_FLY    equ 15
 ST_GONE   equ 16
+ST_THROW  equ 17
+ST_HELD   equ 18
+ST_TOSS   equ 19
 
 ; fighter definition
 D_WALKF equ 8       ; (offsets into the fighter block header)
@@ -233,21 +238,6 @@ set_x:
         ex de,hl
 .st:    ld (ix+F_XL),l
         ld (ix+F_XH),h
-        ret
-
-; scr_x: IX = fighter -> HL = its x on the screen in pixels (signed)
-scr_x:
-        ld l,(ix+F_XL)
-        ld h,(ix+F_XH)
-        srl h
-        rr l
-        srl h
-        rr l
-        ld a,(cam)
-        ld e,a
-        ld d,0
-        or a
-        sbc hl,de
         ret
 
 ; cam_update: the camera follows the fighters' midpoint, 2 pixels a tick
@@ -414,6 +404,7 @@ state_tab:
         dw st_free, st_free, st_prej, st_jump, st_land, st_atk
         dw st_hstun, st_bstun, st_kd, st_ko, st_win, st_frozen
         dw st_taunt, st_dizzy, st_fin, st_fly, st_gone
+        dw st_throw, st_held, st_toss
 
 st_frozen:
         ld (ix+F_FRM),FR_IDLE
@@ -434,6 +425,8 @@ st_free:
         ld c,MV_SA
         bit 4,a
         jr nz,.btn
+        call try_throw          ; B, close up, with the stick to either side
+        ret c
         ld c,MV_SB
 .btn:   bit 1,(ix+F_REL)
         jr z,.st
@@ -1119,6 +1112,7 @@ hit_resolve:
         ld b,(iy+M_HS)
         ld iy,(defender)
         ld e,a
+        call hit_extras         ; combos, counters, points: E = damage
         ld a,(iy+F_HP)
         sub e
         jr nc,$+3
@@ -1142,7 +1136,14 @@ hit_resolve:
         ld a,ST_HSTUN
         ld (iy+F_ST),a
         ld (iy+F_T),0
-        ld (iy+F_STUN),b
+        bit 4,c                 ; quick hits leave time for another (up to four)
+        jr z,.st
+        ld a,(ix+F_COMBO)
+        cp 4
+        jr nc,.st
+        inc b
+        inc b
+.st:    ld (iy+F_STUN),b
         jr .sfx
 .kd:    ld a,ST_KD
         ld (iy+F_ST),a
@@ -1302,6 +1303,12 @@ hurtbox:
 ; separate: keep the bodies apart on the ground; face each other
 ; ---------------------------------------------------------------------------
 separate:
+        ld a,(p1+F_ST)          ; someone thrown passes right over
+        cp ST_TOSS
+        jr z,.face
+        ld a,(p2+F_ST)
+        cp ST_TOSS
+        jr z,.face
         ld a,(p1+F_Y)
         cp 12
         jr nc,.face
@@ -1830,3 +1837,341 @@ proj_update:
         ret
 .miss:  pop iy
         ret
+
+
+; ===========================================================================
+;  THROWS, COMBOS, POINTS
+; ===========================================================================
+THROW_RANGE equ 17
+THROW_DMG   equ 13
+HOLD_TICKS  equ 7
+
+; try_throw: IX = fighter, free, has just pressed B.  Carry = it is a throw.
+try_throw:
+        ld a,(ix+F_REL)
+        and $0F
+        cp 4                    ; exactly back or exactly forward
+        jr z,.d
+        cp 8
+        jr z,.d
+.no:    or a
+        ret
+.d:     call dist_px
+        cp THROW_RANGE
+        jr nc,.no
+        ld iy,(opp)
+        call throwable
+        jr nz,.no
+        ld a,(ix+F_REL)
+        and 4
+        ld (ix+F_JDIR),a        ; not 0: over the shoulder, behind
+        ld a,ST_THROW
+        call set_state
+        ld (ix+F_INV),1
+        ld (ix+F_FRM),FR_SB_W
+        ld a,ST_HELD
+        ld (iy+F_ST),a
+        ld (iy+F_T),0
+        ld (iy+F_BRK),0
+        ld (iy+F_INV),1
+        ld (iy+F_FRM),FR_HIT
+        ld hl,sfx_special
+        call play_sfx
+        scf
+        ret
+; throwable: IY = target -> Z if on its feet and not already reeling
+throwable:
+        ld a,(iy+F_INV)
+        or (iy+F_Y)
+        ret nz
+        ld a,(iy+F_ST)
+        or a
+        ret z
+        cp ST_CROUCH
+        ret z
+        cp ST_BSTUN
+        ret z
+        cp ST_ATK
+        ret
+
+st_throw:
+        ld iy,(opp)
+        ld a,(ix+F_T)
+        cp HOLD_TICKS
+        jr z,.go
+        jr nc,.after
+        ; still time to turn it into a signature move
+        cp SPECWIN+1
+        jr nc,.h
+        ld a,(ix+F_SPEC)
+        or a
+        jr z,.h
+        ld (iy+F_INV),0
+        ld a,ST_STAND
+        ld (iy+F_ST),a
+        ld (iy+F_T),0
+        ld (ix+F_INV),0
+        jp start_special
+.h:     ld (ix+F_FRM),FR_SB_W
+        ret
+.go:    ; ---- let go
+        ld (ix+F_FRM),FR_SB_S
+        ld (ix+F_INV),0
+        ld a,(ix+F_JDIR)
+        or a
+        jr z,.fw
+        ld a,(ix+F_FACE)
+        xor 1
+        ld (ix+F_FACE),a
+.fw:    ld a,(iy+F_HP)
+        sub THROW_DMG
+        jr nc,$+3
+        xor a
+        ld (iy+F_HP),a
+        ld a,1
+        ld (hud_dirty),a
+        ld a,3
+        ld (hitstop),a
+        ld a,4
+        call add_points
+        ld hl,s_throw
+        call callout
+        ld hl,sfx_hit_hvy
+        call play_sfx
+        ld a,(iy+F_HP)
+        or a
+        jr nz,.alive
+        ld (iy+F_INV),0
+        jp ko_or_dizzy
+.alive: ld a,ST_TOSS
+        ld (iy+F_ST),a
+        ld (iy+F_T),0
+        ld (iy+F_Y),12
+        ld (iy+F_VY),4
+        ld a,13
+        bit 0,(ix+F_FACE)
+        jr z,$+4
+        neg
+        ld (iy+F_VX),a
+        ret
+.after: ld (ix+F_FRM),FR_SB_S
+        cp HOLD_TICKS+8
+        ret c
+        jp to_free
+
+; held: the way out is B (or the CPU's dice), in the first ticks
+st_held:
+        ld (ix+F_FRM),FR_HIT
+        ld iy,(opp)
+        ld a,(iy+F_ST)          ; the thrower was stopped somehow
+        cp ST_THROW
+        jr nz,.free
+        ld a,(ix+F_CPU)
+        or a
+        jr nz,.cpu
+        bit 5,(ix+F_PRS)
+        ret z
+        jr .break
+.cpu:   ld a,(ix+F_BRK)
+        or a
+        ret nz
+        ld (ix+F_BRK),1
+        ld hl,ai_pbreak
+        call ai_roll
+        ret nc
+.break: ; ---- shoved apart
+        ld a,ST_BSTUN
+        ld (iy+F_ST),a
+        ld (iy+F_T),0
+        ld (iy+F_STUN),6
+        ld (iy+F_PUSH),32
+        ld (iy+F_INV),0
+        ld (iy+F_CRCH),0
+        ld (ix+F_STUN),6
+        ld (ix+F_PUSH),32
+        ld (ix+F_CRCH),0
+        ld a,ST_BSTUN
+        call set_state
+        ld (ix+F_INV),0
+        ld hl,s_break
+        call callout
+        ld hl,sfx_block
+        jp play_sfx
+.free:  ld (ix+F_INV),0
+        jp to_free
+
+; thrown: through the air, then flat on the floor
+st_toss:
+        ld (ix+F_INV),1
+        ld (ix+F_FRM),FR_HIT
+        ld a,(ix+F_VX)
+        call move_x
+        ld a,(ix+F_Y)
+        add a,(ix+F_VY)
+        dec (ix+F_VY)
+        ld (ix+F_Y),a
+        or a
+        jr z,.land
+        ret p
+.land:  ld (ix+F_Y),0
+        ld a,ST_KD
+        call set_state
+        ld (ix+F_KDP),1
+        ld (ix+F_STUN),12
+        ld (ix+F_FRM),FR_DOWN
+        ld hl,sfx_thud
+        jp play_sfx
+
+; hit_extras: IX = attacker, IY = defender, E = damage, C = move flags ->
+; E = damage after counters and long combos.  Keeps B and C.
+hit_extras:
+        push bc
+        ld d,0                  ; D = what to call out: 0 nothing
+        ld a,(iy+F_ST)
+        cp ST_HSTUN
+        jr z,.combo
+        ld (ix+F_COMBO),1
+        cp ST_ATK               ; caught in the middle of an attack
+        jr nz,.first
+        ld a,e
+        srl a
+        srl a
+        add a,e
+        ld e,a
+        ld a,2
+        call add_points
+        ld hl,s_counter
+        jr .say
+.first: ld a,(first_hit)
+        or a
+        jr nz,.pts
+        ld a,5
+        call add_points
+        ld hl,s_first
+.say:   call callout
+        jr .pts
+.combo: inc (ix+F_COMBO)
+        ld a,(ix+F_COMBO)
+        cp 10
+        jr c,$+4
+        ld a,9
+        cp 4                    ; long ones tail off
+        jr c,.full
+        srl e
+        inc e
+.full:  add a,'0'
+        ld hl,co_buf
+        ld (hl),a
+        sub '0'
+        push de
+        push af
+        ld de,co_buf+1
+        ld hl,s_hits
+        ld bc,7
+        ldir
+        pop af
+        pop de
+        call add_points
+        ld hl,co_buf
+        call callout
+.pts:   ld a,1
+        ld (first_hit),a
+        pop bc
+        ld a,1                  ; light 100, heavy 300, signature 500
+        bit 4,c
+        jr nz,.add
+        ld a,5
+        bit 3,c
+        jr nz,.add
+        ld a,3
+.add:   push bc
+        call add_points
+        pop bc
+        ret
+
+; add_points: A = hundreds (BCD, up to 99) for IX, if IX is player 1.
+; Keeps DE, IX, IY.
+add_points:
+        ld b,a
+        push ix
+        pop hl
+        ld a,l
+        cp p1 & 255
+        ret nz
+        ld a,b
+        jp add_score
+
+; callout: HL = a few words over IX's name in the band for a second
+callout:
+        push de
+        push ix
+        push iy
+        ex de,hl
+        push ix
+        pop hl
+        ld a,l
+        cp p1 & 255
+        jr nz,.p2
+        ld a,25
+        ld (co_t1),a
+        push de
+        xor a
+        call co_wipe
+        pop hl
+        ld b,0
+        jr .t
+.p2:    ld a,25
+        ld (co_t2),a
+        push de
+        ld a,24
+        call co_wipe
+        pop hl
+        push hl
+        call strlen
+        ld b,a
+        ld a,32
+        sub b
+        ld b,a
+        pop hl
+.t:     ld c,0
+        xor a                   ; the bright green
+        call text
+        ld a,1
+        ld (copy_hud),a
+        pop iy
+        pop ix
+        pop de
+        ret
+co_wipe:                        ; A = first column: 8 bytes x 5 rows of blue
+        ld b,a
+        ld c,0
+        ld d,8
+        ld e,5
+        ld a,$AA
+        jp fill_rect
+
+; co_tick: once a tick: names go back when their words have been up long enough
+co_tick:
+        ld hl,co_t1
+        ld a,(hl)
+        or a
+        jr z,.b
+        dec (hl)
+        jr z,.back
+.b:     ld hl,co_t2
+        ld a,(hl)
+        or a
+        ret z
+        dec (hl)
+        ret nz
+.back:  xor a
+        ld (co_t1),a
+        ld (co_t2),a
+        call hud_names
+        jp hud_pips
+
+s_throw:   db "THROW!",0
+s_break:   db "ESCAPE!",0
+s_counter: db "COUNTER!",0
+s_first:   db "1ST HIT!",0
+s_hits:    db " HITS!",0

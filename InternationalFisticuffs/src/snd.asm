@@ -188,3 +188,19 @@ sfx_shot:
         db 1,1
         dw $0700
         db 0
+sfx_plane:                      ; propellers
+        db 8,1
+        dw $0050
+        db 8,1
+        dw $0058
+        db 40,1
+        dw $0062
+        db 14,1
+        dw $0058
+        db 10,1
+        dw $004C
+        db 0
+sfx_type:
+        db 1,2
+        dw $2800
+        db 0

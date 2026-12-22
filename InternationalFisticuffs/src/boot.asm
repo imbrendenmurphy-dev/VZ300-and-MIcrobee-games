@@ -42,8 +42,6 @@ boot:
         ld (hl),b
         ld a,1                  ; error 1: no SD loader RAM
         jp nz,boot_fail
-        ld a,1
-        ld (dos_map),a
         ; ---- SRAM bank 1 must be separate from the DOS bank
         ld a,($4000)
         ld b,a                  ; a DOS byte
@@ -67,7 +65,7 @@ boot:
         ld a,2
         jp nz,boot_fail
         ; ---- the second high bank must be separate from normal high memory
-        ld hl,H1IMG+$40
+        ld hl,$B840
         call .hi
         ld hl,$F7FF
         call .hi

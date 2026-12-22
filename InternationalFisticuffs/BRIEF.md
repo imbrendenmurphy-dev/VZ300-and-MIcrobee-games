@@ -52,4 +52,8 @@ exact palette first: "the actual pixels we can put on the hardware, not an ideal
 >
 > It would also allow the backgrounds to be stylised and artworked right up - because presently the background artwork is terrible. I'd like the artwork itself to be part of the attraction of the scene. You know - like Streetfighter 2 lol, or dare I say it - as adventurous and stylised as Tiger Gate. bitmapped, dithered, cartoony, comic , themed. I'd like to rename the title "International Fisticuffs!"
 
-He hasn't commented on v0.8 yet. Tiger Gate is in `../TigerGate/`; `screenshots/showcase.png` there shows the look he likes.
+Tiger Gate is in `../TigerGate/`; `screenshots/showcase.png` there shows the look he likes.
+
+## 9. After playing v0.8 on the real VZ300 (this led to v1.0)
+
+> I'd almost forgotten about this game but I just played in on my VZ300 hardware and I think it's brilliant. I'd like you to pick it up and polish it into a fantastic game that would've seemed like a commercial release in the early '90s in an alternate future where the VZ was relevant lol. This will really be the first of it's style on the VZ and I want it to be definitive. We can add SD card streaming wherever you think it might add value, but I'm thinking the attract sequence is where we could start, and I'm open to your ideas.

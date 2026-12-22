@@ -148,15 +148,7 @@ sh_h:        ds 1
 sh_x:        ds 2
 cam_tick:    ds 1
 rr_rows:     ds 1
-in_dos:      ds 1
-dos_map:     ds 1
-ld_kind:     ds 1
-ld_skip:     ds 1
-ld_dest:     ds 2
-ld_left:     ds 2
 ld_name:     ds 2
-ld_sp:       ds 2
-ld_n:        ds 2
 slot_a:      ds 1
 slot_b:      ds 1
 stage_cur:   ds 1
@@ -186,7 +178,18 @@ sel_cur:     ds 1
 map_px:      ds 2
 map_py:      ds 1
 err_code:    ds 1
+ov_cur:      ds 1
+first_hit:   ds 1
+co_t1:       ds 1
+co_t2:       ds 1
+co_buf:      ds 9
+score:       ds 2          ; BCD, hundreds: ten thousands-and-up, thousands/hundreds
+hiscore:     ds 2
 match_res:   ds 1
+film_all:    ds 1             ; 1: the film has just been seen to its end
+att_n:       ds 1          ; 0: the title film is due
+quit_key:    ds 1          ; the demo was stopped by hand
+score0:      ds 2          ; the score when this fight began
 VARSEND:
         dend
 VARSLEN equ VARSEND-VARS

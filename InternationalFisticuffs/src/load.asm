@@ -1,8 +1,5 @@
 ; ============================================================================
-;  SD LOADING and the banked memory
-;  The DOS is called the way the working games call it: mapping 1, sector
-;  buffer at $F800, its own 2.5K stack below that, interrupts allowed during
-;  the call and switched off straight after.
+;  LOADING and the banked memory
 ; ============================================================================
 B_NFR    equ 6              ; fighter block header (see tools/fighters.py)
 B_PTRS   equ 20
@@ -21,75 +18,86 @@ h0_off: push af                 ; back to the game's high bank
 
 ; init2: the rest of start-up, from always-visible memory
 init2:
-        call refresh_h1
-        xor a
-        ld (want_a),a
-        ld (want_stage),a
-        inc a
-        ld (want_b),a
-        call load_match
-        ei
-        jp front_main
-
-; refresh_h1: copy the banked code into the second high bank (through the
-; shadow screen) and rebuild the draw tables.  Interrupts off.
-refresh_h1:
-        ld hl,H1IMG
-        ld de,H1CODE
-        ld b,H1LEN/$800
-.l:     push bc
-        ld a,MAP_H0
-        out ($37),a
-        push de
-        ld de,SB
-        ld bc,$800
-        ldir
-        pop de
         ld a,MAP_H1
         out ($37),a
-        push hl
-        ld hl,SB
-        ld bc,$800
-        ldir
-        pop hl
-        pop bc
-        djnz .l
-        jp build_tables
+        call build_tables
+        ld a,$FF
+        ld (ov_cur),a
+        ld a,$02                ; the score to beat: 20,000
+        ld (hiscore),a
+        ei
+        jp to_front
 
-; load_match: bring in want_stage, want_a and want_b if they are not already
-; loaded.  The screen is left as it is while the card is read.
-load_match:
-        ld a,(want_stage)
-        ld hl,stage_cur
-        cp (hl)
-        jr nz,.go
-        ld a,(want_a)
-        ld hl,slot_a
-        cp (hl)
-        jr nz,.go
-        ld a,(want_b)
-        ld hl,slot_b
+; to_front: the menus (from the start)
+to_front:
+        ld sp,STACKTOP
+        xor a
+        call need_ov
+        jp front_main
+
+; run_match: called by the front end once the fighters and the stage are
+; chosen and loaded.  Fights, then brings the front end back.  Carry = quit.
+run_match:
+        ld a,OV_FIGHT
+        call need_ov
+        call play_match
+        push af
+        xor a
+        call need_ov
+        pop af
+        ret
+
+; need_ov: make sure code overlay A is in
+need_ov:
+        ld hl,ov_cur
         cp (hl)
         ret z
-.go:    call stop_sfx
-        di
+        ld (hl),a
+        or a
+        ld hl,S_FRONT
+        jr z,$+5
+        ld hl,S_FIGHT
+        ld de,H1CODE
+        ld bc,H1LEN/2           ; B = sectors
+        ld a,MAP_H1
+; load_must: load_secs, with an error screen and another go if it fails
+load_must:
+        push af
+        push bc
+        push de
+        push hl
+        call load_secs
+        pop hl
+        pop de
+        pop bc
+        jr c,.err
+        pop af
+        ret
+.err:   push hl
+        push de
+        push bc
         ld a,1
-        ld (in_dos),a
-        xor a
-        ld (frame_ready),a
-        ; ---- the stage
+        ld (err_code),a
+        call sd_error
+        pop bc
+        pop de
+        pop hl
+        pop af
+        jr load_must
+
+; load_match: bring in want_stage, want_a and want_b if they are not already
+; loaded.  The screen (and any tune) carries on while the card is read.
+load_match:
         ld a,(want_stage)
         ld hl,stage_cur
         cp (hl)
         jr z,.fa
         ld (hl),$FF
-        call file_name
-        ld (ld_skip),a          ; skip the fighter in that file
+        ld hl,stage_dir
+        call .dir
         ld de,STAGE0
-        ld bc,STAGELEN
-        xor a
-        call load_file
-        jp c,.fail
+        ld a,MAP_H0
+        call load_must
         call h0_on
         ld hl,STAGE0+STAGEROWS*STAGEW
         ld de,PATCH
@@ -102,211 +110,121 @@ load_match:
         xor a
         ld (anim_ph),a
         ld (anim_t),a
-        ; ---- fighter A
 .fa:    ld a,(want_a)
         ld hl,slot_a
         cp (hl)
         jr z,.fb
         ld (hl),$FF
-        call file_name
-        ld b,a                  ; sectors -> bytes
-        sla b
-        ld c,0
-        xor a
-        ld (ld_skip),a
+.a2:    ld a,(want_a)
+        ld hl,fight_dir
+        call .dir
         ld de,SLOT_A
-        ld a,1
-        call load_file
-        jp c,.fail
-        ; ---- fighter B (last: nothing else is read after it)
+        ld a,MAP_H0
+        call load_must
+        ld hl,SLOT_A
+        call fix_block
+        jr c,.bada
+        ld a,(want_a)
+        ld (slot_a),a
 .fb:    ld a,(want_b)
         ld hl,slot_b
         cp (hl)
-        jr z,.done
+        ret z
         ld (hl),$FF
-        call file_name
-        ld b,a
-        sla b
-        ld c,0
-        xor a
-        ld (ld_skip),a
+.b2:    ld a,(want_b)
+        ld hl,fight_dir
+        call .dir
         ld de,SLOT_B
-        ld a,2
-        call load_file
-        jp c,.fail
-.done:  call refresh_h1         ; leaves the game's bank in
-        ; ---- check and relocate what was loaded
-        ld a,(slot_a)
-        inc a
-        jr nz,.cb
-        ld hl,SLOT_A
-        call fix_block
-        ld a,2
-        jr c,.bad
-        ld a,(want_a)
-        ld (slot_a),a
-.cb:    ld a,(slot_b)
-        inc a
-        jr nz,.ok
+        ld a,MAP_H1
+        call load_must
         ld hl,SLOT_B
         call fix_block
-        ld a,3
-        jr c,.bad
+        jr c,.badb
         ld a,(want_b)
         ld (slot_b),a
-.ok:    xor a
-        ld (in_dos),a
-        ld (frame_ready),a
-        ld (fieldcnt),a
-        ei
         ret
-.fail:  ld a,1
-.bad:   ; could not read (1) or the data is damaged (2 fighter A, 3 fighter B)
+.bada:  call .bad
+        jr .a2
+.badb:  call .bad
+        jr .b2
+.bad:   ld a,2
         ld (err_code),a
-        ld a,MAP_H1
-        out ($37),a
-        call sd_error
-        jp .go
-
-; file_name: A = fighter/stage number 0-8 -> HL = DOS name, A = sectors of
-; fighter data at the start of that file
-file_name:
+        jp sd_error
+.dir:   ; HL = table (dw sector, db sectors), A = entry -> HL sector, B sectors
+        ld e,a
+        add a,a
+        add a,e
         ld e,a
         ld d,0
-        add a,$31
-        ld (fname_n),a
-        ld hl,fsecs
         add hl,de
-        ld a,(hl)
-        ld hl,fname
-        ret
-fname:  db 34,"FISTCUF"
-fname_n: db "1",34,0
-fname0: db 34,"FISTCUF0",34,0
-; (a copy of the table in the banked code, which is not visible during loads)
-fsecs:
-        include "gen/fsecs.asm"
-
-; load_file: HL = name, DE = destination, BC = length, A = where it goes
-; (0 normal high memory, 1 SRAM bank 1, 2 the second high bank),
-; (ld_skip) = sectors to pass over first.  Carry = failed.  Interrupts off.
-load_file:
-        ld (ld_kind),a
-        ld (ld_dest),de
-        ld (ld_left),bc
-        ld (ld_name),hl
-        ld (ld_sp),sp
-        ld sp,DOSSTACK
-        ld a,(dos_map)
-        out ($37),a
-        ld hl,SECBUF
-        ld ($FB80),hl
-        ld hl,(ld_name)
-        ld a,1
-        call $5F00              ; open
-        di
-        ld a,($FB03)
-        cp 1
-        jr nz,.err
-        ld a,($FB05)
-        cp 1
-        jr z,.err
-        ld a,1
-        call $5F03              ; first sector
-        di
-.skip:  ld a,(ld_skip)
-        or a
-        jr z,.lp
-        dec a
-        ld (ld_skip),a
-        call .next
-        jr .skip
-.lp:    ; ---- this sector: up to 512 bytes
-        ld hl,(ld_left)
-        ld bc,512
-        or a
-        sbc hl,bc
-        jr nc,.full
-        add hl,bc
-        ld b,h
-        ld c,l                  ; the last part
-        ld hl,0
-.full:  ld (ld_left),hl
-        ld (ld_n),bc
-        ld a,b
-        or c
-        jr z,.ok
-        ld hl,SECBUF
-        ld de,(ld_dest)
-        ld a,(ld_kind)
-        or a
-        jr z,.k0
-        dec a
-        jr z,.k1
-        ; the second high bank: through the shadow screen.  The stack is in
-        ; normal high memory, so nothing is pushed while the bank is in.
-        ld de,SB
-        ldir
-        ld a,(dos_map)
-        or 4
-        out ($37),a
-        ld hl,SB
-        ld de,(ld_dest)
-        ld bc,(ld_n)
-        ldir
-        ld a,(dos_map)
-        out ($37),a
-        jr .adv
-.k1:    ld a,MAP_H0
-        out ($37),a
-        ldir
-        ld a,(dos_map)
-        out ($37),a
-        jr .adv
-.k0:    ldir
-.adv:   ld (ld_dest),de
-        ld hl,(ld_left)
-        ld a,h
-        or l
-        jr z,.ok
-        call .next
-        jr .lp
-.ok:    or a
-.out:   ld sp,(ld_sp)
-        ret
-.err:   scf
-        jr .out
-.next:  ld hl,SECBUF
-        ld ($FB80),hl
-        call $5F09
-        di
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        inc hl
+        ld b,(hl)
+        ex de,hl
         ret
 
-; load_screen: A = picture number in file 0 -> the clean view (2K)
+; load_screen: A = picture number -> the clean view (2K)
 load_screen:
-        push af
-        call stop_sfx
-        pop af
-        di
         add a,a
         add a,a
-        ld (ld_skip),a
-        ld a,1
-        ld (in_dos),a
-        xor a
-        ld (frame_ready),a
-        ld hl,fname0
+        ld e,a
+        ld d,0
+        ld hl,S_SCREENS
+        add hl,de
+        ld b,4
         ld de,BG
-        ld bc,$800
-        xor a
-        call load_file
+        ld a,MAP_H0
+        jp load_must
+
+; film_play: the title film (made by tools/film.py): its player into normal
+; high memory at $C800, over the arena, then one long read.  A: 0 seen to the
+; end, 1 a key, 2 no film (in pieces on the card, or a card too slow for it)
+FILMCODE equ $C800
+film_play:
+        ld a,(pieces)
+        or a
+        ld a,2
+        ret nz
+        call stop_sfx
+        ld hl,S_FILM
+        ld de,S_FILM+N_FILM-1
+        call one_run
+        ld a,2
+        ret nz
+        ld a,$FF
+        ld (stage_cur),a        ; the arena is about to go
+        ld hl,S_FILM
+        ld de,FILMCODE
+        ld b,16
+        ld a,MAP_H0
+        call load_must
+        ld hl,S_FILM+16
+        call sec_lba
+        di
+        ld a,$28
+        ld (latch),a
+        ld a,MAP_H0
+        out ($37),a
+        ld a,$52
+        call command
+        call FILMCODE
         push af
-        call refresh_h1
+        call stop
+        ld a,1
+        out (SPICS),a
+        ld a,(latch)
+        ld (LATCH),a
+        ld a,MAP_H1
+        out ($37),a
         xor a
-        ld (in_dos),a
         ld (fieldcnt),a
-        pop af
+        call blue_screen        ; (what the interrupt copies next)
+        ld a,1
+        ld (copy_full),a
         ei
+        pop af
         ret
 
 ; fix_block: HL = a fighter block just loaded.  Checks it, then turns its
@@ -409,9 +327,9 @@ fix_block:
 
 ; sd_error: say what went wrong, wait for a button, and let the caller retry
 sd_error:
+        call stop_sfx
         ld a,$28
-        ld (latch),a
-        ld (LATCH),a
+        call css_set
         ld hl,VRAM
         ld de,VRAM+1
         ld bc,$7FF
@@ -424,21 +342,7 @@ sd_error:
         ld hl,se_read
         jr z,.t
         ld hl,se_bad
-.t:     ld bc,$0312
-        ld a,1
-        call text
-        ld hl,fname+1
-        ld de,namebuf
-        ld bc,8
-        ldir
-        xor a
-        ld (de),a
-        ld hl,namebuf
-        ld bc,$0A1C
-        ld a,1
-        call text
-        ld hl,se_dat
-        ld bc,$121C
+.t:     ld bc,$0212
         ld a,1
         call text
         ld hl,se_retry
@@ -447,18 +351,12 @@ sd_error:
         call text
         ld a,SB>>8
         ld (txt_page),a
-        xor a
-        ld (in_dos),a
-        ld (frame_ready),a
         call clear_keys
-        ei
 .w:     halt
         call menu_keys
         and $30
         jr z,.w
-        call clear_keys
-        ret
-se_read:  db "CANNOT READ FROM THE SD CARD",0
-se_bad:   db "A GAME FILE IS DAMAGED:",0
-se_dat:   db ".DAT",0
+        jp clear_keys
+se_read:  db "CANNOT READ THE SD CARD",0
+se_bad:   db "FISTDATA.DAT IS DAMAGED",0
 se_retry: db "PRESS FIRE TO TRY AGAIN",0

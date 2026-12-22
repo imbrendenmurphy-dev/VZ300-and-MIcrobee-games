@@ -403,3 +403,23 @@ This section replaces the memory plan in section 6.
 - **Memory.** Outlined frames are bigger, so only frames that travel (walk, jump, air attacks, hit recoil, dashing specials) keep a 2-pixel-shifted copy. Largest fighter: about 9.8K of the 10K slot.
 - **Arenas.** The old rule (plain wall behind the fighters) is retired. `tools/arenas.py` paints full-colour scenes with 2-pixel-period dithers (so nothing shimmers when the camera moves in 2-pixel steps), lit and shaded faces, and perspective floors. The still sky rows 10-16 hold only flat colour and whole small objects, which gives a cheap parallax layer. The relief pass from v0.7 is gone; shading is painted in.
 - **Speed.** Emulator: about 2.8 slow ticks per 100 over a long CPU-against-CPU run (3.2 in v0.7).
+
+## 16. v1.0: the definitive one
+
+- **Two files instead of eleven.** VZDOS is slow, and beyond 8 GB into a card it loads only the first sector of a file correctly. `FISTICUF.VZ` is now one sector. It lets VZDOS find `FISTDATA.DAT`, then reads the card itself. The DOS keeps only 24 bits of the sector number, so the starter tries each top byte until the card's sector matches the one the DOS read.
+- **Overlays.** Menus and fight logic share `$E800-$FFFF` in the second high bank. That paid for everything below.
+- **Film.** 528 pictures over 21 seconds, with sound, from one long card read. The film needs the file in one piece; if it isn't, the title simply appears.
+- **Announcer.** One of Windows' voices, reduced to the speaker's three levels at 31.4 kHz. The first version was loud and unintelligible; less compression, no echo and less pitch drop helped. The game stands still while a clip plays, so clips are short, and FINISH stops as soon as either stick moves.
+- **Throws.** B with the stick towards or away, close up. The victim passes over the thrower, so `separate` ignores anyone in `ST_TOSS`. A thrown fighter can press B in the first ticks to break it.
+- **Combos.** Quick hits stun for two ticks longer than in v0.8 (up to four in a row), or a second jab could never land in time. From the fourth hit on, damage is halved.
+- **Score.** Only what the player does counts. A lost fight returns its points.
+- **Balance.** Measured with CPU against CPU over every pairing. Dusty, Nikos and Sigrun were losing most, so they walk or strike a little faster; Amun's two signature moves recover a little slower. Sigrun gained the most, Dusty hardly moved. The samples are small (about 20 rounds a fighter in each half).
+- **Bugs the new tests found:** the K.O. flash left the wrong palette until the next round; a throw over the shoulder ended at once; combos could not happen; a badly scattered file refused to start; finisher moves made during the announcer's shout were ignored.
+- **Speed.** Emulator: 4.8 late ticks per 100 (worst stretch of the demonstration fight).
+
+## 17. v1.1: after the first real-machine test of v1.0
+
+- **Black borders at 25 Hz during the film.** The film's sound bytes go straight to the latch, which also holds the graphics bit. Each picture had 1,280 of them and needed 1,279 or 1,280. A real card pauses between sectors, the player keeps the sound going meanwhile, and so it used a few too many: it ran on into picture data, some of which has the graphics bit clear. For the last line of every other field the 6847 was in text mode, and the borders take their colour from that line. BPM's photos show it: a dash per character cell along the bottom line. An ideal emulated card never pauses, so no test caught it. Now 34 bytes are spare, the player counts what is left, and holds the last level if it runs out.
+- **Speech.** Three levels at 31 kHz left the rounding noise about as loud as the voice. A sample now lasts 160 T and holds three pulses of 13, 35 and 112 T, each -1, 0 or +1: 27 levels. The encoder works out exactly what each pattern does to the error, because the pulses do not sit in the middle of a sample. Hiss (7.5-11 kHz) fell by 12-15 dB.
+- **Loudness.** Notes below 400 Hz are cut (the speaker cannot play them and they used up the range), and a limiter replaces clipping. About 3 dB more between 500 Hz and 5 kHz. Pushing harder gains little and costs clarity.
+- **The film** still has three levels: it shares its time with the picture. So the title screen speaks the name, not the film.

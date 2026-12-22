@@ -173,7 +173,25 @@ ai_think:
         jr z,.pick
         dec (ix+F_AICNT)
         jp ai_output
-.pick:  ; ---- habits for this distance
+.pick:  ; ---- right up close: now and then, a throw
+        ld a,(ai_dist)
+        cp THROW_RANGE
+        jr nc,.hab
+        ld hl,ai_pthrow
+        call ai_roll
+        jr nc,.hab
+        ld a,(ix+F_PRS)
+        or $20
+        ld (ix+F_PRS),a
+        ld a,8                  ; the stick towards the other one
+        bit 0,(ix+F_FACE)
+        jr z,$+4
+        ld a,4
+        ld (ix+F_PAD),a
+        ld (ix+F_AIACT),A_WAIT
+        ld (ix+F_AICNT),4
+        ret
+.hab:   ; ---- habits for this distance
         ld l,(ix+F_DEFL)
         ld h,(ix+F_DEFH)
         ld de,D_HAB
@@ -472,6 +490,8 @@ ai_delay:   db 8,5,3
 ai_pblock:  db 60,130,200
 ai_ppunish: db 50,140,210
 ai_paa:     db 50,130,200
+ai_pthrow:  db 14,40,64
+ai_pbreak:  db 20,70,130
 
 ; held directions per action (0 up, 1 down, 2 back, 3 forward)
 ai_dirs:
