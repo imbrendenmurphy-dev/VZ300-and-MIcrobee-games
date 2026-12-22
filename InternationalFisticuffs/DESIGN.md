@@ -1,3 +1,7 @@
+> **Read this first (Dec 2026).** This is the design history of INTERNATIONAL FISTICUFFS!, which began as RED DUST RUMBLE.
+> Sections 14 and 15 describe the game as it is now (v0.8). Sections 1-13 are earlier plans, kept for the reasons behind them:
+> their memory map, roster, file names, art rules and test programs are out of date. For a current summary see [CLAUDE.md](CLAUDE.md).
+
 # RED DUST RUMBLE — design document
 
 A one-on-one fighting game for the Dick Smith VZ300 with the BennVenn SD Loader and 128K RAM expansion.
@@ -395,7 +399,7 @@ This section replaces the memory plan in section 6.
 ## 15. v0.8: International Fisticuffs!
 
 - **Renamed** from Red Dust Rumble at the player's request.
-- **Outlines.** Played on the real machine, v0.7's fighters let the backdrop show through the gaps between their limbs, and the ruled line at the back of the floor seemed to pass in front of them. Each frame now gets a one-pixel outline (sprite colour 3) wherever a see-through pixel touches the figure, which also turns the limb gaps into drawn lines. The blitter now looks up both the colour and the mask by the source byte, so colour 3 can be drawn as screen colour 0; that made each opaque byte 8 T-states cheaper (68 instead of 76).
+- **Outlines.** In play, v0.7's fighters let the backdrop show through the gaps between their limbs, and the ruled line at the back of the floor seemed to pass in front of them. Each frame now gets a one-pixel outline (sprite colour 3) wherever a see-through pixel touches the figure, which also turns the limb gaps into drawn lines. The blitter now looks up both the colour and the mask by the source byte, so colour 3 can be drawn as screen colour 0; that made each opaque byte 8 T-states cheaper (68 instead of 76).
 - **Memory.** Outlined frames are bigger, so only frames that travel (walk, jump, air attacks, hit recoil, dashing specials) keep a 2-pixel-shifted copy. Largest fighter: about 9.8K of the 10K slot.
 - **Arenas.** The old rule (plain wall behind the fighters) is retired. `tools/arenas.py` paints full-colour scenes with 2-pixel-period dithers (so nothing shimmers when the camera moves in 2-pixel steps), lit and shaded faces, and perspective floors. The still sky rows 10-16 hold only flat colour and whole small objects, which gives a cheap parallax layer. The relief pass from v0.7 is gone; shading is painted in.
 - **Speed.** Emulator: about 2.8 slow ticks per 100 over a long CPU-against-CPU run (3.2 in v0.7).

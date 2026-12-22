@@ -24,9 +24,6 @@ from worldtour import Pic
 STAGE0 = 0xD000            # where the stage sits in memory (see main.asm)
 STAGE2 = STAGE0 + 54 * 48  # its 2-pixel-shifted copy
 PATCHMAX = 448
-RELIEF = True
-NORELIEF = {'bigtop': [(56, 29, 136, 45)]}     # the seating stays plain line work
-RELIEF_DARK = {0: 2, 1: 3}     # CSS0: blue shade; CSS1: orange shade
 SW = 192
 
 

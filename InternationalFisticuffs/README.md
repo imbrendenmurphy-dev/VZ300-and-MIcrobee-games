@@ -13,7 +13,7 @@ All nine arenas, real pixels, with fighters standing in:
 
 ![Arenas](screenshots/arenas.png)
 
-## Status: v0.8 (this build emulator-tested; v0.7 has been played on a real VZ300)
+## Status: v0.8 (emulator-tested, not yet confirmed on a real VZ300)
 
 New in v0.8:
 
@@ -106,11 +106,16 @@ Memory map (port $37: 1 = SD software, 3 = fighter A + arena, 7 = fighter A + fi
 
 ## Building
 
-Needs only Python 3 with Pillow:
+Needs only Python 3 with Pillow (`pip install pillow`):
 
 ```
-./build.sh        # -> build/FISTICUF.VZ and build/sd/FISTCUF0-9.DAT
+py build.py              # Windows; use python3 on Linux or Mac
+py build.py --check      # build, and compare with the files in release/
+py build.py --release    # build, update release/ and make the SD card zip
+python3 tests/run.py     # automated checks in the test emulator (needs gcc)
 ```
+
+The result is `build/FISTICUF.VZ` and `build/sd/FISTCUF0-9.DAT`.
 
 - `tools/fighters.py` draws the nine fighters (posed skeletons with costumes) and holds their moves, CPU habits and finishers.
 - `tools/arenas.py` paints the nine arenas (`python3 tools/arenas.py out.png` renders them all).
@@ -118,4 +123,4 @@ Needs only Python 3 with Pillow:
 - `tools/mktables.py` generates the sprite blitter and lookup tables.
 - `emu/` is the test emulator (`gcc -O2 -o vzemu vzemu.c`, run with `-S build/sd`). It models both SRAM banks, the second high bank and the SD file calls.
 
-See [DESIGN.md](DESIGN.md) for the design history.
+See [DESIGN.md](DESIGN.md) for the design history, [BRIEF.md](BRIEF.md) for the original requests, and [CLAUDE.md](CLAUDE.md) for the developer notes.

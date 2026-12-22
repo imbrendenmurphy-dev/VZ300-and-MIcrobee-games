@@ -1,0 +1,5 @@
+# never let git change line endings in these
+*.VZ binary
+*.DAT binary
+*.png binary
+*.sh text eol=lf

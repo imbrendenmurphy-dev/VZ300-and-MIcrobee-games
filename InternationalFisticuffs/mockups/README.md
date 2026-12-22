@@ -1,3 +1,5 @@
+*Art history: mock-ups from before v0.8. The current arenas are in `../screenshots/arenas.png`.*
+
 # Main Street arena mock-up (v2, as built in v0.6)
 
 Real 128x64 Mode 1 pictures, using exactly the four MC6847 CSS0 colours: green #07FF00, yellow #FFFF00, blue #3B08FF, red #CC003B.
@@ -5,7 +7,7 @@ Real 128x64 Mode 1 pictures, using exactly the four MC6847 CSS0 colours: green #
 - `mockup_1x.png` is one pixel per VZ pixel.
 - The `_x6` files are enlarged with nearest-neighbour scaling, 6x across and 9x down, which matches the 4:3 screen shape.
 
-They are made by `tools/mockup.py`, which draws the backdrop and stamps on the HUD, the game's real fighter frames and their shadows. Nothing has been painted in afterwards.
+They were made by a tool that is no longer in the project (`tools/arenas.py` replaced it). It drew the backdrop and stamped on the HUD, the game's real fighter frames and their shadows. Nothing has been painted in afterwards.
 
 | File | Shows |
 |---|---|

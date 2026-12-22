@@ -27,10 +27,12 @@ accepted at most once per field. The latch at 6800 bit 7 reads 0 during field sy
 BennVenn SRAM is at 4000-67FF, banked by OUT (37h). There is no ROM (it reads FFh).
 Each display row is captured from VRAM when the beam reaches it, so tearing shows in screenshots.
 
-Tests (in tests/):
-    python3 tests/check_alu.py ./vzemu /tmp/alu.bin   # exhaustive 8-bit ALU/rotate/BIT/DAA flags + random 16-bit
-    python3 tests/check_timing.py ./vzemu             # T-states for every opcode, all prefixes, both branch outcomes
-    python3 tests/run_func.py                         # assembled programs (uses ../tools/z80asm.py)
+For this game, always pass the SD card folder: `-S build/sd`. The DOS calls at $5F00/$5F03/$5F09 are
+answered from that folder. Port $37 bit 2 (the second 18K at $B800-$FFFF) is modelled. J1ARM and J2ARM are
+the second buttons. The game's checks are in `../tests/run.py`.
+
+`VZ_LOGPC=PC:ADDR:LEN` (all hex, environment variable) prints LEN bytes from ADDR each time PC is reached.
+`VZ_P37=1` prints every write to port $37.
 
 Debugging aids: `-W lo:hi` logs every write to that address range with the PC and IX. With
 `VZ_WTRAIL=pc` set, a write made at that PC also prints the last 8192 executed PCs, each with
