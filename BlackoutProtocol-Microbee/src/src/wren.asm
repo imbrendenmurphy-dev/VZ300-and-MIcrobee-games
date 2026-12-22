@@ -80,6 +80,8 @@ st_ground:
         ld a,(knew)             ; the shaft tunnels: walking, and the wrist-deck
         bit K_DECK,a
         jp nz,deck_open
+        bit K_FIRE,a
+        jp nz,start_vault
         jp .walk
 .room:
         ld a,(knew)
@@ -374,9 +376,13 @@ st_vault:
         add hl,de
         jr .dy2
 .dy:    add hl,bc
-.dy2:
-        ld a,(wy0)
-        add a,(hl)
+.dy2:   ld b,(hl)
+        ld a,(gmode)            ; under the shaft tunnels' low ceiling: half as high
+        or a
+        jr z,.dy3
+        sra b
+.dy3:   ld a,(wy0)
+        add a,b
         ld (wy),a
         ld a,c                  ; frame: takeoff, 7 spin frames, open
         cp 3
@@ -395,6 +401,9 @@ st_vault:
         ret
 .end:   ld a,(wy0)
         ld (wy),a
+        ld a,(gmode)            ; (tunnels and lift: floor all the way)
+        or a
+        jr nz,land
         call on_floor
         jp nc,start_fall
 land:   call sfx_land

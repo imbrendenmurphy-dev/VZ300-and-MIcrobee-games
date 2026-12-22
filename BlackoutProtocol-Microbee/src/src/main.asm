@@ -472,6 +472,8 @@ str_level: db "FLOOR ",0
         include "assets.inc"
 code_end:
         ASSERT code_end < DATA_WIN
+        ASSERT (page_vars>>8) = ((page_vars+3)>>8)
+        ASSERT ROOM_COL+924 <= cmb_list
         ASSERT vars_end < ROOM_MAP
         SAVEBIN "../build/BLACKOUT.COM",start,code_end-start
 
@@ -571,7 +573,8 @@ amb_c:  db 0
 amb_r:  db 0
 amb_list: ds AMB_MAX*2
 shaft_cur: ds SHAFT_REC         ; the shaft you're in (from the banks)
-cmb_list: ds 129                ; this shaft's combos: count, then their numbers
+settle: db 0                    ; presents left to bring both pages up to date after a stop
+sr_end: db 0
 title_n: db 0
 demo_on: db 0
 demo_dir: db 0
@@ -589,8 +592,6 @@ fast_pat: db 0
 slow_hunt: db 0
 hunt_off: db 0
 hb_trim: db 0
-sec_cmd: db 0
-sec_buf: dw 0
 mus_key2: db 0
 pn_col: db 0
 pn_r1:  dw 0
@@ -606,17 +607,6 @@ said_hour: db 0
 first_visit: db 0
 end_say: db 0
 end_tune: dw 0
-pk_num: db 0
-pk_drive: db 0
-pk_lsec: dw 0
-pk_left: dw 0
-pk_block: db 0
-pk_dest: dw 0
-pk_id:  db 0
-pk_cyl: db 0
-pk_side: db 0
-fdc_cyl: db 0
-fdc_drv: db 0
 grace:  db 0
 slide:  db 0
 lowgrav: db 0
@@ -654,13 +644,6 @@ msgbuf: ds 16
 spk:    db 0
 wk_key: db 0
 sp_key: db 0
-sp_tgt: ds 3
-sp_cur: ds 3
-sp_down: ds 3
-sd_mask: db 0
-sd_ink: db 0
-sd_col: db 0
-sd_row: db 0
 game_vars:
 shards: ds 3
 keys_done: db 0

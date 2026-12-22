@@ -439,3 +439,15 @@ Shaft lifts (2026-11-23): Q/A **or the arrow keys** ride the lift (it read only 
 - Bot after the new robot mix: 0 door deaths on all levels; blind-run deaths Story 18, Agent 18, Ghost 31; no room kills the blind bot more than once on Story or Agent. All regressions pass (completion, save/load, levels, lifts, deck in shaft, tone lock, attract).
 
 **Lift car and ride glitch (2026-12-05)**: after a stop the shaft is settled exactly as on entry (`shaft_settle`: both pages as ordinary cells, then all but the band mapped to scroll combos). The earlier stop fix left the rows outside the band as ordinary cells, so the next ride (down, up, down) scrolled garbage. The lift is drawn as a small car in the fixed lift region (cols 18-23, rows 9-12): roof with a cable hook and cab light, two posts with handrails, the platform as its floor; it stays put while the shaft scrolls past. Tests: `test/glitch.txt` (down, up, down), lift, deck in a shaft, completion, save, attract.
+
+**Lift stop without a blank, shaft somersaults (2026-12-22)**: a stopping lift no longer redraws with
+the screen off. Only the lift's band is re-rendered, and `shaft_post` runs for two more presents
+(`settle`) so both display pages, which lag a frame each, reach the final position. No R6 writes, no
+black frame, and the picture is still afterwards (`test/settle_dn.txt`, `test/settle_up.txt`). SPACE
+now somersaults in the car and tunnels (half-height arc; the lift won't start mid-somersault).
+`cmb_list` moved to free RAM at EB40 and the old floppy variables went. `tools/build_fix.sh` builds
+and turns out-of-range JR/DJNZ into JP.
+
+**Next (asked for 2026-12-22, not started)**: full art review; redraw Wren (no belly when standing,
+more than one colour: jacket and trousers by cell row, ponytail, tapered torso); a better station
+map screen; searching with purpose and risk rewards; a second disk is fine if one fills up; new title?

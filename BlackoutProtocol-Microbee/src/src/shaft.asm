@@ -10,8 +10,11 @@
 ;    every frame and, every 12 lines, only the cells whose pair changed are
 ;    rewritten.
 ;  * when the lift stops, the band goes back to ordinary cells, so Wren can
-;    walk off into a tunnel.  The picture doesn't change at any point.
+;    walk off into a tunnel, and the combos are brought up to date on both
+;    pages (settle).  The picture doesn't change, and never blanks.
 ; ---------------------------------------------------------------------------
+cmb_list equ $EB40              ; this shaft's combos: count, then up to 128 numbers (free RAM
+                                ; between the room maps and the bank code at EC00)
 LIFT_STEP equ 6                 ; pixels a frame (divides the 12-pixel cell)
 BAND_R0  equ 9
 BAND_R1  equ 12
@@ -81,7 +84,13 @@ shaft_pre:
 shaft_post:
         ld a,(lift_dir)
         or a
+        jr nz,.on
+        ld a,(settle)           ; just stopped: the two pages lag a frame each, so
+        or a                    ; run on until both show the final position
         ret z
+        dec a
+        ld (settle),a
+.on:
         ld a,PV_Y
         call pstate
         ld a,(shy)
@@ -90,7 +99,10 @@ shaft_post:
         ld b,(hl)
         ld (hl),a
         call diff_rows          ; B = old y
-.ysame: ld a,PV_BAND
+.ysame: ld a,(lift_dir)
+        or a
+        jr z,.band              ; (stopped: the band stays ordinary cells)
+        ld a,PV_BAND
         call pstate
         ld a,(hl)
         or a
@@ -444,8 +456,16 @@ cmb_scan:
 shaft_render:
         ld de,BACK
         ld b,ROOM_ROWS
+        ld a,b
+        jr sr_go
+; The same for the lift's band only (rows BAND_R0..BAND_R1).
+shaft_band:
+        ld de,BACK+BAND_R0*COLS*16
+        ld b,BAND_R1-BAND_R0+1
+        ld a,BAND_R1+1
+sr_go:  ld (sr_end),a
 .r:     push bc
-        ld a,ROOM_ROWS          ; this row of the map (rows aren't adjacent in the
+        ld a,(sr_end)           ; this row of the map (rows aren't adjacent in the
         sub b                   ;  compact map: look each one up)
         ld hl,shy
         add a,(hl)
@@ -528,6 +548,8 @@ enter_shaft:
         xor a
         ld (sho),a
         ld (lift_dir),a
+        ld (settle),a
+        ld (lowgrav),a          ; (the shafts have gravity, whatever the last room had)
         ld (wstate),a
         ld (sleep_t),a
         ld (sleep_t+1),a
@@ -697,7 +719,10 @@ shaft_update:
 .open:  ld a,(lvl_right)
         ld b,0
         jp enter_room
-.notr:  ld a,(wx)               ; on the lift? (anywhere on the platform)
+.notr:  ld a,(wstate)           ; (not in the middle of a somersault)
+        or a
+        ret nz
+        ld a,(wx)               ; on the lift? (anywhere on the platform)
         sub LIFT_WX-10
         cp 21
         ret nc
@@ -788,12 +813,13 @@ shaft_update:
         ld (lift_dir),a
         ld a,(cur_level)
         call set_level
-        call shaft_render       ; the settled view onto BOTH pages, as on entry (the
-        ld hl,str_shaft         ; scroll leaves the two pages out of step, which
-        call hud_draw           ; flickered until you left the shaft)
-        call show_level
-        call full_redraw
-        call shaft_settle       ; (combos too: the next ride starts from them)
+        call shaft_band         ; the band's final view, for shaft_pre to put back;
+        ld hl,BACK+BAND_R0*COLS*16      ; everything else is combos, brought up to
+        ld de,NATIVE+BAND_R0*COLS*16    ; date on both pages by shaft_post
+        ld bc,(BAND_R1-BAND_R0+1)*COLS*16
+        ldir
+        ld a,2
+        ld (settle),a
         ld a,LIFT_WX
         ld (wx),a
         jp wren_place
