@@ -45,7 +45,7 @@ bufprint:   push hl
             ld (de),a
             inc de
             inc de
-            ld b,5
+            ld bc,4*256+$AA         ; two colours: the last row without its low bits
 .g:         ld a,(hl)
             inc hl
             ld (de),a
@@ -55,6 +55,17 @@ bufprint:   push hl
             inc de
             inc de
             djnz .g
+            ld b,1
+.g2:        ld a,(hl)
+            inc hl
+            and c
+            ld (de),a
+            inc de
+            inc de
+            ld (de),a
+            inc de
+            inc de
+            djnz .g2
             ld a,$AA
             ld (de),a
             pop bc
@@ -70,12 +81,18 @@ bufprint:   push hl
 .nx:        pop hl
             jr .ch
 
-; Columns of 5 bytes at HL ($FF ends) into BUF: column C, virtual row B, each row three times.
-bufbig:     ld a,(hl)
-            cp $FF
-            ret z
-            push bc
-            push hl
+; A ready-made message at HL into BUF, 14 rows from virtual row 15: db first column + $80, then for each
+; column db rows to skip x 2, where to enter the copy (3 x (14 - rows)), the rows ...  $FF ends a column, $FE all.
+banner:     ld a,(hl)
+            and $7F
+            ld (.col+1),a
+            inc hl
+.next:      push hl
+            call tick2
+.col:       ld a,0
+            ld c,a
+            inc a
+            ld (.col+1),a
             ld a,c
             and $FE
             ld e,a
@@ -85,32 +102,57 @@ bufbig:     ld a,(hl)
             ld e,(hl)
             inc hl
             ld d,(hl)
-            ld l,b
+            ld a,c
+            and 1
+            add a,2*(15+1)
+            ld l,a
             ld h,0
-            inc hl
-            add hl,hl
             add hl,de
-            bit 0,c
-            jr z,.e
-            inc hl
-.e:         ex de,hl
+            ex de,hl
             pop hl
-            ld b,5
-.r:         ld a,(hl)
+.run:       ld a,(hl)
             inc hl
-            ld (de),a
+            cp $FE
+            ret z
+            jr nc,.next
+            add a,e
+            ld e,a
+            jr nc,.nc
+            inc d
+.nc:        ld a,(hl)
+            inc hl
+            ld (.j+1),a
+.j:         jr .copy
+.copy:
+            ldi
             inc de
+            ldi
             inc de
-            ld (de),a
+            ldi
             inc de
+            ldi
             inc de
-            ld (de),a
+            ldi
             inc de
+            ldi
             inc de
-            djnz .r
-            pop bc
-            inc c
-            jr bufbig
+            ldi
+            inc de
+            ldi
+            inc de
+            ldi
+            inc de
+            ldi
+            inc de
+            ldi
+            inc de
+            ldi
+            inc de
+            ldi
+            inc de
+            ldi
+            inc de
+            jr .run
 
 ; ---------------------------------------------------------------- the craft, farthest first
 cars:       xor a
@@ -131,7 +173,7 @@ cars:       xor a
             push ix
             call player
             pop ix
-.r:         call rival
+.r:         call C_RIVAL
             call pollfs
             call tick2
             pop hl
@@ -141,29 +183,9 @@ cars:       xor a
             ld a,(pdrawn)
             or a
             ret nz
-player:     ld a,1
-            ld (pdrawn),a
-            ld ix,PSHIP             ; level, left, right
-            ld a,(steer)
-            cp 5
-            jp m,.p1
-            ld ix,PSHIP+16
-            jr .p2
-.p1:        cp -4
-            jp p,.p2
-            ld ix,PSHIP+8
-.p2:        ld a,(plat)
-            call sext
-            ex de,hl
-            ld a,(meta)
-            call sext
-            add hl,de
-            ld de,52
-            add hl,de
-            ld (sprx),hl
-            ld a,(meta+10)
-            ld (spry),a
-            jp sprite
+player:     jp C_PLAYER
+RBIAS       equ 8
+level0:     ds 34,RBIAS                 ; (a track's name can be that wide)
 sext:       ld l,a                  ; HL = signed A
             rlca
             sbc a,a
@@ -238,11 +260,16 @@ rival:      ld l,(ix+RG)
             add hl,hl
             add hl,hl
             ld de,RSHIP
-            ld a,(ix+RC)
+            add hl,de
+            ld de,NSIZE*8
+            ld a,(ix+RC)            ; which team
             or a
             jr z,.col
-            ld de,RSHIP+NSIZE*8
-.col:       add hl,de
+            add hl,de
+            dec a
+            jr z,.col
+            add hl,de
+.col:
             push hl                 ; [sprite]
             push bc                 ; [rows down, knot]
             ld l,(ix+RL)
@@ -256,6 +283,7 @@ rival:      ld l,(ix+RG)
             ex de,hl
             pop bc
             push bc
+            call EXT+39             ; the road turned over there?
             push de
             ld b,0
             ld hl,meta
@@ -271,7 +299,8 @@ rival:      ld l,(ix+RG)
             add hl,bc
             call lerp
             pop bc
-            ld a,l
+            ld a,(tilted)
+            add a,l
             add a,b
             ld (spry),a
             pop hl
@@ -282,7 +311,13 @@ rival:      ld l,(ix+RG)
             ld d,0
             add hl,de
             ld (sprx),hl
-            jp sprite
+            ld hl,(roll2)
+            ld a,(ix+2)             ; columns
+            cp 5
+            jp c,sprite             ; too small to tell
+            jp nz,sprite_l
+            inc hl
+            jp sprite_l
 
 ; HL -> two signed bytes; HL = the value (lf)/16 of the way between
 lerp:       ld a,(hl)
@@ -300,13 +335,25 @@ lerp:       ld a,(hl)
             ex de,hl                ; DE = b - a
             ld hl,8
             ld a,(lf)
-            ld b,4
-.l:         rra
-            jr nc,.n
+            rra
+            jr nc,.n0
             add hl,de
-.n:         sla e
+.n0:       sla e
             rl d
-            djnz .l
+            rra
+            jr nc,.n1
+            add hl,de
+.n1:       sla e
+            rl d
+            rra
+            jr nc,.n2
+            add hl,de
+.n2:       sla e
+            rl d
+            rra
+            jr nc,.n3
+            add hl,de
+.n3:
             sra h
             rr l
             sra h
@@ -319,94 +366,196 @@ lerp:       ld a,(hl)
             add hl,de
             ret
 
+; ---------------------------------------------------------------- controls
+; held / pressed: 0 go, 1 brake, 2 left, 3 right, 4 start, 5 sound, 6 give up
+controls:   ld e,0
+            ld a,($68EF)
+            bit 5,a                 ; M
+            jr nz,.k1
+            set 2,e
+.k1:        bit 3,a                 ; ,
+            jr nz,.k2
+            set 3,e
+.k2:        bit 4,a                 ; SPACE
+            jr nz,.k3
+            set 0,e
+            set 4,e
+.k3:        ld a,($68FE)
+            bit 5,a                 ; R
+            jr nz,.k3r
+            set 6,e
+.k3r:       bit 4,a                 ; Q
+            jr nz,.k4
+            set 0,e
+.k4:        ld a,($68FE)
+            bit 1,a                 ; W: turbo
+            jr nz,.k4w
+            set 7,e
+            set 0,e
+.k4w:        ld a,($68FD)
+            bit 4,a                 ; A
+            jr nz,.k5
+            set 1,e
+.k5:        bit 1,a                 ; S
+            jr nz,.k6
+            set 5,e
+.k6:        ld a,($68BF)
+            bit 2,a                 ; RETURN
+            jr nz,.k7
+            set 4,e
+.k7:        in a,($2C)              ; joystick 1 (active low)
+            cpl
+            ld c,a
+            and 15                  ; up go, down brake, left, right
+            or e
+            ld e,a
+            in a,($2D)              ; the other button: turbo
+            and 16
+            jr nz,.k7a
+            set 7,e
+.k7a:       in a,($2E)
+            cpl
+            or c
+            and 16                  ; fire: go and start
+            jr z,.k8
+            set 0,e
+            set 4,e
+.k8:        ld a,(held)
+            cpl
+            and e
+            ld (pressed),a
+            ld d,a
+            ld a,e
+            ld (held),a
+            bit 5,d
+            ret z
+            ld a,(sound)
+            xor 1
+            ld (sound),a
+            ret
+
+; ---------------------------------------------------------------- sprites
 ; Sprite IX at (sprx) signed, bottom row (spry), masked into BUF, clipped.
 ; IX: dw picture ; db bytes wide, rows ; dw size of one shift ; db half width, 0
-sprite:     ld l,(ix+0)
-            ld h,(ix+1)
-            ld a,(sprx)
-            and 3
-            jr z,.s0
-            ld b,a
-            ld e,(ix+4)
-            ld d,(ix+5)
-.s:         add hl,de
-            djnz .s
-.s0:        ld (sprp),hl
+; A picture is columns: db blank rows on top x 2, where to enter the copy below
+; (LOW(cells+90) - rows x 6) ; then for each row mask, data.
+sprite:     ld hl,level0
+; ... each column moved down by the bytes at HL (two a row)
+sprite_l:   ld a,(spry)
+            ld c,a
+            cp 70                   ; (they would leave the strip)
+            jr c,.r
+            ld hl,level0
+.r:         ld (rollp),hl
             ; ---- rows
-            ld a,(spry)
+            ld a,c
             inc a
             sub (ix+3)              ; top row
             cp 72
             ret nc
             ld c,a
-            ld b,(ix+3)
-            ld a,72
-            sub c
-            cp b
-            jr nc,.rows
-            ld b,a
-.rows:      ld a,b
-            ld hl,srows
-            ld (hl),a
-            ld a,15                 ; enter the 15 unrolled rows (6 bytes each) part way
-            sub (hl)
-            ld e,a
-            add a,a
-            add a,e
-            add a,a
-            ld e,a
-            ld d,0
-            ld hl,cells
-            add hl,de
-            ld (cjump+1),hl
-            ld a,(ix+3)
-            add a,a
-            ld (sskip),a            ; bytes a column
-            ld hl,srows
-            sub (hl)
-            sub (hl)
-            ld (sclip),a
-            ld a,c
             inc a
             add a,a
             ld (sofs),a             ; offset in a strip
-            ; ---- columns
+            ld a,72
+            sub c
+            ld (srows),a            ; room for so many
+            ld hl,sprite_go
+            cp (ix+3)
+            jr nc,.whole
+            ld hl,sprite_cut        ; some are below the edge
+.whole:     ld (sprite_j+1),hl
+            ; ---- columns: A the first on the screen, B to skip, C to draw
             ld hl,(sprx)
             sra h
             rr l
             sra h
             rr l
-            ld a,h
-            rlca
-            jr c,.nc1               ; left of the screen, maybe partly
+            ld b,0
+            ld c,(ix+2)
             ld a,h
             or a
+            jr z,.right
+            inc a
             ret nz
-.nc1:       ld a,l
-            ld (scol),a
-            ld b,(ix+2)
-sprite_col: push bc
-            ld a,(scol)
-            cp 32
-            jp nc,sprite_off
+            sub l                   ; left of the screen, maybe partly
+            ret z
+            ld b,a
+            ld a,c
+            sub b
+            ret c
+            ret z
             ld c,a
-            and $FE
+            xor a
+            jr .in
+.right:     ld a,32
+            sub l
+            ret c
+            ret z
+            cp c
+            jr nc,.fits
+            ld c,a
+.fits:      ld a,l
+.in:        ld l,a
+            ld a,c
+            ld (sskip),a
+            ld a,l
+            and 30
             ld e,a
             ld d,0
+            xor l                   ; 0, 1: which half of the strip
             ld hl,striptab
             add hl,de
-            ld a,(hl)
+            ld e,(hl)
             inc hl
-            ld h,(hl)
+            ld d,(hl)
             ld l,a
             ld a,(sofs)
-            ld e,a
+            add a,l
+            ld l,a
+            ld h,0
             add hl,de
-            bit 0,c
-            jr z,.even
+            ld de,-RBIAS            ; (what the roll tables have too much, so that no sum is below 0)
+            add hl,de
+            ld (sprite_d+1),hl
+            ld l,(ix+0)
+            ld h,(ix+1)
+            ld a,(sprx)
+            and 3
+            jr z,.s0
+            ld e,(ix+4)
+            ld d,(ix+5)
+.s:         add hl,de
+            dec a
+            jr nz,.s
+.s0:        push iy
+            ld iy,(rollp)
+            inc b
+            jr .skip1
+.skip:      inc hl                  ; over a column off the left
+            ld a,LOW(cells+90)
+            sub (hl)
             inc hl
-.even:      ld (savesp),sp          ; interrupts are always off
-            ld sp,(sprp)
+            jr z,.e
+.over:      inc hl
+            inc hl
+            sub 6
+            jr nz,.over
+.e:         inc iy
+.skip1:     djnz .skip
+            ld (savesp),sp          ; interrupts are always off
+            ld sp,hl
+sprite_col: pop bc                  ; C = rows down x 2, B = where to enter
+            ld a,(iy+0)
+            inc iy
+            add a,c
+            ld e,a
+            ld d,0
+sprite_d:   ld hl,0                 ; (the column's place in BUF)
+            add hl,de
+sprite_j:   jp sprite_go            ; or sprite_cut
+sprite_go:  ld a,b
+            ld (cjump+1),a
             ld de,2
 cjump:      jp cells
 cells:      ; C = mask, B = data: 43 T a cell, 6 bytes each
@@ -500,94 +649,56 @@ cells:      ; C = mask, B = data: 43 T a cell, 6 bytes each
             or b
             ld (hl),a
             add hl,de
-            ld (sprp),sp
+            assert HIGH(cells) == HIGH(cells+90)
+sprite_nx:  ld hl,(sprite_d+1)
+            bit 0,l
+            jr z,.even
+            ld de,STRIP-2           ; on to the next strip
+            add hl,de
+.even:      inc hl
+            ld (sprite_d+1),hl
+            ld hl,sskip
+            dec (hl)
+            jp nz,sprite_col
             ld sp,(savesp)
-            ld a,(sclip)            ; rows below the edge?
-            or a
-            jr nz,.cut
-.on:        ld hl,scol
-            inc (hl)
-            pop bc
-            dec b
-            jp nz,sprite_col
+            pop iy
             ret
-.cut:       ld hl,(sprp)
-            ld e,a
-            ld d,0
-            add hl,de
-            ld (sprp),hl
-            jr .on
-sprite_off: ld a,(sskip)            ; a column off the side
-            ld hl,(sprp)
-            ld e,a
-            ld d,0
-            add hl,de
-            ld (sprp),hl
-            ld hl,scol
-            inc (hl)
-            pop bc
-            dec b
-            jp nz,sprite_col
-            ret
-
-; ---------------------------------------------------------------- controls
-; held / pressed: 0 go, 1 brake, 2 left, 3 right, 4 start, 5 sound, 6 give up
-controls:   ld e,0
-            ld a,($68EF)
-            bit 5,a                 ; M
-            jr nz,.k1
-            set 2,e
-.k1:        bit 3,a                 ; ,
-            jr nz,.k2
-            set 3,e
-.k2:        bit 4,a                 ; SPACE
-            jr nz,.k3
-            set 0,e
-            set 4,e
-.k3:        ld a,($68FE)
-            bit 5,a                 ; R
-            jr nz,.k3r
-            set 6,e
-.k3r:       bit 4,a                 ; Q
-            jr nz,.k4
-            set 0,e
-.k4:        ld a,($68FD)
-            bit 4,a                 ; A
-            jr nz,.k5
-            set 1,e
-.k5:        bit 1,a                 ; S
-            jr nz,.k6
-            set 5,e
-.k6:        ld a,($68BF)
-            bit 2,a                 ; RETURN
-            jr nz,.k7
-            set 4,e
-.k7:        in a,($2C)              ; joystick 1 (active low)
-            cpl
+            ; ---- some of it below the edge
+sprite_cut: ld a,LOW(cells+90)
+            sub b
+            ld e,-1
+.n:         inc e
+            sub 6
+            jr nc,.n                ; E = rows there
+            ld a,(srows)
+            srl c
+            sub c
+            jr c,.none
+            jr z,.none
+            cp e
+            jp nc,sprite_go
             ld c,a
-            and 15                  ; up go, down brake, left, right
-            or e
-            ld e,a
-            in a,($2E)
-            cpl
-            or c
-            and 16                  ; fire: go and start
-            jr z,.k8
-            set 0,e
-            set 4,e
-.k8:        ld a,(held)
-            cpl
-            and e
-            ld (pressed),a
-            ld d,a
-            ld a,e
-            ld (held),a
-            bit 5,d
-            ret z
-            ld a,(sound)
-            xor 1
-            ld (sound),a
-            ret
+            ld b,e
+            ld (scut),bc
+            ld de,2
+.c:         pop bc
+            ld a,(hl)
+            and c
+            or b
+            ld (hl),a
+            add hl,de
+            ld bc,(scut)            ; C to draw, B there
+            dec b
+            dec c
+            ld (scut),bc
+            jr nz,.c
+            ld e,b                  ; over the rest
+.none:      ld l,e
+            ld h,0
+            add hl,hl
+            add hl,sp
+            ld sp,hl
+            jr sprite_nx
 
 ; ---------------------------------------------------------------- the top line
 ; Half of it each picture: the clock, then the rest.
@@ -661,7 +772,7 @@ hud_show:   ld hl,hudnew
             inc de
             inc ix
             djnz .l
-            ret
+            jp EXT+33               ; and the power
 
 cls:        ld hl,VRAM
             ld de,VRAM+1

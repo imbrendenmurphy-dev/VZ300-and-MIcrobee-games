@@ -163,8 +163,8 @@ snd:        ld a,(sound)
             exx
             ret
 
-; 1 gantry, 2 scrape, 3 bump, 4 boost, 5 move, 6 beep, 7 go, 8 lap, 9 final lap, 10 finish
-sfxtab:     dw fx_gantry,fx_scrape,fx_bump,fx_boost,fx_move,fx_beep,fx_go,fx_lap,fx_final,fx_finish
+; 1 gantry, 2 scrape, 3 bump, 4 boost, 5 move, 6 beep, 7 go, 8 lap, 9 final lap, 10 finish, 11 charging, 12 power low
+sfxtab:     dw fx_gantry,fx_scrape,fx_bump,fx_boost,fx_move,fx_beep,fx_go,fx_lap,fx_final,fx_finish,fx_charge,fx_low,fx_tow
 fx_gantry:  db 1,30,0
 fx_scrape:  db 1,1,0
 fx_bump:    db 1,30,1,22,0
@@ -176,3 +176,6 @@ fx_lap:     db 148,186,222,222,148,186,222,222,0
 fx_final:   db 222,222,186,186,222,222,186,186,249,249,249,249,0
 fx_finish:  db 148,148,148,2,148,2,148,148,186,186,186,148,186,186,222,222,222,222,222,2
             db 186,186,222,222,249,249,249,249,249,249,249,249,0
+fx_charge:  db 0,0,0                ; (set in extra.asm: higher as it fills)
+fx_tow:     db 60,66,74,84,96,110,96,84,0
+fx_low:     db 190,190,2,2,190,190,2,2,150,150,150,0

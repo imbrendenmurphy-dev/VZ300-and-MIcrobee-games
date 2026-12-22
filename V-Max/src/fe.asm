@@ -1,6 +1,9 @@
 ; V-MAX's title and standings pages with their music.  4K, kept in every track file (units 7-8) and
 ; loaded to $C800 over the rivals' sprites while one of these pages is up.
             org FE
+ULEAN       equ $4800
+LOGOH       equ 13                  ; rows in each half of the name
+LOGOY       equ 17                  ; the top one's last row
             jp title_page
             jp stand_page
             jp name_page
@@ -12,9 +15,17 @@ title_page: ld hl,inited             ; the first time only: the records
             ld (hl),1
             or a
             call z,x_init
+            ld hl,6                 ; the lean table, and the game's name, where a pilot's craft will be
+            ld de,ULEAN
+            ld b,1
+            call load_units
+            ld hl,ULEAN
+            ld de,leantab
+            ld bc,33*16
+            ldir
             call cls
             ld hl,s_help
-            ld de,VRAM+32+2         ; in the middle, as the menu is
+            ld de,VRAM+32+1         ; in the middle, as the menu is
             call print
             xor a
             ld (lean),a
@@ -70,14 +81,31 @@ title_page: ld hl,inited             ; the first time only: the records
             jr z,.alone
             call new_pic
             jr .loop
-.alone:     ld hl,idles             ; the demo and the records in turn
-            inc (hl)
-            bit 0,(hl)
+.alone:     ld hl,idles             ; what next?
+            ld a,(hl)
+            inc a
+            cp 5
+            jr c,.idle
+            xor a
+.idle:      ld (hl),a
+            ld e,a
+            ld d,0
+            ld hl,idletab
+            add hl,de
+            ld a,(hl)
+            or a
             jr z,.recs
-            ld a,1
-            ld (demo),a
+            ld hl,sound             ; no films without sound
+            bit 0,(hl)
+            jr z,.nofilm
+            ld hl,rmode             ; nor on a card too slow for their reading (the fastest loop's timing)
+            inc (hl)
+            dec (hl)
+            jr z,.film
+.nofilm:    ld a,1
+.film:      ld (demo),a
             ret
-.recs:      ld hl,450
+.recs:      ld hl,300
             call recs_for
             jp title_page
 
@@ -93,14 +121,18 @@ new_pic:    ld hl,(film)
             ld (fslast),a
             call picture
             jr c,caught             ; a bad read: keep the old one
-            ld ix,LOGO
-            ld hl,20
-            ld (sprx),hl
-            ld a,27
-            ld (spry),a
-            call sprite
+            ld ix,ULEAN+33*16       ; in two halves
+            ld a,LOGOY
+            call .half
+            ld ix,ULEAN+33*16+8
+            ld a,LOGOY+LOGOH
+            call .half
             xor a
             jr show
+.half:      ld (spry),a
+            ld hl,0
+            ld (sprx),hl
+            jp sprite
 again:      call crude
             xor a
             ld (fslast),a
@@ -199,7 +231,13 @@ crude1:     ld (step),hl
 ; ================================================================ standings
 stand_page: ld hl,song_stand
             ld (tune),hl
-            call cls
+            ld a,(round)            ; STANDINGS, or after the last round FINAL ORDER
+            inc a
+            cp NROUNDS
+            ld a,1
+            jr nz,.pg
+            inc a
+.pg:        call C_BACK
             ld hl,listed
             ld b,6
 .z:         ld (hl),0
@@ -212,7 +250,7 @@ stand_page: ld hl,song_stand
             ld a,(hl)
             ld (s_after+12),a
             ld hl,s_after
-            cp NTRACKS
+            cp NROUNDS
             jr nz,.head
             ld a,(points+5)         ; the player's place: 1 + those with more
             ld c,a
@@ -230,7 +268,7 @@ stand_page: ld hl,song_stand
             djnz .pl
             ld hl,song_win
             ld (tune),hl
-            ld hl,s_won
+            call s_mine
             ld a,e
             cp LOW(places)
             jr z,.verdict
@@ -242,11 +280,10 @@ stand_page: ld hl,song_stand
 .lost:      ld bc,3
             ldir
             ld hl,s_lost
-.verdict:   ld de,VRAM+32*8+4
-            call print
-            ld hl,s_final4
-.head:      ld de,VRAM+32+7
-            call print
+.verdict:   ld de,VRAM+32*10+4
+            jr .hd
+.head:      ld de,VRAM+32*10+7
+.hd:        call print
             ld de,VRAM+32*16+1
             ld b,1
 .line:      push bc
@@ -318,7 +355,7 @@ stand_page: ld hl,song_stand
             call number
             pop bc
             pop hl
-            ld a,c                  ; ---- a bar, 5/16 of a column a point
+            ld a,c                  ; ---- a bar, a quarter of a column a point
             pop de
             push de
             push hl
@@ -330,15 +367,9 @@ stand_page: ld hl,song_stand
             cp 5
             jr nz,.c
             ld c,$55
-.c:         ld a,l
-            add a,a
-            add a,a
-            add a,l
-            rrca
-            rrca
-            rrca
-            rrca
-            and 15
+.c:            ld a,l
+            srl a
+            srl a
             jr z,.nobar
             ld b,a
 .bar:       push de
@@ -374,7 +405,10 @@ stand_page: ld hl,song_stand
             ld a,$80
 .bit:       rlca
             djnz .bit
-            ld hl,titles
+            ld hl,(cup)
+            ld h,0
+            ld de,wins
+            add hl,de
             or (hl)
             ld (hl),a
             call save_recs
@@ -398,31 +432,35 @@ stand_page: ld hl,song_stand
             bit 4,a
             jr z,.wait
             ld a,(round)
-            cp NTRACKS
+            cp NROUNDS
             ret nz
 
 ; ================================================================ the podium, after the last round
-podium:     call cls
-            ld hl,s_podium
-            ld de,VRAM+32+5
-            call print
+podium:     call won                ; CHAMPION!, or just the podium
+            ld a,4
+            jr z,.pg
+            dec a
+.pg:        call C_BACK
+            ld de,VRAM+32*2+26
             call levname
             call print
             ld ix,steps
+            ld a,(font)             ; the steps: not in the colour of the lettering
+            and $10
+            ld a,0
+            jr nz,.c
+            ld a,$55
+.c:         ld (.f1+1),a
             ld iy,ranked
             ld b,1
 .step:      push bc
             ld e,(ix+0)             ; ---- the craft
             ld d,(ix+1)
-            ld hl,craft
+            push de
             ld a,(iy+0)
-            cp 5
-            jr z,.art
-            ld hl,craft+72
-            and 1
-            jr z,.art
-            ld hl,craft+144
-.art:       ld b,12
+            call C_ART
+            pop de
+            ld b,12
 .row:       push bc
             push de
             ld bc,6
@@ -440,7 +478,7 @@ podium:     call cls
             ld h,d
             ld l,e
             ld b,8
-.f1:        ld (hl),$00         ; green
+.f1:        ld (hl),0
             inc hl
             djnz .f1
             ld hl,32
@@ -483,8 +521,9 @@ podium:     call cls
 .z:         ld (hl),0
             inc l
             jr nz,.z
+            call s_mine
             call won
-            ld hl,s_won
+            ld hl,(mine)
             ld de,VRAM+32*59+4
             call z,print
             xor a                   ; the tune goes on
@@ -503,6 +542,20 @@ podium:     call cls
             bit 4,a
             jr z,.wait
             ret
+; HL -> what to say to the winner of this cup.  Keeps DE
+s_mine:     push de
+            ld a,(cup)
+            ld hl,s_won
+            ld de,24
+.l:         or a
+            jr z,.x
+            add hl,de
+            dec a
+            jr .l
+.x:         ld (mine),hl
+            pop de
+            ret
+mine:       dw 0
 ; Z = the player has won the championship
 won:        ld hl,(tune)
             ld de,song_win
@@ -591,34 +644,83 @@ number:     ld h,a
 
 ; ================================================================ records
 recs_page:  ld hl,0
-recs_for:   ld (showfor),hl         ; HL fields, 0 = until a key
-            call cls
-            ld hl,s_recs
-            ld de,VRAM+32+12
-            call print
-            ld hl,s_cols
-            ld de,VRAM+32*11+8
-            call print
-            ld hl,s_short
-            ld de,VRAM+32*19+1
+recs_for:   ld (showfor),hl         ; HL fields for each cup, 0 = until a key
             xor a
-.l:         push af
+.page:      ld (rcup),a
+            call crude
+            xor a
+            ld (fslast),a
+            call C_BACK
+            ld a,(rcup)
+            ld c,a
+            ld b,0
+            ld hl,wins              ; at which levels it has been won: N P E
+            add hl,bc
+            ld a,(hl)
+            ld b,3
+            ld de,s_npe
+            ld hl,s_recs+3
+.w:         inc hl
+            ld c,a
+            ld a,(de)
+            inc de
+            rr c
+            jr c,.w1
+            ld a,12                 ; -
+.w1:        ld (hl),a
+            ld a,c
+            djnz .w
+            ld a,(rcup)
+            call cupname
+.sp:        ld a,(hl)
+            inc hl
+            cp 10
+            jr z,.sp
+            dec hl
+            ld de,VRAM+23
+            call print
+            ld hl,s_recs            ; CUP, and those
+            ld de,VRAM+32*6+23
+            call print
+            ld de,VRAM+32*13+8      ; and s_cols
+            call print
+            ld a,(rcup)             ; ---- its five tracks
+            ld c,a
+            add a,a
+            add a,a
+            add a,c
+            ld c,a
+            ld b,0
+            ld hl,cups
+            add hl,bc
+            ld de,VRAM+32*21+1
+            ld b,NROUNDS
+.l:         push bc
             push de
+            ld a,(hl)
+            inc hl
+            push hl
             push af
+            ld l,a
+            ld h,0
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            ld bc,s_short
+            add hl,bc
             call print              ; the track
             pop af
-            push hl
             call rec_of
             push hl
             ld bc,4
-            call .line
+            call recline
             pop hl
             inc hl
             inc hl
             inc de
             inc de
             ld bc,5
-            call .line
+            call recline
             pop bc
             pop de
             ld hl,32*8
@@ -626,51 +728,38 @@ recs_for:   ld (showfor),hl         ; HL fields, 0 = until a key
             ex de,hl
             ld h,b
             ld l,c
-            pop af
-            inc a
-            cp NTRACKS
-            jr nz,.l
-            ld a,(titles)           ; the championships won
-            or a
-            jr z,.none
-            ld hl,s_titles
-            ld de,VRAM+32*59+1
-            call print
-            ld a,(titles)
-            ld hl,s_levels
-            ld b,3
-.t:         rra
-            push af
-            push bc
-            push hl
-            call c,print
-            pop hl
-            ld bc,7
-            add hl,bc
             pop bc
-            pop af
-            inc de
-            djnz .t
-.none:      ld a,$FF
+            djnz .l
+            ld a,$FF
             ld (held),a
             call caught
+            ld hl,(showfor)
+            ld (left_),hl
 .wait:      call play
             call controls
             ld a,(pressed)
-            and $50
+            bit 6,a
             ret nz
-            ld hl,(showfor)
+            and $18                 ; RETURN or right: the next one
+            jr nz,.next
+            ld hl,(left_)
             ld a,h
             or l
             jr z,.wait
             dec hl
-            ld (showfor),hl
+            ld (left_),hl
             ld a,h
             or l
             jr nz,.wait
+.next:      ld a,(rcup)
+            inc a
+            cp 3
+            jp c,.page
             ret
+rcup:       db 0
+left_:      dw 0
 ; "0:00.00 AAA" at DE: the time at HL, initials BC after it
-.line:      push de
+recline:      push de
             ld ix,s_time
             call rec_text
             pop de
@@ -680,20 +769,9 @@ recs_for:   ld (showfor),hl         ; HL fields, 0 = until a key
             jp print
 
 ; ---------------------------------------------------------------- a new record: whose?
-name_page:  call cls
-            ld hl,s_new
-            ld de,VRAM+32+11
-            call print
-            ld a,(track)
-            add a,a
-            ld l,a
-            ld h,0
-            ld de,names
-            add hl,de
-            ld a,(hl)
-            inc hl
-            ld h,(hl)
-            ld l,a
+name_page:  ld a,5
+            call C_BACK
+            ld hl,thisname
             ld a,(hl)               ; a column for twice the size: / 2 + 8
             inc hl
             srl a
@@ -701,7 +779,7 @@ name_page:  call cls
             ld e,a
             ld d,0
             push hl
-            ld hl,VRAM+32*9
+            ld hl,VRAM+32*13
             add hl,de
             ex de,hl
             pop hl
@@ -717,7 +795,7 @@ name_page:  call cls
             ld ix,s_nlap+10
             call time100
             ld hl,s_nlap
-            ld de,VRAM+32*17+7
+            ld de,VRAM+32*20+7
             call print
             pop hl
 .nolap:     ld a,(newrec)
@@ -731,10 +809,10 @@ name_page:  call cls
             ld ix,s_nrace+10
             call time100
             ld hl,s_nrace
-            ld de,VRAM+32*23+7
+            ld de,VRAM+32*26+7
             call print
 .norace:    ld hl,s_your
-            ld de,VRAM+32*32+9
+            ld de,VRAM+32*34+9
             call print
             ld hl,s_hown
             ld de,VRAM+32*59+3
@@ -884,73 +962,13 @@ name_page:  call cls
 letter:     db 0
 showfor:    dw 0
 idlebars:   db 0
+idletab:    db 4,2,1,3,0            ; the first one is last.  0 records, 1 the demo, 2 to 4 films
 rankp:      dw 0
 ranked:     ds 6
+thisname:   ds 16                   ; this file's track: db column, name (build.py)
 sparks      equ $BF00               ; 16 places (free memory)
 spark:      db 0
 rept:       db 0
-
-; At the start: is the save file there and ours?  Then take the records from it.
-x_init:     ld a,255
-            ld (ghtrk),a
-            ld hl,(savelba)
-            ld a,h
-            or l
-            ld hl,(savelba+2)
-            or h
-            or l
-            ret z
-            xor a
-.l:         ld (wsec),a
-            ld hl,BUFA
-            call x_read
-            ret c
-            ld a,(wsec)
-            ld hl,BUFA
-            call marked
-            ret c                   ; not ours, or in pieces: no saving at all
-            ld a,(wsec)
-            cp 2
-            jr nc,.next
-            ld hl,BUFA
-            call check
-            jr c,.next              ; a save was cut short: the other one counts
-            ld hl,(BUFA+8)
-            ld de,(seqno)
-            or a
-            sbc hl,de
-            jp m,.next
-            add hl,de
-            ld (seqno),hl
-            ld hl,BUFA+10
-            ld de,recs
-            ld bc,55
-            ldir
-            ld hl,(recs5)           ; from before there was a fifth track?
-            ld a,h
-            or l
-            jr nz,.five
-            dec hl
-            ld (recs5),hl
-            ld (recs5+2),hl
-.five:
-            ld a,(level)
-            cp 3
-            jr c,.lev
-            xor a
-            ld (level),a
-.lev:       ld a,(level)
-            ld (levsaved),a
-            ld a,(wsec)
-            ld (recsec),a
-.next:      ld a,(wsec)
-            inc a
-            cp NTRACKS+2
-            jr nz,.l
-            ld a,1
-            ld (saveok),a
-            ret
-
 
 ; ================================================================ the tune
 song_start: ld a,(hl)
@@ -1302,6 +1320,5 @@ ph2:        dw 0
 lfsr:       dw $ACE1
             include "../build/songs.inc"
             include "../build/fetext.inc"
-            include "../build/craft.inc"
 feend:
             assert feend <= FE+4096

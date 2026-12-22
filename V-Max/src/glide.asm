@@ -22,12 +22,14 @@ BUF         equ $B100
 SECBUF      equ $BC00
 DATA        equ $C000           ; 10K of sprites and tables from the track's file
 NDATA       equ 5               ; units of it
-extents     equ $E800           ; 306 bytes a track
-NTRACKS     equ 5
+extents     equ $7800           ; the files' pieces, 6 bytes each, one list after another: 341 in all
+EXTTOP      equ $8000
+NTRACKS     equ 15
+NFILES      equ 17              ; and the pilots' pages, and the films
+NROUNDS     equ 5               ; in a championship
 leantab     equ $BBF0           ; 528 bytes, over SECBUF once the files are mapped
 rivals      equ SECBUF+512      ; NRIV x 16 bytes, all in one page
-bigname     equ rivals+96       ; 121 bytes
-points      equ bigname+128     ; 6: the five rivals, then the player
+points      equ rivals+224     ; 6: the five rivals, then the player
 gained      equ points+6        ; 6: in the last race
 listed      equ gained+6        ; 6: already on the standings page
 STRIP       equ 146
@@ -35,12 +37,26 @@ PAD         equ 18
 TOPROW      equ 7
 ROWS        equ 57
 BLITLEN     equ 3+ROWS*4+11
-UNITS       equ 2050
-EXT         equ $EE00           ; 2K: records and the time trial (extra.asm), then two 512-byte buffers
+EXT         equ $E800           ; 4K: records, the time trial, power, the championship (extra.asm)
 FE          equ $C800           ; 4K of title and standings code (fe.asm), over the rivals' sprites
-HDR         equ 10              ; units before the first picture
-NPICS       equ 2040
-MAXEXT      equ 51              ; all the lists must end before EXT
+HDR         equ 36              ; units before the first picture
+UCREW       equ 11              ; unit of crew.asm; then 4 of sprites for each of the 6 pilots
+CREW        equ $4000           ; the loader's second 10K: crew.asm, and the pilot's sprites
+C_PLAYER    equ CREW
+C_DRIVE     equ CREW+3
+C_GRID      equ CREW+6
+C_OVER      equ CREW+9
+C_PILOT     equ CREW+12
+C_CARD      equ CREW+15
+C_THINK     equ CREW+18
+C_RIVAL     equ CREW+21
+C_START     equ CREW+24
+C_NAMES     equ CREW+27
+C_ART       equ CREW+30
+C_NEW       equ CREW+33
+C_FILM      equ CREW+36
+C_BACK      equ CREW+39
+FILMORG     equ $D800           ; 2K: film.asm
 LAPS        equ 3
 NRIV        equ 5
 VMAX        equ $300            ; pictures x 256 per step: 432 km/h
@@ -96,7 +112,7 @@ start:      di
             ld hl,track
             inc (hl)
             ld a,(hl)
-            cp NTRACKS
+            cp NFILES
             jr nz,.open
             ld hl,DOSBUF            ; and the one for saving in: not there, no saving
             ld (DOS_BUFPTR),hl
@@ -118,20 +134,16 @@ start:      di
             ld bc,4
             ldir
 .nosave:    ld sp,STACK
+            ld a,3                  ; the DOS is finished with: its other 10K instead
+            out ($37),a
             call card_type
             jp c,e_card
             xor a
             ld (track),a
-.map:       call name_track
-            ld a,(track)            ; its list of pieces: extents + 306 x track
             ld hl,extents
-            ld de,MAXEXT*6
-            or a
-            jr z,.m1
-.m0:        add hl,de
-            dec a
-            jr nz,.m0
-.m1:        ld (extbase),hl
+            ld (extbase),hl
+.map:       call name_track
+            call set_len
             call track_at
             ld de,filelba
             ld bc,4
@@ -141,13 +153,14 @@ start:      di
             pop hl
             jp c,e_frag
             ld de,(extend)
+            ld (extbase),de         ; the next file's list goes after it
             ld (hl),e
             inc hl
             ld (hl),d
             ld hl,track
             inc (hl)
             ld a,(hl)
-            cp NTRACKS
+            cp NFILES
             jr nz,.map
             xor a
             ld (track),a
@@ -175,19 +188,18 @@ start:      di
             jr c,.try
             ld (rmode),a
             call gen_read
-.found:     ld hl,6                 ; the lean table
-            ld de,DATA
-            ld b,1
-            call load_units
-            ld hl,DATA
-            ld de,leantab
-            ld bc,33*16
-            ldir
-            call load_track
+.found:     call load_track
             ld hl,9
             ld de,EXT
+            ld b,2
+            call load_units
+            ld hl,UCREW
+            ld de,CREW
             ld b,1
             call load_units
+bootfilm:   ld a,(rmode)            ; the attract film first (0)
+            or a
+            call z,C_FILM
 
 ; ================================================================ title: in fe.asm
 title:      ld a,(track)
@@ -195,14 +207,22 @@ title:      ld a,(track)
 title2:     call load_fe
             call FE
             call snd_reset
-            ld a,(demo)             ; left alone: the demo
+            ld a,(demo)             ; left alone: 1 the demo, 2 and on a film
             or a
-            jp nz,demo_race
+            jr z,.play
+            dec a
+            jp z,demo_race
+            dec a
+            call C_FILM
+            jr title2
+.play:
             ld a,(usertrk)
             ld hl,track
             cp (hl)
             ld (hl),a
             call nz,use_film
+            call C_PILOT
+            jp c,title
             ld a,(menu)             ; 0 a race, 1 a championship, 2 the time trial
             ld b,a
             and 2
@@ -286,10 +306,16 @@ select:     xor a
             ld c,a
             and 3
             call nz,EXT+27          ; up, down: the level
-            ld a,(mode)             ; a championship: no choice
+            ld a,(mode)
             or a
-            jr nz,.same
-            ld a,c
+            jr z,.trk
+            ld a,c                  ; a championship: only which one, before it starts
+            and 12
+            jr z,.same
+            call EXT+45
+            jr z,.same
+            jr .reload
+.trk:       ld a,c
             ld c,-1
             bit 2,a
             jr nz,.change
@@ -300,7 +326,7 @@ select:     xor a
             add a,c
             call wrap_track
             ld (track),a
-            ld a,5
+.reload:    ld a,5
             call sfx
             call use_film
             call load_track
@@ -312,11 +338,13 @@ select:     xor a
             xor a                   ; no lean: keeps the lettering level
             ld (lean),a
             ; ---- the name, large
-            ld hl,bigname
-            ld a,(bigcol)
-            ld c,a
-            ld b,11
-            call bufbig
+            ld ix,NAMEART
+            ld hl,(NAMEART+6)       ; where it starts
+            ld h,0
+            ld (sprx),hl
+            ld a,25
+            ld (spry),a
+            call sprite
             call EXT+3              ; the records, or the ghost
             ld hl,blink
             inc (hl)
@@ -336,11 +364,7 @@ select:     xor a
             ld hl,s_pick
             ld a,(mode)
             or a
-            jr z,.top
-            ld hl,s_round
-            ld a,(round)
-            inc a
-            ld (s_round+6),a
+            call nz,EXT+54
 .top:       ld de,VRAM+32
             call print
             jp .loop
@@ -368,21 +392,40 @@ track_at:   ld a,(track)
             ret
 ; its number into the file name and the messages
 name_track: ld a,(track)
-            inc a
+            ld l,a
+            ld h,0
+            ld de,letters           ; 1-9, A-F, then P the pilots' pages and 0 the films
+            add hl,de
+            ld a,(hl)
+            ld (s_file+5),a
+            sub '0'                 ; (right for letters too)
             ld (s_efile+14),a
             ld (s_efrag+13),a
             ld (s_eold+4),a
-            add a,'0'
-            ld (s_file+5),a
             ret
+letters:    db "123456789ABCDEFP0"
+
 
 ; read from this track's file from now on
+; how long its lap is
+set_len:    ld a,(track)
+            add a,a
+            ld e,a
+            ld d,0
+            ld hl,laps_tab
+            add hl,de
+            ld e,(hl)
+            inc hl
+            ld d,(hl)
+            ld (npics),de
+            ret
 use_film:   ld a,(pend)             ; not in the middle of a read
             or a
             call nz,stop
             xor a
             ld (pend),a
             call name_track
+            call set_len
             call track_at
             ld de,4
             add hl,de
@@ -390,16 +433,8 @@ use_film:   ld a,(pend)             ; not in the middle of a read
             inc hl
             ld d,(hl)
             ld (extend),de
-            ld hl,scenes            ; and a good place to start
-            ld a,(track)
-            add a,a
-            ld e,a
-            ld d,0
-            add hl,de
-            ld e,(hl)
-            inc hl
-            ld d,(hl)
-            ld (film),de
+            ld hl,0                 ; from the line
+            ld (film),hl
             ret
 
 ; its sprites, tables, lettering and colour set
@@ -421,91 +456,25 @@ load_track: ld hl,1
             ld (spk),a
             ret
 
-; the large name: every letter becomes two columns of 5 bytes
 show_track: ld a,(trial)
             or a
             call nz,EXT+6           ; the ghost for this track
             ld a,(track)
             inc a
+            ld c,10                 ; ' '
+            cp c
+            jr c,.one
+            sub c
+            ld c,1
+.one:       ld (s_pick+7),a
+            ld a,c
             ld (s_pick+6),a
-            dec a
-            add a,a
-            ld l,a
-            ld h,0
-            ld de,names
-            add hl,de
-            ld a,(hl)
-            inc hl
-            ld h,(hl)
-            ld l,a
-            ld a,(hl)
-            ld (bigcol),a
-            inc hl
-            ld de,bigname
-.ch:        ld a,(hl)
-            inc hl
-            cp $FF
-            jr z,.end
-            push hl
-            ld l,a
-            ld h,0
-            ld b,h
-            ld c,l
-            add hl,hl
-            add hl,hl
-            add hl,bc
-            ld bc,font
-            add hl,bc
-            ld b,5
-.row:       ld a,(hl)
-            push bc
-            call .wide              ; pixels 1 and 2
-            ld (de),a
-            ld a,(hl)
-            add a,a
-            add a,a
-            add a,a
-            add a,a
-            call .wide              ; 3 and 4
-            push hl
-            ld hl,5
-            add hl,de
-            ld (hl),a
-            pop hl
-            pop bc
-            inc hl
-            inc de
-            djnz .row
-            ld hl,5
-            add hl,de
-            ex de,hl
-            pop hl
-            jr .ch
-.end:       ld (de),a
-            ret
-; aabb.... -> aaaabbbb
-.wide:      and $F0
-            ld b,a
-            and $C0
-            ld c,a
-            rrca
-            rrca
-            or c
-            ld c,a
-            ld a,b
-            and $30
-            rrca
-            rrca
-            ld b,a
-            rrca
-            rrca
-            or b
-            or c
             ret
 
 ; ================================================================ race
 race:       call cls
             call EXT+24             ; a new level is saved
+            call C_START
             ld hl,s_hud
             ld de,VRAM+32
             call print
@@ -519,7 +488,9 @@ race:       call cls
             ld bc,racevarsend-racevars-1
             ld (hl),0
             ldir
-            ld hl,NPICS-29
+            ld hl,(npics)
+            ld de,-29
+            add hl,de
             ld (pdist),hl
             ld hl,$FFFF
             ld (best),hl
@@ -531,71 +502,7 @@ race:       call cls
             ld de,rivals
             ld bc,NRIV*16
             ldir
-            ld a,(track)            ; their pace on this track
-            add a,a
-            ld l,a
-            ld h,0
-            ld de,pace
-            add hl,de
-            ld e,(hl)
-            inc hl
-            ld d,(hl)
-            call level_at           ; and at this level
-            ld c,(hl)
-            inc hl
-            ld b,(hl)
-            inc hl
-            push hl
-            ex de,hl
-            add hl,bc
-            ex de,hl
-            pop hl
-            ld c,(hl)
-            inc hl
-            ld b,(hl)
-            ld (ease),bc
-            ld a,(mode)             ; a championship: faster every round
-            or a
-            jr z,.p0
-            ld hl,rpace
-            ld a,(round)
-            ld c,a
-            ld b,0
-            add hl,bc
-            ld l,(hl)
-            ld a,(racelev)          ; (half as much at pro, a quarter at elite)
-            or a
-            jr z,.full
-.half:      srl l
-            dec a
-            jr nz,.half
-.full:      ld h,b
-            add hl,de
-            ex de,hl
-            push de
-            call lineup_at          ; and each rival in its own colours
-            ld ix,rivals
-            ld b,NRIV
-            ld de,16
-.team:      ld a,(hl)
-            and 1
-            ld (ix+RC),a
-            inc hl
-            add ix,de
-            djnz .team
-            pop de
-.p0:        ld ix,rivals
-            ld b,NRIV
-.pace:      ld l,(ix+RB)
-            ld h,(ix+RB+1)
-            add hl,de
-            ld (ix+RB),l
-            ld (ix+RB+1),h
-            push de
-            ld de,16
-            add ix,de
-            pop de
-            djnz .pace
+            call EXT+36             ; how fast the rivals are here, and whose colours
             ld hl,order
             ld b,NRIV
             ld a,LOW(rivals)
@@ -661,75 +568,12 @@ champ:      ld hl,points
             djnz .z
             xor a
             ld (round),a
-champ_next: ld a,(round)
-            ld (track),a
+            call C_NEW
+champ_next: call C_CARD             ; what the rival says
+            call EXT+51             ; this round's track
             call use_film
             call load_track
             jp select
-
-; HL -> this level's figures
-level_at:   ld a,(demo)
-            or a
-            ld a,0
-            jr nz,.l
-            ld a,(racelev)
-.l:         add a,a
-            add a,a
-            ld c,a
-            ld b,0
-            ld hl,levels
-            add hl,bc
-            ret
-
-; HL -> who is in each place on the grid this round
-lineup_at:  ld a,(round)
-            ld l,a
-            add a,a
-            add a,a
-            add a,l
-            ld l,a
-            ld h,0
-            ld de,lineup
-            add hl,de
-            ret
-
-; Share out the points: (order) and (rank) say who came where.
-award:      ld iy,order
-            ld ix,prizes
-            ld b,1                  ; place
-.l:         ld a,(rank)
-            cp b
-            ld e,5
-            jr z,.who               ; the player
-            ld a,(iy+0)
-            inc iy
-            sub LOW(rivals)
-            rrca
-            rrca
-            rrca
-            rrca
-            push af
-            call lineup_at
-            pop af
-            ld e,a
-            ld d,0
-            add hl,de
-            ld e,(hl)
-.who:       ld d,0
-            ld hl,gained
-            add hl,de
-            ld a,(ix+0)
-            inc ix
-            ld (hl),a
-            ld hl,points
-            add hl,de
-            add a,(hl)
-            ld (hl),a
-            inc b
-            ld a,b
-            cp 7
-            jr nz,.l
-            ret
 
 race_over:  ld hl,demo
             ld a,(hl)
@@ -751,10 +595,11 @@ race_over:  ld hl,demo
             cp 2
             jp nz,select
             call load_fe            ; ---- the standings: in fe.asm
+            call C_NAMES
             call FE+3
             call snd_reset
             ld a,(round)
-            cp NTRACKS
+            cp NROUNDS
             jp z,title
             jp champ_next
 
@@ -762,7 +607,7 @@ race_over:  ld hl,demo
 update:     call controls
             ld a,(demo)
             or a
-            call nz,demo_drive
+            call nz,EXT+48
             ret c
             ld a,(pressed)
             bit 6,a                 ; R gives up
@@ -816,7 +661,7 @@ update:     call controls
 .still:     call gaps
             or a
             ret
-.run:       call drive
+.run:       call EXT+30             ; drive, and the power it takes
 .move:      ld a,(trial)
             or a
             jp nz,EXT+12
@@ -824,74 +669,11 @@ update:     call controls
             call tick2
             call gaps
             call collide
-            call ranking
+            ld a,(hudt)             ; (tow, in crew.asm, has the other pictures)
+            rra
+            call c,ranking
             call lapcheck
             or a
-            ret
-
-; The demo's driver: C = somebody pressed something, or it has been on long enough.
-demo_drive: ld a,(held)
-            or a
-            scf
-            ret nz
-            ld hl,(demot)
-            inc hl
-            ld (demot),hl
-            ld de,700
-            or a
-            sbc hl,de
-            ccf
-            ret c
-            ld a,(state)
-            dec a
-            ret nz
-            ; ---- make for the middle, or past whoever is in front
-            ld c,0
-            ld ix,rivals
-            ld de,16
-            ld b,NRIV
-.r:         ld a,(ix+RG+1)
-            or a
-            jr nz,.no
-            ld a,(ix+RG)
-            cp 110
-            jr nc,.no
-            ld a,(plat)
-            sub (ix+RL)
-            add a,21
-            cp 43
-            jr nc,.no
-            ld a,(ix+RL)
-            sub 26
-            bit 7,(ix+RL)
-            jr z,.set
-            add a,52
-.set:       ld c,a
-.no:        add ix,de
-            djnz .r
-            ; ---- steering it wants: the bend, and half of what is left to go
-            ld hl,steer
-            ld a,(plat)
-            ld b,a
-            ld a,c
-            sub b
-            sub (hl)
-            sra a
-            ld b,a
-            ld a,(bend)
-            add a,b
-            sub (hl)
-            ld c,1                  ; always on the power
-            cp 3
-            jp m,.notr
-            set 3,c
-.notr:      cp -2
-            jp p,.notl
-            set 2,c
-.notl:      ld a,c
-            ld (held),a
-            xor a
-            ld (pressed),a
             ret
 
 ; set_lean, but only when the lean has changed
@@ -903,7 +685,7 @@ aim_lean:   ld a,(lean)
             jp set_lean
 
 ; HL -> HL mod one lap
-wrap:       ld de,NPICS
+wrap:       ld de,(npics)
 .l:         or a
             sbc hl,de
             jr nc,.l
@@ -921,25 +703,71 @@ picture_in: call read_end
             inc (hl)
             scf
             ret
-.ok:        ld hl,BUF+PAD+124
-            ld de,meta
-            ld a,16
-.l:         ld c,(hl)               ; row 70 ...
-            inc hl
-            ld b,(hl)
-            inc hl
-            push bc
-            ldi                     ; the data out of row 71
-            ldi
-            pop bc
-            dec hl
-            ld (hl),b               ; ... and 70 again in its place
-            dec hl
-            ld (hl),c
-            ld bc,STRIP-2
-            add hl,bc
-            dec a
-            jr nz,.l
+.ok:
+            ld hl,(BUF+PAD+124+0*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+0*STRIP)     ; the data out of row 71
+            ld (meta+0),de
+            ld (BUF+PAD+126+0*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+1*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+1*STRIP)     ; the data out of row 71
+            ld (meta+2),de
+            ld (BUF+PAD+126+1*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+2*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+2*STRIP)     ; the data out of row 71
+            ld (meta+4),de
+            ld (BUF+PAD+126+2*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+3*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+3*STRIP)     ; the data out of row 71
+            ld (meta+6),de
+            ld (BUF+PAD+126+3*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+4*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+4*STRIP)     ; the data out of row 71
+            ld (meta+8),de
+            ld (BUF+PAD+126+4*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+5*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+5*STRIP)     ; the data out of row 71
+            ld (meta+10),de
+            ld (BUF+PAD+126+5*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+6*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+6*STRIP)     ; the data out of row 71
+            ld (meta+12),de
+            ld (BUF+PAD+126+6*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+7*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+7*STRIP)     ; the data out of row 71
+            ld (meta+14),de
+            ld (BUF+PAD+126+7*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+8*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+8*STRIP)     ; the data out of row 71
+            ld (meta+16),de
+            ld (BUF+PAD+126+8*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+9*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+9*STRIP)     ; the data out of row 71
+            ld (meta+18),de
+            ld (BUF+PAD+126+9*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+10*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+10*STRIP)     ; the data out of row 71
+            ld (meta+20),de
+            ld (BUF+PAD+126+10*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+11*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+11*STRIP)     ; the data out of row 71
+            ld (meta+22),de
+            ld (BUF+PAD+126+11*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+12*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+12*STRIP)     ; the data out of row 71
+            ld (meta+24),de
+            ld (BUF+PAD+126+12*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+13*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+13*STRIP)     ; the data out of row 71
+            ld (meta+26),de
+            ld (BUF+PAD+126+13*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+14*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+14*STRIP)     ; the data out of row 71
+            ld (meta+28),de
+            ld (BUF+PAD+126+14*STRIP),hl     ; ... and 70 again in its place
+            ld hl,(BUF+PAD+124+15*STRIP)     ; row 70 ...
+            ld de,(BUF+PAD+126+15*STRIP)     ; the data out of row 71
+            ld (meta+30),de
+            ld (BUF+PAD+126+15*STRIP),hl     ; ... and 70 again in its place
             ld a,(meta+22)
             ld (bend),a
             call fill_top
@@ -981,165 +809,6 @@ blit_ret:   ld sp,(savesp)
             ret
 
 ; ---------------------------------------------------------------- driving
-drive:      ld hl,(pspd)
-            ld a,(held)
-            bit 1,a
-            jr nz,.brake
-            bit 0,a
-            jr z,.coast
-            ; ---- power: strong at first, fading towards the top speed
-            ld de,VMAX
-            ex de,hl
-            or a
-            sbc hl,de
-            jr c,.over              ; boosted: bleed off slowly
-            jr z,.same
-            add hl,hl
-            add hl,hl
-            ld a,h                  ; (VMAX - v) / 64
-            add a,2
-            ld l,a
-            ld h,0
-            add hl,de
-            jr .vset
-.same:      ex de,hl
-            jr .vset
-.over:      ex de,hl
-            ld de,-6
-            jr .less
-.brake:     ld de,-26
-            jr .less
-.coast:     ld de,-6
-.less:      add hl,de
-            jr c,.vset
-            ld hl,0
-.vset:      ld (pspd),hl
-            ; ---- boost pad?
-            ld a,(meta+23)
-            or a
-            jr z,.nopad
-            ld b,-23                ; its middle
-            dec a
-            jr z,.pad
-            ld b,0
-            dec a
-            jr z,.pad
-            ld b,23
-.pad:       ld a,(plat)
-            sub b
-            jp p,.pp
-            neg
-.pp:        cp 17
-            jr nc,.nopad
-            ld hl,VBOOST
-            ld (pspd),hl
-            ld a,4
-            call sfx
-.nopad:     ; ---- steering, 2 a picture towards +-12, 2 back to the middle
-            ld a,(held)
-            ld e,a
-            ld a,(steer)
-            bit 2,e
-            jr nz,.left
-            bit 3,e
-            jr nz,.right
-            or a
-            jr z,.st
-            jp m,.up
-            sub 2
-            jr nc,.st
-            xor a
-            jr .st
-.up:        add a,2
-            jr nc,.st
-            xor a
-            jr .st
-.left:      sub 2
-            cp -12
-            jp p,.st
-            ld a,-12
-            jr .st
-.right:     add a,2
-            cp 13
-            jp m,.st
-            ld a,12
-.st:        ld (steer),a
-            ; ---- across the track: steering x 72 - bend x speed
-            ld l,a
-            rlca
-            sbc a,a
-            ld h,a
-            add hl,hl
-            add hl,hl
-            add hl,hl
-            ld d,h
-            ld e,l
-            add hl,hl
-            add hl,hl
-            add hl,hl
-            add hl,de
-            ld a,(pspd+1)           ; barely moving: barely turning
-            or a
-            jr nz,.turn
-            sra h
-            rr l
-            sra h
-            rr l
-            ld a,(pspd)
-            cp 48
-            jr nc,.turn
-            ld hl,0
-.turn:      push hl
-            ld hl,(pspd)
-            add hl,hl
-            add hl,hl
-            add hl,hl
-            add hl,hl
-            ld a,h                  ; speed / 16
-            ld hl,bend
-            ld l,(hl)
-            call smul               ; HL = A x signed L
-            ld d,h
-            ld e,l
-            sra d
-            rr e
-            add hl,de               ; x 1.5: the tightest bends beat full steering
-            ex de,hl
-            pop hl
-            or a
-            sbc hl,de
-            ld de,(platf)
-            add hl,de
-            ld (platf),hl
-            ld a,h
-            cp WALL+1
-            jp p,.wallr
-            cp -WALL
-            jp p,.nowall
-            ld a,-WALL+1
-            jr .wall
-.wallr:     ld a,WALL-1
-.wall:      ld (plat),a
-            ld a,2
-            call sfx
-            ld hl,(pspd)            ; scraping: lose 1/32
-            ld a,h
-            or a
-            jr z,.nowall            ; (never to a standstill)
-            add hl,hl
-            add hl,hl
-            add hl,hl
-            ld e,h
-            ld d,0
-            ld hl,(pspd)
-            or a
-            sbc hl,de
-            ld (pspd),hl
-.nowall:    ld a,(steer)
-            ld c,a
-            ld a,(bend)
-            add a,c
-            call lean_to
 go_on:      ; ---- along it
             ld hl,(pfrac)           ; fraction and the distance's low byte
             ld de,(pspd)
@@ -1217,11 +886,38 @@ smul:       ld h,a
 umul:       ld e,l
             ld l,0
             ld d,l
-            ld b,8
-.l:         add hl,hl
-            jr nc,.n
+            add hl,hl
+            jr nc,.n0
             add hl,de
-.n:         djnz .l
+.n0:
+            add hl,hl
+            jr nc,.n1
+            add hl,de
+.n1:
+            add hl,hl
+            jr nc,.n2
+            add hl,de
+.n2:
+            add hl,hl
+            jr nc,.n3
+            add hl,de
+.n3:
+            add hl,hl
+            jr nc,.n4
+            add hl,de
+.n4:
+            add hl,hl
+            jr nc,.n5
+            add hl,de
+.n5:
+            add hl,hl
+            jr nc,.n6
+            add hl,de
+.n6:
+            add hl,hl
+            jr nc,.n7
+            add hl,de
+.n7:
             ret
 
 ; ---------------------------------------------------------------- rivals
@@ -1313,6 +1009,8 @@ think:      call random
             and 63
             sub 32
             ld (ix+RT),a
+            call C_THINK
+            ret c
             ld a,(ix+RG+1)          ; the player 0-12 pictures in front of it?
             inc a
             jr nz,.others
@@ -1370,40 +1068,42 @@ random:     ld hl,(seed)
 
 ; how far each rival is ahead of the player, then put them in order, farthest first
 gaps:       ld ix,rivals
+            ld a,(pfrac)
+            ld (.f+1),a
+            ld de,(pdist)
             ld b,NRIV
-.l:         ld a,(pfrac)
-            ld c,a
-            ld a,(ix+RF)
-            sub c
-            ld c,a
+.l:         ld a,(ix+RF)
+.f:         sub 0                   ; (pfrac)
             ld l,(ix+RD)
             ld h,(ix+RD+1)
-            ld de,(pdist)
             sbc hl,de
+            ld c,a
             ld a,h                  ; +-4095 pictures at most: x 8 must fit
             add a,16
             cp 32
-            jr c,.fits
-            bit 7,h
-            ld hl,$0FFF
-            jr z,.fits
-            ld hl,$F000
-.fits:      sla c
+            jr nc,.much
+.fits:      ld a,c
+            rla
             adc hl,hl
-            sla c
+            rla
             adc hl,hl
-            sla c
+            rla
             adc hl,hl
             ld (ix+RG),l
             ld (ix+RG+1),h
-            ld de,16
-            add ix,de
+            ld a,ixl                ; all in one page
+            add a,16
+            ld ixl,a
             djnz .l
-            ld c,1                  ; one pass: the order hardly changes
-.pass:      ld hl,order
-            ld b,NRIV-1
-.cmp:       push bc
-            ld c,(hl)
+            ; ---- the order hardly changes: half of the neighbours each time, by turns
+            ld hl,order
+            ld a,(hudt)
+            rra
+            jr nc,.z
+            inc hl
+.z:         call .cmp
+            inc hl
+.cmp:       ld c,(hl)
             inc hl
             ld b,(hl)
             push hl
@@ -1429,16 +1129,17 @@ gaps:       ld ix,rivals
             xor $80
 .sgn:       rlca                    ; C = first is nearer: swap
             pop hl
-            jr nc,.ok
+            ret nc
             ld (hl),c
             dec hl
             ld (hl),b
             inc hl
-.ok:        pop bc
-            djnz .cmp
-            dec c
-            jr nz,.pass
             ret
+.much:      bit 7,h
+            ld hl,$0FFF
+            jr z,.fits
+            ld hl,$F000
+            jr .fits
 
 ; bumps between the player and the rivals
 collide:    ld ix,rivals
@@ -1491,7 +1192,11 @@ collide:    ld ix,rivals
             sub 3
 .p2:        ld (ix+RL),a
             ld (ix+RT),a
-.p3:        ld a,3
+.p3:        ld a,b                  ; which side
+            or 1
+            ld (bumped),a
+            inc (ix+13)
+            ld a,3
             call sfx
             ; ---- whoever ran into the other slows to less than its speed
             bit 7,c
@@ -1547,7 +1252,7 @@ lapcheck:   ld a,(state)
             dec a
             ret nz
             ld hl,(pdist)
-            ld de,NPICS
+            ld de,(npics)
             ld c,-1
 .l:         inc c
             or a
@@ -1556,6 +1261,9 @@ lapcheck:   ld a,(state)
             ld a,(lap)
             cp c
             ret z
+            push bc
+            call ranking
+            pop bc
             ld a,c
             ld (lap),a
             cp 1
@@ -1580,7 +1288,7 @@ lapcheck:   ld a,(state)
             pop bc
 .notbest:   ld a,c
             cp LAPS+1
-            jr z,finish
+            jr nc,finish
             ld a,8
             call sfx
             ld hl,s_lap2
@@ -1591,7 +1299,7 @@ lapcheck:   ld a,(state)
             call sfx
             ld hl,s_final
 say:        ld (saying),hl          ; HL = message: db column, text
-            ld a,38
+            ld a,15
             ld (saytime),a
             ret
 finish:     ld a,2
@@ -1601,7 +1309,7 @@ finish:     ld a,2
             call EXT+18             ; the race record?
             ld a,(mode)
             or a
-            call nz,award
+            call nz,EXT+42
             ; ---- the results
             ld a,(rank)
             ld l,a
@@ -1650,11 +1358,13 @@ messages:   ld a,(state)
             or a
             ld hl,s_ready
             jr z,.one
-            ld c,a
-            ld a,4
-            sub c
-            ld (s_num+1),a
-            ld hl,s_num
+            ld hl,s_num3            ; light 1, 2, 3
+            dec a
+            jr z,.one
+            ld hl,s_num2
+            dec a
+            jr z,.one
+            ld hl,s_num1
             jr .one
 .m1:        dec a
             jr nz,.results
@@ -1664,7 +1374,10 @@ messages:   ld a,(state)
             ret z
             dec (hl)
             ld hl,(saying)
-.one:       ld c,(hl)
+.one:       ld a,(hl)
+            bit 7,a
+            jp nz,banner
+            ld c,a
             inc hl
             ld b,15
             jp bufprint
@@ -1691,73 +1404,57 @@ messages:   ld a,(state)
 
 ; ---------------------------------------------------------------- data
 s_file:     db 34,"VMAX1",34,0
-s_save:     db 34,"VMAXSAVE",34,0
+s_save:     db 34,"VMAXREC",34,0
 savelba:    dw 0,0                  ; where that is, 0 = nowhere
 NHUD        equ 9
 hudpos:     db 34,39,43,44,45,50,52,53,55
 striptab:   dw BUF,BUF+146,BUF+292,BUF+438,BUF+584,BUF+730,BUF+876,BUF+1022
             dw BUF+1168,BUF+1314,BUF+1460,BUF+1606,BUF+1752,BUF+1898,BUF+2044,BUF+2190
-; the grid: fraction, distance, speed, across, target, best speed, colours, gap, spare
+; the grid: fraction, distance (from the line), speed, across, target, best speed, colours, gap, spare
 grid:       db 0
-            dw NPICS-1,0
+            dw -1,0
             db -20,-20
             dw $314
             db 0,0,0,0,0,0,0
             db 0
-            dw NPICS-5,0
+            dw -5,0
             db 20,20
             dw $304
             db 1,0,0,0,0,0,0
             db 0
-            dw NPICS-10,0
+            dw -10,0
             db -20,-20
             dw $2F4
             db 1,0,0,0,0,0,0
             db 0
-            dw NPICS-15,0
+            dw -15,0
             db 20,20
             dw $2E4
             db 0,0,0,0,0,0,0
             db 0
-            dw NPICS-21,0
+            dw -21,0
             db -20,-20
             dw $2D0
             db 1,0,0,0,0,0,0
-; added to every rival's best speed, per track
-pace:       dw 0,18,0,14,14
-; by level: added too, and how much a rival far in front eases off
-levels:     dw -20,-40
-            dw 20,-20
-            dw 27,0
-; a championship: added again each round, points by place, and who is in each place on the
-; grid (the fastest craft is at the front)
-rpace:      db 0,5,10,16,16
-prizes:     db 10,6,4,3,2,1
-lineup:     db 0,1,2,3,4
-            db 1,0,2,4,3
-            db 2,0,1,3,4
-            db 0,2,1,4,3
-            db 1,2,0,3,4
 mode:       db 0                    ; 1 = championship
 round:      db 0
-; where each track's film starts on the select screen
-scenes:     dw 0,170,620,260,290
+cup:        db 0                    ; which championship
+npics:      dw 0                    ; pictures in this track's lap
 menu:       db 0
 trial:      db 0
 demo:       db 0                    ; 1 = the game plays itself
 racelev:    db 0
-idles:      db 0                    ; times the title has been left alone
+idles:      db 1                    ; times the title has been left alone
 inited:     db 0
 demotrk:    db 0
 usertrk:    db 0
 ease:       dw 0
 lapmax:     db LAPS
 newrec:     db 0                    ; 1 a lap, 2 a race
-places_on:  ds NTRACKS*6
+places_on:  ds NFILES*6
 extbase:    dw 0
 track:      db 0
 relabel:    db 0
-bigcol:     db 0
 sound:      db 1
 seed:       dw $A5C3
 fslast:     db 0
@@ -1788,15 +1485,19 @@ bend:       db 0
 meta:       ds 32
 lf:         db 0
 scale:      db 0
+tilted:     db 0
 sprx:       dw 0
 spry:       db 0
-sprp:       dw 0
+scut:       dw 0
 srows:      db 0
 sskip:      db 0
-sclip:      db 0
 sofs:       db 0
-scol:       db 0
 pdrawn:     db 0
+roll2:      dw 0                    ; how a craft rolls, column by column
+rollp:      dw 0
+pteam:      db 0
+xdrain:     dw 0                    ; power the turbo takes this picture
+ptough:     db 0                    ; knocks take half
 hudnew:     ds NHUD
 hudold:     ds NHUD
 htime:      ds 6
@@ -1820,6 +1521,7 @@ clock:      dw 0
 lapstart:   dw 0
 best:       dw 0
 saytime:    db 0
+bumped:     db 0                    ; ran into somebody
 saying:     dw 0
 racevarsend:
 order:      ds NRIV

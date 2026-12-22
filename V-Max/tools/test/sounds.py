@@ -1,9 +1,10 @@
 """py tools/test/sounds.py   records every race effect, the engine and the muted game, and lists the pitches."""
 import subprocess, wave
+from boot import BOOT
 import numpy as np
-N = ['gantry', 'scrape', 'bump', 'boost', 'move', 'beep', 'go', 'lap', 'final', 'finish']
+N = ['gantry', 'scrape', 'bump', 'boost', 'move', 'beep', 'go', 'lap', 'final', 'finish', 'charge', 'low', 'tow']
 sym = {l.split()[1]: int(l.split()[0], 16) for l in open('build/glide.sym') if len(l.split()) == 2}
-L = ['sdsave off', 'sd release', 'sym build/glide.sym', 'sdlat 6000 500', 'crash', 'vz release/VMAX.VZ', 'until title 1500', 'frames 60', 'tap RETURN 6',
+L = ['sdsave off', 'sd release', 'sym build/glide.sym', 'sdlat 6000 500', 'crash', 'vz release/VMAX.VZ', *BOOT, 'frames 60', 'tap RETURN 6', 'frames 60', 'tap RETURN 6',
      'frames 60', 'tap RETURN 6', 'frames 300', 'down Q', 'frames 100']
 for n in N:
     a = sym['fx_' + n]

@@ -95,25 +95,118 @@ set_lean:   ld a,(lean)
             add hl,de               ; HL = 16 bytes: (offset + 8) * 2
             ld (leanrow),hl
             ex de,hl
-            ld ix,GENBLIT+1
-            ld hl,BUF
-            ld b,16
-.l:         push bc
-            push hl
             ld a,(de)
             inc de
-            ld c,a
-            ld b,0
-            add hl,bc
-            ld (ix+0),l
-            ld (ix+1),h
-            ld bc,BLITLEN
-            add ix,bc
-            pop hl
-            ld bc,STRIP
-            add hl,bc
-            pop bc
-            djnz .l
+            add a,LOW(BUF+0*STRIP)
+            ld (GENBLIT+1+0*BLITLEN),a
+            ld a,HIGH(BUF+0*STRIP)
+            adc a,0
+            ld (GENBLIT+2+0*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+1*STRIP)
+            ld (GENBLIT+1+1*BLITLEN),a
+            ld a,HIGH(BUF+1*STRIP)
+            adc a,0
+            ld (GENBLIT+2+1*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+2*STRIP)
+            ld (GENBLIT+1+2*BLITLEN),a
+            ld a,HIGH(BUF+2*STRIP)
+            adc a,0
+            ld (GENBLIT+2+2*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+3*STRIP)
+            ld (GENBLIT+1+3*BLITLEN),a
+            ld a,HIGH(BUF+3*STRIP)
+            adc a,0
+            ld (GENBLIT+2+3*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+4*STRIP)
+            ld (GENBLIT+1+4*BLITLEN),a
+            ld a,HIGH(BUF+4*STRIP)
+            adc a,0
+            ld (GENBLIT+2+4*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+5*STRIP)
+            ld (GENBLIT+1+5*BLITLEN),a
+            ld a,HIGH(BUF+5*STRIP)
+            adc a,0
+            ld (GENBLIT+2+5*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+6*STRIP)
+            ld (GENBLIT+1+6*BLITLEN),a
+            ld a,HIGH(BUF+6*STRIP)
+            adc a,0
+            ld (GENBLIT+2+6*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+7*STRIP)
+            ld (GENBLIT+1+7*BLITLEN),a
+            ld a,HIGH(BUF+7*STRIP)
+            adc a,0
+            ld (GENBLIT+2+7*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+8*STRIP)
+            ld (GENBLIT+1+8*BLITLEN),a
+            ld a,HIGH(BUF+8*STRIP)
+            adc a,0
+            ld (GENBLIT+2+8*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+9*STRIP)
+            ld (GENBLIT+1+9*BLITLEN),a
+            ld a,HIGH(BUF+9*STRIP)
+            adc a,0
+            ld (GENBLIT+2+9*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+10*STRIP)
+            ld (GENBLIT+1+10*BLITLEN),a
+            ld a,HIGH(BUF+10*STRIP)
+            adc a,0
+            ld (GENBLIT+2+10*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+11*STRIP)
+            ld (GENBLIT+1+11*BLITLEN),a
+            ld a,HIGH(BUF+11*STRIP)
+            adc a,0
+            ld (GENBLIT+2+11*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+12*STRIP)
+            ld (GENBLIT+1+12*BLITLEN),a
+            ld a,HIGH(BUF+12*STRIP)
+            adc a,0
+            ld (GENBLIT+2+12*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+13*STRIP)
+            ld (GENBLIT+1+13*BLITLEN),a
+            ld a,HIGH(BUF+13*STRIP)
+            adc a,0
+            ld (GENBLIT+2+13*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+14*STRIP)
+            ld (GENBLIT+1+14*BLITLEN),a
+            ld a,HIGH(BUF+14*STRIP)
+            adc a,0
+            ld (GENBLIT+2+14*BLITLEN),a
+            ld a,(de)
+            inc de
+            add a,LOW(BUF+15*STRIP)
+            ld (GENBLIT+1+15*BLITLEN),a
+            ld a,HIGH(BUF+15*STRIP)
+            adc a,0
+            ld (GENBLIT+2+15*BLITLEN),a
             ret
 
 ; Repeat each strip's first streamed row in the rows above it: a leaned picture shows
@@ -510,7 +603,12 @@ find_extents:
             ld d,0
             add hl,de
             ld (unit),hl
-            ld de,UNITS
+            push hl
+            ld hl,(npics)
+            ld de,HDR
+            add hl,de
+            ex de,hl
+            pop hl
             or a
             sbc hl,de
             jr nc,.done
@@ -557,16 +655,12 @@ find_extents:
             ld (exlba+2),hl
             ld de,(unit)
             call add_extent
-            jr nc,.walk
+            jp nc,.walk
             ret
 .done:      or a
             ret
 
-add_extent: ld hl,(extbase)         ; DE = first unit, (exlba)
-            ld bc,MAXEXT*6
-            add hl,bc
-            ld b,h
-            ld c,l
+add_extent: ld bc,EXTTOP-5          ; DE = first unit, (exlba)
             ld hl,(extend)
             or a
             sbc hl,bc

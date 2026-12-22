@@ -1,8 +1,8 @@
-; Records, saving them, and the time trial with its ghost.  2K, kept in every track file (unit 9),
-; loaded once to $EE00 and left there.
+; Records, saving them, the time trial with its ghost, the craft's power and the championship.
+; 4K, kept in every track file (units 9 and 10), loaded once to $E800 and left there.
 ;
-; SAVING.  The only writes to the card are 512-byte blocks inside VMAXSAVE.DAT, which comes with the
-; game and never changes size: sector 0 or 1 records (the newer good one counts), 2-6 the ghosts.
+; SAVING.  The only writes to the card are 512-byte blocks inside VMAXREC.DAT, which comes with the
+; game and never changes size: sector 0 or 1 records (the newer good one counts), 2-9 the ghosts.
 ; Nothing here touches the directory or the FAT.  Every sector of the file starts with "VMAXSV", its
 ; number and a version; before a write the sector is read and must carry its own mark, or saving is
 ; switched off.  Afterwards it is read again and compared.
@@ -15,15 +15,25 @@
             jp x_lap
             jp x_fin
             jp x_over
-            jp x_keep
+            jp x_begin
             jp x_level
+            jp x_drive
+            jp x_bar
+            jp x_grid
+            jp x_tilt
+            jp award
+            jp x_cup
+            jp demo_drive
+            jp x_round
+            jp x_top
 
-BUFA        equ $F600               ; two sectors: the ghost, and the lap being recorded
-BUFB        equ $F800               ; (the DOS's buffer until the files have been found)
-MAXS        equ 246                 ; samples: 8 fields apart, 39 s
+BUFA        equ $FA00               ; two sectors: the ghost, and the lap being recorded
+BUFB        equ $FC00               ; (the DOS's own until the files have been found)
+MAXS        equ 246                 ; samples: 16 fields apart, 78 s
 ; a ghost: 8 mark ; dw lap time ; db samples, start (1/16 pictures), place across ; from 16 on
-; samples: db distance covered (1/16 pictures), place across ; dw checksum at 510
-; the records: 8 mark ; dw sequence ; 40 recs ; 3 last initials ; dw checksum at 510
+; samples: db distance covered (1/8 pictures), place across ; dw checksum at 510
+; the records: 8 mark ; dw sequence ; 80 recs ; 3 last initials ; level ; - ; pilot (all that 1.0 knew) ;
+; 4 mark2 ; 70 more recs ; 3 cups won ; dw checksum at 510.  The last two tracks have short laps and share sector 15.
 G_TIME      equ 8
 G_N         equ 10
 G_P0        equ 11
@@ -245,7 +255,7 @@ sign:       push hl
             ld (hl),b
             pop hl
             ret
-mark:       db "VMAXSV",0,1
+mark:       db "VMAXSV",0,2
 ; C = HL does not carry the mark of sector A
 marked:     push hl
             ld c,a
@@ -262,7 +272,7 @@ marked:     push hl
             jr nz,.no
             inc hl
             ld a,(hl)
-            cp 1
+            cp 2
             jr nz,.no
             pop hl
             ret
@@ -271,6 +281,74 @@ marked:     push hl
             ret
 
 ; ================================================================ records
+; At the start: is the save file there and ours?  Then take the records from it.
+x_init:     ld a,255
+            ld (ghtrk),a
+            ld hl,(savelba)
+            ld a,h
+            or l
+            ld hl,(savelba+2)
+            or h
+            or l
+            ret z
+            xor a
+.l:         ld (wsec),a
+            ld hl,BUFA
+            call x_read
+            ret c
+            ld a,(wsec)
+            ld hl,BUFA
+            call marked
+            ret c                   ; not ours, or in pieces: no saving at all
+            ld a,(wsec)
+            cp 2
+            jr nc,.next
+            ld hl,BUFA
+            call check
+            jr c,.next              ; a save was cut short: the other one counts
+            ld hl,(BUFA+8)
+            ld de,(seqno)
+            or a
+            sbc hl,de
+            jp m,.next
+            add hl,de
+            ld (seqno),hl
+            ld hl,BUFA+10
+            ld de,recs
+            ld bc,86
+            ldir
+            ld b,4                  ; version 1.0 knew eight tracks
+.new:       ld a,(de)
+            cp (hl)
+            jr nz,.old
+            inc hl
+            inc de
+            djnz .new
+            ld bc,73
+            ldir
+.old:
+            ld a,(level)
+            cp 3
+            jr c,.lev
+            xor a
+            ld (level),a
+.lev:       ld a,(pilot)
+            cp 6
+            jr c,.pil
+            xor a
+            ld (pilot),a
+.pil:       call levkey
+            ld (levsaved),a
+            ld a,(wsec)
+            ld (recsec),a
+.next:      ld a,(wsec)
+            inc a
+            cp 16
+            jr nz,.l
+            ld a,1
+            ld (saveok),a
+            ret
+
 ; Save the records (over the older copy).  C = not saved.  Uses the lap-recording buffer.
 save_recs:  ld hl,(recbuf)
             push hl
@@ -281,7 +359,7 @@ save_recs:  ld hl,(recbuf)
             inc hl
             ld (seqno),hl
             ld hl,seqno
-            ld bc,57                ; with all that follows it
+            ld bc,165               ; with all that follows it
             ldir
             pop hl
             ld a,(recsec)
@@ -295,8 +373,17 @@ save_recs:  ld hl,(recbuf)
             ret c
             ld a,b
             ld (recsec),a
-            ld a,(level)
+            call levkey
             ld (levsaved),a
+            ret
+; the level and the pilot in one
+levkey:     ld a,(pilot)
+            add a,a
+            add a,a
+            push hl
+            ld hl,level
+            add a,(hl)
+            pop hl
             ret
 
 ; A race begins: save the level if it has been changed.
@@ -306,11 +393,11 @@ x_keep:     ld a,(level)
             ld a,(trial)
             or (hl)
             ret nz
+            call levkey
             ld hl,levsaved
-            ld a,(level)
             cp (hl)
             ret z
-            jr save_recs
+            jp save_recs
 
 ; On the select screen, A = 1 up, 2 down: another level.  Not in the middle of a championship.  Keeps BC.
 x_level:    ld e,a
@@ -379,10 +466,10 @@ levname:    ld a,(level)
 
 ; HL -> this track's record: dw lap, dw race, 3 + 3 initials
 rec_at:     ld a,(track)
-rec_of:     ld hl,recs5
-            cp 4
-            ret z
-            ld l,a
+rec_of:     cp 8                    ; (the other things saved lie between the eighth and the ninth)
+            jr c,.a
+            inc a
+.a:         ld l,a
             add a,a
             add a,a
             add a,l
@@ -579,8 +666,7 @@ x_ghost:    ld a,(track)
             ld a,(saveok)
             or a
             ret z
-            ld a,(track)
-            add a,2
+            call ghsec
             push af
             ld hl,(ghbuf)
             call x_read
@@ -594,6 +680,17 @@ x_ghost:    ld a,(track)
             call check
             pop ix
             ret c
+            ld a,(track)
+            cp 14
+            jr nz,.whole
+            push ix                 ; the second half of a shared one
+            pop de
+            ld h,d
+            ld l,e
+            inc h
+            ld bc,254
+            ldir
+.whole:
             ld a,(ix+G_N)
             dec a
             cp MAXS-1
@@ -611,16 +708,46 @@ x_over:     xor a
             ld a,(ghdirty)
             or a
             ret z
-            ld a,(track)
-            add a,2
-            push af
+            call ghsec
             ld hl,(ghbuf)
+            jr c,.sign
+            push hl                 ; ---- two short ones in a sector: the other one again first
+            pop ix
+            ld a,(ix+G_N)
+            cp 120                  ; (over 38 s: no room)
+            ret nc
+            ld a,15
+            ld hl,(recbuf)
+            push hl
+            call x_read
+            pop de
+            ret c
+            push de
+            ld a,(track)
+            sub 13
+            add a,d
+            ld d,a
+            ld hl,(ghbuf)
+            ld bc,254
+            ldir
+            pop hl
+            ld a,15
+.sign:      ld (ghout),hl
+            push af
             call sign
             pop af
+            ld hl,(ghout)
             call x_write
             ret c
             xor a
             ld (ghdirty),a
+            ret
+; A = the sector for this track's ghost. NC = a shared one
+ghsec:      ld a,(track)
+            add a,2
+            cp 15
+            ret c
+            ld a,15
             ret
 
 ; The start of a trial, after the race's own preparations.
@@ -631,9 +758,11 @@ x_race:     ld hl,s_trial
             ld (rank),a
             ld a,9
             ld (lapmax),a
-            ld hl,NPICS-400         ; room to get up to speed
+            ld hl,(npics)           ; room to get up to speed
+            ld de,-400
+            add hl,de
             ld (pdist),hl
-            ld a,1
+            ld a,(pteam)            ; the ghost has the same hull
             ld (rivals+RC),a
             xor a
             ld (rivals+RL),a
@@ -644,18 +773,36 @@ x_race:     ld hl,s_trial
             ld (ix+RD+1),$20
             add ix,de
             djnz .p
-            ; ---- the second colour's craft become see-through: every other dot
-            ld ix,RSHIP+NSIZE*8
-            ld b,NSIZE
+            ; ---- that hull's sprites become see-through: every other dot
+            ld ix,RSHIP
+            ld de,NSIZE*8
+            ld a,(pteam)
+.tm:        or a
+            jr z,.tm1
+            add ix,de
+            dec a
+            jr .tm
+.tm1:       ld b,NSIZE
 .ent:       push bc
             ld l,(ix+0)
             ld h,(ix+1)
-            ld a,(ix+2)             ; four shifts
-            add a,a
-            add a,a
-            ld c,a
-.col:       ld b,(ix+3)
+            ld c,4                  ; four shifts
+.shift:     push hl
+            ld b,(ix+2)             ; columns
+.col:       push bc
             ld e,$CC
+            bit 1,(hl)              ; from an odd row?
+            jr z,.ev
+            ld e,$33
+.ev:        inc hl
+            ld a,LOW(cells+90)
+            sub (hl)
+            inc hl
+            ld b,0
+.n:         inc b
+            sub 6
+            jr nc,.n                ; rows + 1
+            jr .row1
 .row:       ld a,(hl)
             or e
             ld (hl),a
@@ -666,9 +813,15 @@ x_race:     ld hl,s_trial
             and (hl)
             ld (hl),a
             inc hl
-            djnz .row
+.row1:      djnz .row
+            pop bc
+            djnz .col
+            pop hl
+            ld e,(ix+4)
+            ld d,(ix+5)
+            add hl,de
             dec c
-            jr nz,.col
+            jr nz,.shift
             ld de,8
             add ix,de
             pop bc
@@ -677,7 +830,7 @@ x_race:     ld hl,s_trial
 
 ; One picture of a trial, after the player has moved.
 x_step:     ld hl,(pdist)
-            ld de,NPICS
+            ld de,(npics)
             or a
             sbc hl,de
             jr c,.same
@@ -723,13 +876,16 @@ record:     ld a,(rn)
             sbc hl,de
             jr nc,.pos
             ld hl,0
-.pos:       ld a,h
+.pos:       srl h                   ; kept in eighths
+            rr l
+            ld a,h
             or a
             ld a,l
             jr z,.fits
             ld a,255
 .fits:      ld l,a
             ld h,0
+            add hl,hl
             add hl,de
             ld (rlast),hl
             ld hl,(rptr)
@@ -742,7 +898,7 @@ record:     ld a,(rn)
             ld hl,rn
             inc (hl)
             ld hl,(rnext)
-            ld de,8
+            ld de,16
             add hl,de
             ld (rnext),hl
             jr record
@@ -877,7 +1033,7 @@ line:       ld a,(lap)
             ld (ix+G_L0),a
             xor a
             ld (rn),a
-            ld hl,8
+            ld hl,16
             ld (rnext),hl
             push ix
             pop hl
@@ -921,7 +1077,7 @@ play_ghost: ld a,(lap)
             or a
             jr nz,.on
             ld a,l
-            cp 8
+            cp 16
             jr c,.here
 .on:        ld a,(gleft)
             cp 2
@@ -929,7 +1085,7 @@ play_ghost: ld a,(lap)
             dec a
             ld (gleft),a
             ex de,hl
-            ld de,8
+            ld de,16
             add hl,de
             ld (gtime),hl
             ld hl,(gptr)
@@ -940,6 +1096,7 @@ play_ghost: ld a,(lap)
             inc hl
             ld (gptr),hl
             ld hl,(gpos)
+            add hl,de
             add hl,de
             ld (gpos),hl
             jr .next
@@ -972,9 +1129,9 @@ play_ghost: ld a,(lap)
             ld (rivals+RD+1),a
             pop bc
             ld a,c                  ; ---- across
-            cp 8
+            cp 16
             jr c,.a
-            ld a,8
+            ld a,16
 .a:         ld hl,(gptr)
             inc hl
             push af
@@ -991,10 +1148,628 @@ play_ghost: ld a,(lap)
             rr l
             sra h
             rr l
+            sra h
+            rr l
             ld a,(glat)
             add a,l
             ld (rivals+RL),a
             ret
+
+; ================================================================ power
+; The craft runs on (power), 0 to $FFFF.  Every picture takes some, by the distance covered; walls and
+; other craft take more.  The lane after the line puts it back.  With none left it only limps.
+VLIMP       equ $230
+SCRAPE      equ 420                 ; a picture along the wall
+KNOCK       equ 480                 ; a picture against somebody
+CHARGE      equ 1360                ; a picture in the lane: three quarters of a full one at top speed
+LOWPOW      equ $30                 ; (high byte) the warning
+
+; A race begins.
+x_begin:    call x_keep
+            ld hl,$FFFF
+            ld (power),hl
+            ld a,l
+            ld (barold),a
+            xor a
+            ld (plow),a
+            ld (charging),a
+            ld hl,demo              ; what a picture costs: by track and level
+            or (hl)
+            ld a,0
+            jr nz,.l
+            ld a,(racelev)
+.l:         ld e,a
+            ld d,0
+            ld hl,TRK
+            add hl,de
+            ld a,(hl)
+            ld (drate),a
+            call nobar
+            ret nz
+            ld b,2                  ; the gauge's edges
+            ld hl,VRAM+32+25
+.e:         push bc
+            ld b,6
+.e1:        ld (hl),$55
+            inc hl
+            djnz .e1
+            ld de,32*4-6
+            add hl,de
+            pop bc
+            djnz .e
+            ret
+; NZ = no gauge: the demo
+nobar:      ld a,(demo)
+            or a
+            ret
+
+x_drive:    call C_DRIVE
+            xor a
+            ld h,a                  ; every other picture: speed / 16 x its rate / 16
+            ld l,a
+            ld a,(hudt)
+            rra
+            jr c,.free
+            ld hl,(pspd)
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            ld a,(drate)
+            ld l,a
+            call umul
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            ld l,h
+            ld h,0
+.free:      ld de,(xdrain)          ; the turbo
+            add hl,de
+            ld a,(plat)             ; along the wall?
+            or a
+            jp p,.p
+            neg
+.p:         ld de,SCRAPE
+            cp WALL-1
+            jr c,.nowall
+            add hl,de
+.nowall:    ld a,(bumped)
+            or a
+            jr z,.nobump
+            xor a
+            ld (bumped),a
+            ld de,KNOCK
+            ld a,(ptough)
+            or a
+            jr z,.kn
+            ld de,KNOCK/2
+.kn:        add hl,de
+.nobump:    ex de,hl
+            ld hl,(power)
+            or a
+            sbc hl,de
+            jr nc,.some
+            ld hl,0
+.some:      ; ---- in the lane?
+            xor a
+            ld (charging),a
+            ld a,(meta+25)
+            or a
+            jr z,.out
+            ld b,-31                ; its middle
+            dec a
+            jr z,.in
+            ld b,0
+            dec a
+            jr z,.in
+            ld b,31
+.in:        ld a,(plat)
+            sub b
+            jp p,.q
+            neg
+.q:         cp 20
+            jr nc,.out
+            ld de,CHARGE
+            add hl,de
+            jr nc,.nf
+            ld hl,$FFFF
+.nf:        ld a,1
+            ld (charging),a
+            ld a,h                  ; the note climbs with it
+            srl a
+            add a,80
+            ld (fx_charge),a
+            add a,24
+            ld (fx_charge+1),a
+            ld a,(sfxp+1)
+            or a
+            ld a,11
+            call z,sfx              ; (after the lap's own sound)
+.out:       ld (power),hl
+            ; ---- warnings
+            ld a,h
+            cp LOWPOW+16
+            jr c,.lowish
+            xor a
+            ld (plow),a
+            ret
+.lowish:    ld b,a
+            cp LOWPOW
+            ld a,(plow)
+            jr nc,.empty
+            or a
+            jr nz,.empty
+            inc a
+            ld (plow),a
+            ld de,s_low
+.warn:      ld a,12
+            call sfx
+            ex de,hl
+            jp say
+.empty:     ld a,h
+            or l
+            ret nz
+            ld hl,(pspd)            ; ---- nothing left: limp
+            ld de,VLIMP
+            or a
+            sbc hl,de
+            jr c,.slow
+            ld de,20
+            or a
+            sbc hl,de
+            jr nc,.d
+            ld hl,0
+.d:         ld de,VLIMP
+            add hl,de
+            ld (pspd),hl
+.slow:      ld a,(plow)
+            cp 2
+            ret nc
+            ld a,2
+            ld (plow),a
+            ld de,s_out
+            jr .warn
+
+; The gauge, 24 dots, when it has changed.  (After the top line's digits.)
+x_bar:      ld a,(hudt)
+            rra
+            ret nc
+            call nobar
+            ret nz
+            ld a,(power+1)
+            ld l,a
+            ld h,0
+            ld d,h
+            ld e,l
+            add hl,hl
+            add hl,de
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            ld c,h                  ; dots
+            ld b,0                  ; colour
+            cp LOWPOW+16
+            jr nc,.c1
+            ld b,$FF
+.c1:        ld a,(charging)
+            or a
+            jr z,.c2
+            ld a,(hudt)             ; flickers as it fills
+            and 4
+            jr z,.c2
+            ld b,$55
+.c2:        ld a,b
+            and $E0
+            or c
+            ld hl,barold
+            cp (hl)
+            ret z
+            ld (hl),a
+            ld hl,VRAM+32*2+25
+            ld e,6
+.col:       push de
+            ld a,c                  ; dots in this column, 0 to 4
+            cp 4
+            jr c,.n
+            ld a,4
+.n:         ld d,a
+            ld a,c
+            sub d
+            ld c,a
+            push hl
+            ld e,d
+            ld d,0
+            ld hl,masks
+            add hl,de
+            ld a,(hl)
+            pop hl
+            ld d,a
+            and b
+            ld e,a
+            ld a,d
+            cpl
+            and $AA
+            or e
+            ld (hl),a
+            ld de,32
+            push hl
+            add hl,de
+            ld (hl),a
+            add hl,de
+            ld (hl),a
+            pop hl
+            inc hl
+            pop de
+            dec e
+            jr nz,.col
+            ret
+masks:      db 0,$C0,$F0,$FC,$FF
+
+; A rival DE across from the road's middle, near knot C, where the road may be turned about its middle
+; (a corkscrew, or a banked bend from a level one): DE = across, (tilted) = rows down.  Keeps BC.
+x_tilt:     xor a
+            ld (tilted),a
+            ld a,(lf)               ; the nearer knot
+            add a,8
+            rra
+            rra
+            rra
+            rra
+            and 1
+            add a,c
+            cp 10
+            jr c,.k
+            ld a,9
+.k:         ld l,a
+            srl l
+            ld h,0
+            push de
+            ld de,meta+26
+            add hl,de
+            pop de
+            rra
+            ld a,(hl)
+            jr nc,.lo
+            rrca
+            rrca
+            rrca
+            rrca
+.lo:        and 15
+            ret z
+            ld l,a                  ; ---- up to 22 degrees: near enough
+            add a,2
+            and 15
+            cp 5
+            jr nc,.far
+            ld a,e
+            sra a
+            sra a
+            bit 0,l
+            jr z,.q
+            sra a
+.q:         bit 3,l
+            jr nz,.neg
+            neg
+.neg:       ld (tilted),a
+            ret
+.far:       ld a,l
+            push bc
+            ld l,a
+            ld h,0
+            ld bc,turns
+            add hl,hl
+            add hl,bc
+            ld a,(hl)               ; ---- down: - across x sine x 2/3
+            inc hl
+            ld c,(hl)
+            push bc                 ; [cosine]
+            ld l,e
+            or a
+            jp p,.up
+            neg                     ; (turned the other way)
+            push de
+            call smul
+            pop de
+            ld a,l
+            add a,a
+            ld a,h
+            adc a,0
+            jr .set
+.up:        push de
+            call smul
+            pop de
+            ld a,l
+            add a,a
+            ld a,h
+            adc a,0
+            neg
+.set:       ld (tilted),a
+            pop bc
+            ld a,c
+            ld l,e
+            call smul
+            ld a,l
+            add a,a
+            ld a,h
+            adc a,0
+            call sext
+            ex de,hl
+            pop bc
+            ret
+turns:      db 0,255, 17,250, 32,236, 47,212, 60,180, 70,142, 78,98, 83,50
+            db -85,0, -83,50, -78,98, -70,142, -60,180, -47,212, -32,236, -17,250      ; sine x 85, cosine x 255
+
+; ================================================================ a race's setting up; the championship
+; The rivals' pace, their colours and places.
+x_grid:
+            ld de,(TRK+3)           ; their pace on this track
+            call level_at           ; and at this level
+            ld c,(hl)
+            inc hl
+            ld b,(hl)
+            inc hl
+            push hl
+            ex de,hl
+            add hl,bc
+            ex de,hl
+            pop hl
+            ld c,(hl)
+            inc hl
+            ld b,(hl)
+            ld (ease),bc
+            ld a,(mode)             ; a championship: faster every round
+            or a
+            jr z,.p0
+            ld hl,rpace
+            ld a,(round)
+            ld c,a
+            ld b,0
+            add hl,bc
+            ld l,(hl)
+            ld a,(racelev)          ; (half as much at pro, a quarter at elite)
+            or a
+            jr z,.full
+.half:      srl l
+            dec a
+            jr nz,.half
+.full:      ld h,b
+            add hl,de
+            ex de,hl
+.p0:        ld ix,rivals
+            ld b,NRIV
+.pace:      ld l,(ix+RB)
+            ld h,(ix+RB+1)
+            add hl,de
+            ld (ix+RB),l
+            ld (ix+RB+1),h
+            push de
+            ld l,(ix+RD)            ; from this track's line
+            ld h,(ix+RD+1)
+            ld de,(npics)
+            add hl,de
+            ld (ix+RD),l
+            ld (ix+RD+1),h
+            ld de,16
+            add ix,de
+            pop de
+            djnz .pace
+            jp C_GRID
+
+; Another cup, if no round has been run yet: C = the keys.  Z = no.
+x_cup:      ld a,(round)
+            or a
+            jr z,.yes
+            xor a
+            ret
+.yes:       ld a,(cup)
+            bit 2,c
+            jr nz,.less
+            inc a
+            cp 3
+            jr c,.set
+            xor a
+            jr .set
+.less:      dec a
+            jp p,.set
+            ld a,2
+.set:       ld (cup),a
+            call x_round
+            or 1
+            ret
+; this round's track
+x_round:            ld a,(cup)
+            ld e,a
+            add a,a
+            add a,a
+            add a,e
+            ld hl,round
+            add a,(hl)
+            ld e,a
+            ld d,0
+            ld hl,cups
+            add hl,de
+            ld a,(hl)
+            ld (track),a
+            ret
+; HL -> cup A's name.  Changes DE
+cupname:    ld e,a
+            add a,a
+            add a,a
+            add a,a
+            sub e
+            ld e,a
+            ld d,0
+            ld hl,s_cups
+            add hl,de
+            ret
+; HL -> the top line on a round's page.  NZ = always.
+x_top:      ld a,(cup)
+            call cupname
+            ld de,s_round
+            ld bc,6
+            ldir
+            ld a,(round)
+            inc a
+            ld (s_round+17),a
+            dec a
+            ld hl,s_rchg
+            jr z,.c
+            ld hl,s_rrun
+.c:         ld de,s_round+21
+            ld bc,11
+            ldir
+            ld hl,s_round
+            ret
+
+; HL -> this level's figures
+level_at:   ld a,(demo)
+            or a
+            ld a,0
+            jr nz,.l
+            ld a,(racelev)
+.l:         add a,a
+            add a,a
+            ld c,a
+            ld b,0
+            ld hl,levels
+            add hl,bc
+            ret
+
+; HL -> who is in each place on the grid this round
+lineup_at:  ld a,(round)
+            ld l,a
+            add a,a
+            add a,a
+            add a,l
+            ld l,a
+            ld h,0
+            ld de,lineup
+            add hl,de
+            ret
+
+; Share out the points: (order) and (rank) say who came where.
+award:      ld iy,order
+            ld ix,prizes
+            ld b,1                  ; place
+.l:         ld a,(rank)
+            cp b
+            ld e,5
+            jr z,.who               ; the player
+            ld a,(iy+0)
+            inc iy
+            sub LOW(rivals)
+            rrca
+            rrca
+            rrca
+            rrca
+            push af
+            call lineup_at
+            pop af
+            ld e,a
+            ld d,0
+            add hl,de
+            ld e,(hl)
+.who:       ld d,0
+            ld hl,gained
+            add hl,de
+            ld a,(ix+0)
+            inc ix
+            ld (hl),a
+            ld hl,points
+            add hl,de
+            add a,(hl)
+            ld (hl),a
+            inc b
+            ld a,b
+            cp 7
+            jr nz,.l
+            jp C_OVER
+
+; by level: added too, and how much a rival far in front eases off
+levels:     dw -20,-40
+            dw 20,-20
+            dw 27,0
+; a championship: added again each round, points by place, and who is in each place on the
+; grid (the fastest craft is at the front)
+rpace:      db 0,4,8,12,16
+prizes:     db 10,6,4,3,2,1
+lineup:     db 0,1,2,3,4
+            db 1,0,2,4,3
+            db 2,0,1,3,4
+            db 1,2,0,3,4
+            db 0,2,1,4,3
+
+; The demo's driver: C = somebody pressed something, or it has been on long enough.
+demo_drive: ld a,(held)
+            or a
+            scf
+            ret nz
+            ld hl,(demot)
+            inc hl
+            ld (demot),hl
+            ld de,700
+            or a
+            sbc hl,de
+            ccf
+            ret c
+            ld a,(state)
+            dec a
+            ret nz
+            ; ---- make for the middle, or past whoever is in front
+            ld c,0
+            ld ix,rivals
+            ld de,16
+            ld b,NRIV
+.r:         ld a,(ix+RG+1)
+            or a
+            jr nz,.no
+            ld a,(ix+RG)
+            cp 110
+            jr nc,.no
+            ld a,(plat)
+            sub (ix+RL)
+            add a,21
+            cp 43
+            jr nc,.no
+            ld a,(ix+RL)
+            sub 26
+            bit 7,(ix+RL)
+            jr z,.set
+            add a,52
+.set:       ld c,a
+.no:        add ix,de
+            djnz .r
+            ; ---- steering it wants: the bend, and half of what is left to go
+            ld hl,steer
+            ld a,(plat)
+            ld b,a
+            ld a,c
+            sub b
+            sub (hl)
+            sra a
+            ld b,a
+            ld a,(bend)
+            add a,b
+            sub (hl)
+            ld c,1                  ; always on the power
+            cp 3
+            jp m,.notr
+            set 3,c
+.notr:      cp -2
+            jp p,.notl
+            set 2,c
+.notl:      ld a,c
+            ld (held),a
+            xor a
+            ld (pressed),a
+            ret
+
+power:      dw 0
+drate:      db 0
+plow:       db 0                    ; 1 it has said so, 2 empty
+charging:   db 0
+barold:     db 0
 
 ; ================================================================ data
             include "../build/extra.inc"
@@ -1003,11 +1778,15 @@ wsec:       db 0
 wbuf:       dw 0
 recsec:     db 0
 seqno:      dw 0                    ; ---- keep these together: saved as they are
-recs:       ds 40,$FF
+recs:       ds 80,$FF
 initials:   db 17,17,17
 level:      db 0                    ; 0 novice, 1 pro, 2 elite
-titles:     db 0                    ; championships won: bits 0-2
-recs5:      ds 10,$FF               ; the fifth track's (0.7: zeros in an older file)
+            db 0                    ; (the cups of 1.0)
+pilot:      db 0                    ; who the player is: JINX VEGA ROOK KITE JUNO MOSS
+mark2:      db "VMX2"
+            ds 70,$FF               ; tracks 9 to 15
+wins:       db 0,0,0                ; bronze, silver, gold: bits 0-2 by level
+ghout:      dw 0
 saveok:     db 0
 levsaved:   db 0
 ghtrk:      db 255                  ; whose ghost is in memory
@@ -1025,5 +1804,5 @@ gtime:      dw 0
 glat:       db 0
 gleft:      db 0
 extend_:
-            assert extend_ <= EXT+2048
-            ds EXT+2048-extend_
+            assert extend_ <= EXT+4096
+            ds EXT+4096-extend_
