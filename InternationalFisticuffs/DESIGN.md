@@ -438,3 +438,7 @@ This section replaces the memory plan in section 6.
 - The SD error screen also accepts RETURN and SPACE.
 - **Snow.** Copying all 64 rows takes longer than the gap before the picture starts, so the last rows fell inside it and showed as snow. `wait_key` also copied the screen on every tick, which made it constant on the controls, result and ending screens. `copy_out` now does 32 rows a field, and `wait_key` copies once. The emulator's `snow` command counts it; `run.py keys` checks it.
 - **Pause.** Messages are painted into the backdrop, so fighters cover them. While paused the banner is copied back over the fighters each tick; the other messages still go behind.
+
+## 20. v1.4: the first demonstration fight
+
+- The random numbers always started from `$A5C3`, so the first demonstration after power-on was always Sigrun v Lupe in the Mercado, in palette 1. The seed's low byte now comes from R at start-up. The first demonstration (`demo_n` = 0) is drawn again until it has two different fighters and a palette 0 arena. `run.py first` tries all 128 seeds: all 28 possible fights turn up.

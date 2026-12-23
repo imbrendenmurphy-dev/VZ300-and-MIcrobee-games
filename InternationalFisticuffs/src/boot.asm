@@ -24,7 +24,9 @@ boot:
         ld (opt_diff),a
         ld a,2
         ld (tick_len),a
-        ld hl,$A5C3
+        ld a,r                  ; (depends on when the player started the game)
+        ld l,a
+        ld h,$A5                ; never 0
         ld (seed),hl
         ; blue screen
         ld hl,VRAM

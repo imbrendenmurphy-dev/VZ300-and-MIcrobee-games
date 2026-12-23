@@ -1,6 +1,6 @@
 # INTERNATIONAL FISTICUFFS!
 ### One-on-one fighting for the Dick Smith VZ300
-*VIBED BY BPM 2026 · version 1.3*
+*VIBED BY BPM 2026 · version 1.4*
 
 ![INTERNATIONAL FISTICUFFS! showcase](showcase/showcase.gif)
 
@@ -62,7 +62,7 @@ Lose, and you can try again as many times as you like. Got a friend and a second
 | Computer opponent | Sees you 10, 6 or 4 steps late depending on the level, hits softer on Easy and Normal, then follows habits of its own for each fighter |
 | Code | 100% Z80 assembly, about 10,300 lines, plus about 6,300 lines of Python that make the art, film, voices and data |
 | Files | FISTICUF.VZ (500 bytes, the starter) and FISTDATA.DAT (2.8 MB, everything else) |
-| Testing | 56 automatic checks in VZonPC, including a whole world tour, real VZDOS, and slow, full and scattered SD cards |
+| Testing | 57 automatic checks in VZonPC, including a whole world tour, real VZDOS, and slow, full and scattered SD cards |
 
 ## Memory
 | Where | What | Bytes |
@@ -79,7 +79,7 @@ Fighters, arenas, menus and voices come off the card as they are needed. VZDOS's
 ## Play it
 Copy **FISTICUF.VZ** and **FISTDATA.DAT** from [release/FISTICUFFS-sd.zip](release/FISTICUFFS-sd.zip) into one folder on the SD card and start FISTICUF.VZ. Any fire button skips the film. **Punch** is FIRE or the F key, **kick** is ARM or the G key, **both together** is your signature move, and holding away blocks. Every move and finisher is in [MOVES.txt](release/MOVES.txt).
 
-**Real hardware:** the game has been played on a real VZ300. Version 1.3 adds the controls screen and clearer lettering. Its last two fixes, for snow on the still screens and for the pause words, have only been tested in an emulator so far.
+**Real hardware:** the game has been played on a real VZ300. Version 1.3 added the controls screen and clearer lettering. The latest changes (no snow on the still screens, the pause words in front, and a varied first demonstration fight) have only been tested in an emulator so far.
 
 **Photosensitivity:** knock-outs flash the whole screen quickly between the two palettes, and the film has bright flashes. The knock-out flashing is left out of the GIF.
 

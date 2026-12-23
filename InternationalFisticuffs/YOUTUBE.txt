@@ -4,18 +4,19 @@ INTERNATIONAL FISTICUFFS! - a Street Fighter-style fighting game for the Dick Sm
 DESCRIPTION
 Eight fighters. Eight countries. One crown. It's the arcade fighter the VZ300 never got in the early '90s, running on a 3.5 MHz Z80 with 4 colours and one small speaker.
 
-This is the whole attract sequence, straight from switching the machine on: the opening film streaming off the SD card, the title, the controls, a complete demonstration fight (Sigrun v Lupe, with the computer playing both), and round to the film and title again. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker. No editing.
+This is the whole attract sequence, straight from switching the machine on: the opening film streaming off the SD card, the title, the controls, a complete three-round demonstration fight (Flick v Dusty, with the computer playing both), and round to the film and title again. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker. No editing.
 
-⚠ PHOTOSENSITIVITY WARNING: bright flashes in the film, and the whole screen flickers quickly between two palettes at each knock-out (about 1:12 and 1:33).
+⚠ PHOTOSENSITIVITY WARNING: bright flashes in the film, and the whole screen flickers quickly between two palettes at each knock-out (about 1:12, 1:42 and 2:10).
 
 0:00 Switching on, and loading from the SD card
 0:10 The opening film
-0:32 Title screen and menu
-0:46 The controls
-0:57 Demonstration fight: Sigrun v Lupe at the Mercado
+0:33 Title screen and menu
+0:47 The controls
+0:57 Demonstration fight: Flick v Dusty on Main Street
 1:17 Round 2
-1:38 The film again
-2:00 Back to the title screen
+1:47 Round 3, the decider
+2:15 The film again
+2:36 Back to the title screen
 
 THE GAME
 • Eight playable fighters from eight countries, and a boss waiting in the big top

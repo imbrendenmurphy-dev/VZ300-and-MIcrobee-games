@@ -197,6 +197,15 @@ def t_pause():
     return [('pause: the words are in front of the fighters', p.crop(b).tobytes() == q.crop(b).tobytes() and p.tobytes() != q.tobytes(), ''), ('pause: RETURN goes on, Q quits', rc == 0 and v['m'] == [0] and v['t0'] != v['t1'] and v['ov'] == [0], str(v))]
 
 
+def t_first():
+    # the first demonstration after power-on, from every starting point the random numbers can have (boot.asm: $A500 + R):
+    # not always the same, but always two different fighters in a green, yellow, blue and red arena.  Later ones may be anywhere
+    a = FILM + ['frames 60'] + poke(SYM['idle_ticks'], 0x20) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 300' % SYM['att_keys'], 'frames 440', 'snap s']
+    for k in range(128): a += ['restore s'] + poke(SYM['seed'], k) + poke(SYM['seed'] + 1, 0xA5) + ['until $%X 200' % SYM['fight_it']] + pk('a%d' % k, SYM['sel_p1']) + pk('b%d' % k, SYM['sel_p2']) + pk('d%d' % k, SYM['demo_on'])
+    rc, v, _ = run('first', a, BOOT); r = [(v['a%d' % k][0], v['b%d' % k][0]) for k in range(128)]
+    return [('first demo fight: varies, always a main-colour arena', rc == 0 and all(v['d%d' % k] == [1] for k in range(128)) and all(p != q and q in (0, 1, 4, 5) for p, q in r) and len(set(r)) > 14, '%d different fights' % len(set(r)))]
+
+
 def t_attract():
     a = ['frames 1150'] + pk('film', SYM['att_n']) + wait('demo_on', 1, 1300) + pk('demo', SYM['demo_on']) + wait('ov_cur', 1, 900)
     for i in range(5): a += ['frames 300'] + pk('d%d' % i, SYM['demo_on']) + pk('s%d' % i, SYM['slow_ticks'], 2) + pk('t%d' % i, SYM['round_time']) + pk('q%d' % i, P1 + ST)
@@ -252,7 +261,7 @@ def main():
     if '--balance' in sys.argv: return balance()
     if '--levels' in sys.argv: return levels()
     want = [a for a in sys.argv[1:] if a[0] != '-']
-    jobs = [('tour', t_tour, ()), ('attract', t_attract, ()), ('versus', t_versus, ()), ('keys', t_keys, ()), ('pause', t_pause, ()), ('moves', t_moves, ()), ('escape', t_escape, ()), ('ko', t_ko, ()), ('finisher', t_finisher, ())] + [('film %d' % g, t_film, (g,)) for g in (0, 500, 2500)] + [('voice ' + k, t_voice, (k, o)) for k, o in (('ideal', []), ('strict', ['sdspi 13', 'sdlat 6000 500']), ('slow', ['sdlat 6000 6000']))] + [ ('dos plain', t_dos, ('plain',)), ('dos big', t_dos, ('big',)), ('missing', t_missing, ())]
+    jobs = [('tour', t_tour, ()), ('attract', t_attract, ()), ('versus', t_versus, ()), ('keys', t_keys, ()), ('pause', t_pause, ()), ('first', t_first, ()), ('moves', t_moves, ()), ('escape', t_escape, ()), ('ko', t_ko, ()), ('finisher', t_finisher, ())] + [('film %d' % g, t_film, (g,)) for g in (0, 500, 2500)] + [('voice ' + k, t_voice, (k, o)) for k, o in (('ideal', []), ('strict', ['sdspi 13', 'sdlat 6000 500']), ('slow', ['sdlat 6000 6000']))] + [ ('dos plain', t_dos, ('plain',)), ('dos big', t_dos, ('big',)), ('missing', t_missing, ())]
     jobs += [('cards ' + k, t_card, (k,)) for k in CARDS] + [('nojoy ' + k, t_nojoy, (k,)) for k in ('off', 'bus', 'noise', 'zeros')] + [('soak %d' % s, t_soak, (s,)) for s in (1, 2, 5, 8)]
     jobs = [j for j in jobs if not want or any(w in j[0] for w in want)]; t = time.time(); bad = 0
 

@@ -21,9 +21,13 @@ All nine arenas, real pixels, with fighters standing in:
 
 ![Arenas](screenshots/arenas.png)
 
-## Status: v1.3
+## Status: v1.4
 
-The game has been played on a real VZ300. **The last two fixes in v1.3 (snow and the pause words) have only been tested in an emulator so far.**
+The game has been played on a real VZ300. **The snow and pause fixes from v1.3, and the change in v1.4, have only been tested in an emulator so far.**
+
+New in v1.4:
+
+- **The first demonstration fight varies** each time you switch on. It is always in a green, yellow, blue and red arena; later ones can be anywhere.
 
 New in v1.3:
 
@@ -132,7 +136,7 @@ Needs Python 3 with Pillow and numpy (`pip install pillow numpy`). The announcer
 py build.py              # the first time also makes the film and voices (about a minute and a half)
 py build.py --code       # only the program changed (5 seconds)
 py build.py --release    # build, update release/ and make the SD card zip
-py tests/run.py          # 56 automated checks in ../VZonPC/vzemu.exe (about 40 seconds)
+py tests/run.py          # 57 automated checks in ../VZonPC/vzemu.exe (about 40 seconds)
 py tests/run.py --balance --half    # the computer against itself, every pair of fighters
 ```
 

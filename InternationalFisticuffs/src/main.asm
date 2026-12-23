@@ -1,5 +1,5 @@
 ; ============================================================================
-;  INTERNATIONAL FISTICUFFS!  v1.3
+;  INTERNATIONAL FISTICUFFS!  v1.4
 ;  A one-on-one fighting game for the Dick Smith VZ300
 ;  with the BennVenn SD loader and 128K SRAM.
 ;  VIBED BY BPM 2026

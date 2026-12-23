@@ -1561,14 +1561,32 @@ demo:
         xor a
         ld (two_player),a
         ld (tour_on),a
-        call random
+.pick:  call random
         and 7
         ld (sel_p1),a
         call random
         and 7
         ld (sel_p2),a
         ld (sel_stage),a
-        ld a,(opt_diff)
+        ld hl,demo_n            ; the first one since power-on: two different fighters,
+        ld b,(hl)               ; in a green, yellow, blue and red arena
+        inc b
+        dec b
+        jr nz,.any
+        ld hl,sel_p1
+        cp (hl)
+        jr z,.pick
+        add a,a
+        add a,a
+        ld e,a
+        ld d,0
+        ld hl,stage_info
+        add hl,de
+        bit 4,(hl)
+        jr nz,.pick
+        ld a,1
+        ld (demo_n),a
+.any:   ld a,(opt_diff)
         push af
         ld a,2
         ld (opt_diff),a

@@ -4,6 +4,7 @@
   py tools/attract_video.py          record in ../VZonPC/vzemu.exe, then encode with Windows' own encoder (tools/video.cs)
   py tools/attract_video.py --keep   encode the recording already in build/video
 
+The first demonstration fight depends on the exact moment the game is started: 270 fields gives Flick v Dusty.
 Power-on, LOAD"FISTICUF", film, title, controls, a whole demonstration fight, the film again, the title again.
 Needs VZonPC's own ROM and VZDOS.  The picture is 320 x 240 times 4; it runs at exactly 50 fields a second (a VZ: 50.2).
 """
@@ -17,7 +18,7 @@ D = 'build/video'; os.makedirs(D + '/sd', exist_ok=True); os.makedirs('video', e
 
 def record():
     for f in ('../VZonPC/roms/VZDOS.VZ', 'build/sd/FISTICUF.VZ', 'build/sd/FISTDATA.DAT'): shutil.copy(f, D + '/sd')
-    a = ['wav %s/rec.wav' % D, 'video %s/rec.vid border' % D, 'frames 250'] + sum([['type %s' % c, 'frames 8'] for c in 'LOAD"FISTICUF"'], []) + ['frames 25', 'type \\r', 'frames 100']
+    a = ['wav %s/rec.wav' % D, 'video %s/rec.vid border' % D, 'frames 270'] + sum([['type %s' % c, 'frames 8'] for c in 'LOAD"FISTICUF"'], []) + ['frames 25', 'type \\r', 'frames 100']
     a += wait('film_all', 0xFF, 3000) + wait('demo_on', 1, 2500) + wait('demo_on', 0, 12000) + wait('film_all', 0xFF, 3000) + pk('end', SYM['film_all'])
     a += ['frames 560', 'videoend', 'wavend']
     rc, v, o = run('attract_video', a, ['joyif split', 'sd %s/sd' % D, 'rom auto', 'sym build/FISTICUF.sym', 'quiet'])

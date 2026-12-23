@@ -190,6 +190,7 @@ hiscore:     ds 2
 match_res:   ds 1
 film_all:    ds 1             ; 1: the film has just been seen to its end
 att_n:       ds 1          ; 0: the title film is due
+demo_n:      ds 1          ; 0: no demonstration yet since power-on
 quit_key:    ds 1          ; the demo was stopped by hand
 score0:      ds 2          ; the score when this fight began
 VARSEND:

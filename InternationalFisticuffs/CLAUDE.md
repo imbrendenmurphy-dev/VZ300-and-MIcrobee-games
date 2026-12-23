@@ -1,7 +1,7 @@
 # CLAUDE.md: INTERNATIONAL FISTICUFFS!
 
 Street Fighter II-style one-on-one fighter for a real Dick Smith VZ300 with the BennVenn SD loader and 128K SRAM.
-All Z80 assembly; the art, film and voices are made by Python. Now at v1.3 (23 Dec 2026).
+All Z80 assembly; the art, film and voices are made by Python. Now at v1.4 (23 Dec 2026).
 It was called RED DUST RUMBLE (files `RUMBLE.VZ`, `RDRUMBL*.DAT`) until v0.8.
 
 ## The person
@@ -55,7 +55,7 @@ A new script must skip the film first (`FILM` in `tests/run.py`).
 | 3 | fighter A | normal: portraits, voice buffers, arena, shifted arena, clean view | backdrop work, voices, film |
 | 7 | fighter A | second bank: fighter B, draw tables, code overlay `$E800` | everything else |
 
-Room left at v1.3 (the build prints it and asserts it): always-visible code 704 bytes, variables 47, front overlay 2,114, fight overlay 1,077.
+Room left at v1.4 (the build prints it and asserts it): always-visible code 704 bytes, variables 46, front overlay 2,082, fight overlay 1,077.
 Fighters: 10,240 bytes each at most.
 
 ## Rules that prevent crashes
@@ -133,7 +133,7 @@ Logic runs at 25 ticks a second (two fields); all move timings are in ticks. Pos
 
 1. BPM's verdict on v1.3: controls screen, film captions. From v1.2: film and keys with no joystick interface, difficulty (`ai_*` tables in `cpu.asm`, `ease_dmg` in `fight.asm`), title letters. Also borders and speech.
 2. No in-fight music. His taste: gritty, separate notes, not screechy.
-   The random numbers start from a fixed seed, so the first demonstration fight after power-on is always Sigrun v Lupe.
+   The seed is the R register at start-up (v1.4). The first demonstration fight after power-on always has two different fighters in a palette 0 arena (he asked for this, for YouTube); later ones may use either palette, which he is happy with.
 3. Best score is lost at power-off (nothing is ever written to the card). No bonus stage.
 4. Balance, CPU against CPU: Dusty wins least (about a quarter of rounds) and Sable most (about 80%, on purpose).
 5. Four arenas (`oia`, `kyoto`, `mercado`, `jaipur`) use palette 1. He has said it is "okay for occasional levels, not for everything".
