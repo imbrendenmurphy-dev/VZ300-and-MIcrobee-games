@@ -1,0 +1,33 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/SPILL.VZ
+until fly 900
+frames 60
+tap J1FIRE 6
+frames 20
+print a game, not the demo:
+peek demo 1
+print jump to near the end and hold fire
+poke pic 0x14
+poke $9393 5
+snowreset
+down J1FIRE
+frames 100
+screen build/t/e1.png 1
+frames 100
+screen build/t/e2.png 1
+frames 60
+screen build/t/e3.png 1
+untilmem over 128 900
+frames 40
+up J1FIRE
+screen build/t/e4.png 1
+frames 850
+print left alone: the demo again
+peek demo 1
+snow

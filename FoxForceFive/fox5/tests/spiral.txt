@@ -1,0 +1,60 @@
+sdsave off
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+poke scbuf+8 7
+seconds 2
+tap J1FIRE 6
+until m_new.key 900
+frames 10
+tap J1RIGHT 5
+frames 8
+tap J1RIGHT 5
+frames 8
+tap J1RIGHT 5
+frames 8
+tap J1RIGHT 5
+frames 8
+tap J1FIRE 5
+until fly 900
+poke pilot 1
+poke godmode 1
+until seg_load 9000
+until seg_load 9000
+until seg_load 9000
+frames 60
+peek curseg 1
+poke $7901 200
+until cell_new 3000
+peekw pic
+poke shield 6
+until cell_go.ours 260
+peek shield 1
+screen build/t5/eye1.png
+until seg_load 3000
+poke $7901 200
+until cell_new 3000
+peekw pic
+poke shield 6
+until cell_go.ours 260
+peek shield 1
+screen build/t5/eye2.png
+until seg_load 3000
+poke $7901 200
+until cell_new 3000
+peekw pic
+poke shield 6
+until cell_go.ours 260
+peek shield 1
+screen build/t5/eye3.png
+until seg_load 3000
+poke $7901 3
+until tally 6000
+snow
+sdhits

@@ -1,0 +1,19 @@
+machine vz200
+sdsave off
+sdspc 64
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+fieldt 70650
+crash
+vz release/SPILL.VZ
+until fly 900
+frames 10
+snowreset
+tmark nfields
+frames 2900
+peek errors 1
+peek pic 2
+tstats
+snow

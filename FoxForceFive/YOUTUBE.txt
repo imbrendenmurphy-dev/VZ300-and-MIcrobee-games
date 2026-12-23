@@ -1,0 +1,47 @@
+TITLE
+FOX FORCE FIVE - an on-rails space shooter for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+Five foxes. One stolen sun. 3.5 MHz. It's the arcade cabinet the VZ300 never got: solid 3D worlds streamed from an SD card 25 times a second, with everything you shoot drawn live on top.
+
+This is the whole attract sequence, straight from switching the machine on: the film, a demonstration flight, the Fox Tales score table, and round to the film again. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker. No editing. The demonstration flight is silent in the game, so it's silent here too.
+
+⚠ PHOTOSENSITIVITY WARNING: bright flashes in the film, and the whole screen flips colour when the ship is hit (about 1:39).
+
+0:00 Switching on, and loading from the SD card
+0:10 The opening film
+0:20 Title, and the five foxes
+0:33 The seven stages
+1:02 Press fire
+1:12 Demonstration flight: stage 2, Murmuration
+1:46 Fox Tales, the score table
+1:56 The film again
+
+THE GAME
+• Seven stages: Scramble, Murmuration, Long Shadow, Cinder, Ghost Light, The Rookery and The Spillway
+• You really steer: nine flight paths through canyons, towers and closing jaws
+• Nearly 1,000 targets in one run, and a boss at the end of every stage
+• Four wingmates to call for help
+• A story told in film between the stages, with music and speech
+• High scores and your furthest stage saved to the SD card
+• Joystick or keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• Flight: 117,528 pictures of 2 KB, streamed at about 50 KB a second. Enemies, gunsight, shots and explosions are drawn over them live
+• Steering: the stages with something to dodge were filmed from nine places side by side. Slide across, and the next picture is read from the place beside it
+• Film: 4,464 pictures at 25 a second, about 90 KB a second while the same loop plays the sound
+• Film sound: three speaker levels at about 31 kHz
+• 46 KB of RAM, including video RAM
+• 100% Z80 assembly, about 6,300 lines
+• Two files, 257 MB (a 63 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/FoxForceFive
+
+Recorded in the VZonPC emulator. The game has been played on a real VZ300.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #railshooter #homebrew

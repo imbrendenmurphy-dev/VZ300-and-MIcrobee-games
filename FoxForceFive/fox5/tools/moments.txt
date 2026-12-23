@@ -1,0 +1,13 @@
+dict(stills=dict(
+ attract_01_the_last_sun=('A',616), attract_02_the_corvid_throne=('A',784), attract_03_five_foxes=('A',896), attract_04_title=('A',1176),
+ attract_05_vixen=('A',1248), attract_06_fennec=('A',1344), attract_07_corsac=('A',1456), attract_08_silver=('A',1568), attract_09_kit=('A',1640),
+ attract_10_scramble=('A',1736), attract_11_murmuration=('A',1960), attract_12_long_shadow=('A',2240), attract_13_cinder=('A',2296), attract_14_ghost_light=('A',2520),
+ attract_15_the_rookery=('A',2744), attract_16_the_spillway=('A',2856), attract_17_canyon=('A',3024), attract_18_press_fire=('A',3304), attract_19_demo_flight=('A',4536), attract_20_fox_tales=('A',5656),
+ game_01_stage_select=('select',0), game_02_warm_up=('1',90), game_03_carrier=('1',3594), game_04_lead_rook=('1',5220), game_05_asteroids=('2',834), game_06_the_flock=('2',2892),
+ game_07_inside_the_flock=('2',3804), game_08_dreadnought=('3',204), game_09_high_or_low=('3',2622), game_10_gun_decks=('3',4092), game_11_heron=('4',2724), game_12_great_heron=('4',5232),
+ game_13_the_talon=('5',1800), game_14_eye_of_the_storm=('5',2902), game_15_the_wardens=('6',1554), game_16_shield_towers=('6',4062), game_17_catch_the_shield=('7',462), game_18_canyon_talon=('7',1644),
+ game_19_the_core=('7',5892), game_20_stage_clear=('1',5970)),
+# recording, first field, last field, step
+clips=[('A',868,960,4), ('A',1010,1184,4), ('A',1232,1276,4), ('A',1326,1362,4), ('A',1428,1464,4), ('A',1524,1560,4), ('A',1622,1660,4),
+ ('1',3560,3690,4), ('1',5180,5290,4), ('2',2850,2950,4), ('2',3760,3860,4), ('3',160,260,4), ('3',2590,2690,4), ('4',2680,2780,4), ('4',5200,5280,4),
+ ('5',2770,2920,4), ('6',1510,1576,4), ('6',4030,4120,4), ('7',180,260,4), ('7',1540,1680,4), ('7',5884,5960,4), ('1',5900,6010,4), ('A',1064,1184,4)])

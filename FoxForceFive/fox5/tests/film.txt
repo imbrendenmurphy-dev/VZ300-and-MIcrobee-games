@@ -1,0 +1,17 @@
+sdsave off
+sdfrag 125
+sdstrict on
+sd release
+sym build/player.sym
+sdlat 6000 500
+sdspi 13
+crash
+vz release/FOX5.VZ
+until goclip 3000
+snowreset
+wav build/t/film.wav
+seconds 56
+wavend
+peekw stalls
+snow
+sdhits

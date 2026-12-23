@@ -1,0 +1,59 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+seconds 2
+tap J1FIRE 6
+until fly 1500
+frames 1400
+poke shield 6
+frames 80
+screen build/t2/low.png
+poke invul 0
+poke shield 1
+until damage 2000
+frames 16
+screen build/t2/die_01.png
+frames 16
+screen build/t2/die_02.png
+frames 16
+screen build/t2/die_03.png
+frames 16
+screen build/t2/die_04.png
+frames 16
+screen build/t2/die_05.png
+frames 16
+screen build/t2/die_06.png
+frames 16
+screen build/t2/die_07.png
+frames 16
+screen build/t2/die_08.png
+frames 16
+screen build/t2/die_09.png
+frames 16
+screen build/t2/die_10.png
+frames 16
+screen build/t2/die_11.png
+frames 16
+screen build/t2/die_12.png
+frames 16
+screen build/t2/die_13.png
+frames 16
+screen build/t2/die_14.png
+frames 16
+screen build/t2/die_15.png
+frames 16
+screen build/t2/die_16.png
+peek g_lives 1
+peek errors 1
+tstats
+tbusystats
+snow
+sdhits

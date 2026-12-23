@@ -1,0 +1,11 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+vz release/SPILL.VZ
+until fly 900
+frames 700
+prof 1
+frames 330
+profsave build/t/prof.txt

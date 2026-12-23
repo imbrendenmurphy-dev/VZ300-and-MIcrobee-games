@@ -1,0 +1,19 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+fieldt 71136
+crash
+vz release/FOX5.VZ
+until go_film 3000
+poke scbuf+8 7
+seconds 2
+rand 45000 3 J1FIRE,J1LEFT,J1RIGHT,J1UP,J1DOWN,J1FIRE,W,J1ARM,J1FIRE
+screen build/t/soak3.png
+regs
+stack $7F00 $7FF0
+sdhits

@@ -1,0 +1,5 @@
+sdsave off
+sd build/empty
+vz build/alone/SPILL.VZ
+frames 200
+screen build/t/n1.png 1

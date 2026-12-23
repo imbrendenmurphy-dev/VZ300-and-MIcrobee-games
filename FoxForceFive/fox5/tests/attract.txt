@@ -1,0 +1,32 @@
+sdsave off
+
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+until go_eng 4000
+regs
+until go_eng 2500
+until fly 900
+seconds 14
+screen build/t/at1.png
+until show_tales 5000
+seconds 3
+screen build/t/at2.png
+until go_film 900
+seconds 65
+until go_eng 2500
+until fly 900
+seconds 10
+screen build/t/at3.png
+tap J1FIRE 4
+seconds 2
+screen build/t/at4.png
+peek errors 1
+snow
+sdhits

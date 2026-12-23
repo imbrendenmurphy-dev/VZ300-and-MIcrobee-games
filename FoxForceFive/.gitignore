@@ -1,0 +1,7 @@
+build/
+__pycache__/
+video/
+/fox5/release/
+/game/release/
+/release/FOX5FILM.DAT
+*.DAT

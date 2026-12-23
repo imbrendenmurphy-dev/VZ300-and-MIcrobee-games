@@ -1,0 +1,674 @@
+sdsave off
+
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+poke scbuf+8 7
+seconds 2
+tap J1FIRE 6
+until m_new.key 900
+frames 9
+tap J1RIGHT 5
+frames 9
+tap J1RIGHT 5
+frames 9
+tap J1RIGHT 5
+frames 9
+tap J1RIGHT 5
+frames 9
+tap J1RIGHT 5
+frames 9
+tap J1RIGHT 5
+frames 9
+screen build/t/e0.png
+tap J1FIRE 5
+until fly 900
+poke pilot 1
+poke godmode 1
+frames 150
+screen build/t/end_00.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_01.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_02.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_03.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_04.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_05.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_06.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_07.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_08.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_09.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_10.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_11.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_12.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_13.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_14.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_15.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_16.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_17.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_18.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_19.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_20.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_21.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_22.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_23.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_24.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_25.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_26.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_27.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_28.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_29.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_30.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_31.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_32.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_33.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_34.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_35.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_36.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_37.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_38.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_39.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_40.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_41.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_42.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_43.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_44.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_45.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_46.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_47.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_48.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_49.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_50.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_51.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_52.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_53.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_54.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_55.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_56.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_57.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_58.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_59.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_60.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_61.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_62.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_63.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_64.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_65.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_66.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_67.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_68.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_69.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_70.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_71.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_72.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_73.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_74.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_75.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_76.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_77.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_78.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+frames 150
+screen build/t/end_79.png
+regs
+peek g_stage 1
+peek curseg 1
+peek g_score 6
+peek r_clip 1
+peek errors 1
+sdhits

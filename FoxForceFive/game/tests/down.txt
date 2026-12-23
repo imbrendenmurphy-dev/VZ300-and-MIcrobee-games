@@ -1,0 +1,28 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/SPILL.VZ
+until fly 900
+frames 40
+tap J1FIRE 6
+frames 100
+peek demo 1
+poke shield 1
+untilmem over 20 3000
+peek over 1
+peek pic 2
+peek shield 1
+frames 40
+screen build/t/n4.png 1
+frames 150
+screen build/t/n2.png 1
+tap J1FIRE 6
+frames 150
+peek demo 1
+peek over 1
+peek shield 1
+screen build/t/n3.png 1

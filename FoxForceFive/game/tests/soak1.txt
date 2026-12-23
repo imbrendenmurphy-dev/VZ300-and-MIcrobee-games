@@ -1,0 +1,19 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/SPILL.VZ
+until fly 900
+frames 60
+tap J1FIRE 6
+frames 10
+tmark nfields
+tbusy fly.good present
+rand 9000 1 J1FIRE,J1LEFT,J1RIGHT,J1UP,J1DOWN,J1FIRE
+peek errors 1
+tstats
+tbusystats
+snow

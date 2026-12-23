@@ -1,0 +1,65 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+seconds 2
+tap J1FIRE 6
+until go_eng 2500
+until fly 500
+poke pilot 1
+poke godmode 1
+until tally 9000
+until go_film 300
+snowreset
+frames 40
+frames 26
+screen build/t2/tally_01.png
+frames 26
+screen build/t2/tally_02.png
+frames 26
+screen build/t2/tally_03.png
+frames 26
+screen build/t2/tally_04.png
+frames 26
+screen build/t2/tally_05.png
+frames 26
+screen build/t2/tally_06.png
+frames 26
+screen build/t2/tally_07.png
+frames 26
+screen build/t2/tally_08.png
+frames 26
+screen build/t2/tally_09.png
+frames 26
+screen build/t2/tally_10.png
+frames 26
+screen build/t2/tally_11.png
+frames 26
+screen build/t2/tally_12.png
+frames 26
+screen build/t2/tally_13.png
+frames 26
+screen build/t2/tally_14.png
+frames 26
+screen build/t2/tally_15.png
+frames 26
+screen build/t2/tally_16.png
+frames 26
+screen build/t2/tally_17.png
+frames 26
+screen build/t2/tally_18.png
+snow
+until go_eng 1500
+until fly 900
+peek g_stage 1
+peek g_lives 1
+peek g_score 6
+snow
+sdhits

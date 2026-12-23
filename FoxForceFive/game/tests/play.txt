@@ -1,0 +1,49 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/SPILL.VZ
+until fly 600
+frames 60
+tap SPACE 6
+frames 20
+print started a game: demo should be 0
+peek demo 1
+snowreset
+frames 250
+down J1LEFT
+down J1FIRE
+frames 40
+peek lane 1
+screen build/t/p1.png 1
+up J1LEFT
+down COMMA
+frames 60
+peek lane 1
+screen build/t/p2.png 1
+up COMMA
+up J1FIRE
+print hold left: into the left pylons
+down M
+frames 420
+screen build/t/p3.png 1
+peek shield 1
+up M
+untilmem over 20 3000
+print shot down
+peek pic 2
+frames 60
+screen build/t/p4.png 1
+snow
+frames 120
+screen build/t/p5.png 1
+print fire again: a new flight
+tap J1FIRE 6
+frames 30
+peek demo 1
+peek pic 2
+peek shield 1
+print and to the end untouched, out of the way of nothing: shield kept full

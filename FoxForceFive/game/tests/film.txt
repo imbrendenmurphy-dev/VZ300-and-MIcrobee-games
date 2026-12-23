@@ -1,0 +1,20 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+vz release/SPILL.VZ
+until fly 900
+frames 40
+tap J1FIRE 6
+poke pilot 1
+frames 4
+video build/t/play.vid
+wav build/t/play.wav
+untilmem over 128 3200
+frames 160
+wavend
+videoend
+peek kills 1
+peek shield 1
+peek fired 1

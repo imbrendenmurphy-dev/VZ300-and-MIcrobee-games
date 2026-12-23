@@ -1,0 +1,50 @@
+sdsave off
+
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+seconds 2
+tap J1FIRE 6
+until m_new 900
+seconds 2
+tap J1FIRE 6
+until fly 900
+frames 700
+tap W 4
+frames 6
+screen build/t/w1.png
+frames 60
+screen build/t/w2.png
+tap J1ARM 4
+frames 60
+screen build/t/w3.png
+frames 200
+tap W 4
+frames 60
+peek invul 1
+screen build/t/w4.png
+frames 200
+tap W 4
+frames 60
+screen build/t/w5.png
+frames 200
+screen build/t/w6.png
+tap W 4
+peek wing 1
+tap P 5
+frames 20
+peekw pic
+frames 60
+peekw pic
+screen build/t/w7.png
+tap P 5
+frames 60
+peekw pic
+peek errors 1
+sdhits

@@ -1,0 +1,22 @@
+sdsave off
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+poke scbuf+8 4
+seconds 2
+tap J1FIRE 6
+until m_new.key 500
+frames 30
+tap J1FIRE 5
+until fly 1500
+seconds 45
+peek curseg 1
+peek errors 1
+screen build/t2/menu.png
+sdhits

@@ -1,0 +1,7 @@
+sdsave off
+sd release
+sdlat 6000 500
+sdspi 13
+vz release/SPILL.VZ
+frames 40
+screen build/t/n2.png 1

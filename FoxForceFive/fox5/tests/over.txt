@@ -1,0 +1,82 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+poke scbuf+8 5
+seconds 2
+tap J1FIRE 6
+until m_new 900
+frames 60
+screen build/t2/sel1.png
+tap J1RIGHT 5
+frames 20
+tap J1RIGHT 5
+frames 20
+screen build/t2/sel2.png
+tap J1FIRE 5
+until fly 900
+poke g_score 1
+poke g_lives 1
+poke godmode 0
+poke shield 1
+until initials 9000
+frames 60
+screen build/t2/ini1.png
+tap J1UP 5
+frames 30
+screen build/t2/ini2.png
+tap J1FIRE 5
+frames 20
+tap J1DOWN 5
+frames 20
+tap J1FIRE 5
+frames 20
+tap J1UP 5
+frames 20
+screen build/t2/ini3.png
+tap J1FIRE 5
+until go_film 300
+snowreset
+frames 36
+screen build/t2/tales_01.png
+frames 36
+screen build/t2/tales_02.png
+frames 36
+screen build/t2/tales_03.png
+frames 36
+screen build/t2/tales_04.png
+frames 36
+screen build/t2/tales_05.png
+frames 36
+screen build/t2/tales_06.png
+frames 36
+screen build/t2/tales_07.png
+frames 36
+screen build/t2/tales_08.png
+frames 36
+screen build/t2/tales_09.png
+frames 36
+screen build/t2/tales_10.png
+frames 36
+screen build/t2/tales_11.png
+frames 36
+screen build/t2/tales_12.png
+frames 36
+screen build/t2/tales_13.png
+frames 36
+screen build/t2/tales_14.png
+snow
+seconds 3
+screen build/t2/after.png
+seconds 60
+until go_film 6000
+seconds 5
+screen build/t2/demotales.png
+sdhits

@@ -1,0 +1,18 @@
+sdsave off
+sdfrag 20
+sd release
+sym build/main.sym
+sdlat 12000 900
+sdspi 13
+fieldt 71364
+crash
+vz release/SPILL.VZ
+until fly 900
+frames 10
+snowreset
+tmark nfields
+frames 2900
+peek errors 1
+peek pic 2
+tstats
+snow

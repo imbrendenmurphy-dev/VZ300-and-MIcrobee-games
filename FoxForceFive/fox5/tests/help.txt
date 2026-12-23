@@ -1,0 +1,69 @@
+sdsave off
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+seconds 2
+tap J1FIRE 6
+until fly 1500
+poke godmode 1
+frames 700
+poke shield 5
+frames 26
+screen build/t5/h1.png
+poke shield 5
+frames 26
+screen build/t5/h2.png
+poke shield 5
+frames 26
+screen build/t5/h3.png
+poke shield 5
+frames 26
+screen build/t5/h4.png
+poke shield 5
+frames 26
+screen build/t5/h5.png
+poke shield 5
+frames 26
+screen build/t5/h6.png
+poke shield 5
+frames 26
+screen build/t5/h7.png
+poke shield 5
+frames 26
+screen build/t5/h8.png
+poke shield 5
+frames 26
+screen build/t5/h9.png
+poke shield 5
+frames 26
+screen build/t5/h10.png
+poke shield 5
+frames 26
+screen build/t5/h11.png
+poke shield 5
+frames 26
+screen build/t5/h12.png
+poke shield 20
+tap J1ARM 5
+frames 260
+screen build/t5/h13.png
+poke g_lives 1
+frames 40
+screen build/t5/n1.png
+poke g_lives 5
+frames 40
+screen build/t5/n5.png
+poke g_lives 4
+frames 40
+screen build/t5/n4.png
+poke g_lives 2
+frames 40
+screen build/t5/n2.png
+snow
+sdhits

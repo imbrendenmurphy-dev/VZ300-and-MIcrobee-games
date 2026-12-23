@@ -1,0 +1,47 @@
+sdsave off
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/SPILL.VZ
+until fly 600
+snowreset
+tmark nfields
+tbusy fly.good present
+wav build/t/demo.wav
+frames 200
+screen build/t/d1.png 1
+frames 160
+screen build/t/d2.png 1
+frames 120
+screen build/t/d3.png 1
+frames 170
+screen build/t/d4.png 1
+frames 100
+screen build/t/d5.png 1
+frames 200
+screen build/t/d6.png 1
+frames 200
+screen build/t/d7.png 1
+frames 300
+screen build/t/d8.png 1
+frames 300
+screen build/t/d9.png 1
+frames 300
+screen build/t/d10.png 1
+frames 300
+screen build/t/d11.png 1
+frames 300
+screen build/t/d12.png 1
+wavend
+peek kills 1
+peek fired 1
+peek shield 1
+peek errors 1
+peek rmode 1
+tstats
+tbusystats
+minsp
+snow

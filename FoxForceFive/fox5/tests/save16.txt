@@ -1,0 +1,44 @@
+sdsave off
+sdspc 64
+sdfat 16
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/FOX5.VZ
+until go_film 3000
+seconds 2
+poke g_score 5
+poke g_stage 4
+tap J1FIRE 6
+until m_new 900
+poke g_lives 1
+until fly 2000
+poke g_score 3
+poke g_lives 1
+poke shield 1
+frames 100
+sdwrites
+until go_eng 9000
+until initials 900
+frames 120
+tap J1UP 4
+frames 10
+tap J1UP 4
+frames 10
+tap J1FIRE 4
+frames 10
+tap J1DOWN 4
+frames 10
+tap J1FIRE 4
+frames 10
+tap J1RIGHT 4
+frames 10
+tap J1FIRE 4
+seconds 4
+sdwrites
+peek scbuf 40
+sdhits

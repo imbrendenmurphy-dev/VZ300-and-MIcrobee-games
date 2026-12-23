@@ -1,0 +1,39 @@
+sdsave off
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+vz release/FOX5.VZ
+until go_film 3000
+poke scbuf+8 7
+seconds 2
+tap J1FIRE 6
+until m_new.key 900
+frames 10
+tap J1RIGHT 5
+frames 8
+tap J1FIRE 5
+until go_eng 900
+until fly 900
+poke pilot 1
+poke godmode 1
+until cell_new 3000
+poke shield 6
+poke pilot 0
+frames 14
+screen build/t4/d0.png
+frames 26
+screen build/t4/d1.png
+frames 50
+screen build/t4/d2.png
+poke pilot 1
+until cell_go.ours 150
+frames 6
+screen build/t4/d3.png
+frames 20
+screen build/t4/d4.png
+peek shield 1
+peek errors 1
+sdhits
