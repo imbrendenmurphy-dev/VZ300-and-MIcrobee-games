@@ -1,4 +1,4 @@
-# V-MAX (version 1.1, called GLIDEWAY up to 0.2)
+# V-MAX (version 1.1.4, called GLIDEWAY up to 0.2)
 
 ![V-MAX](showcase/showcase.gif)
 
@@ -28,10 +28,10 @@ The fifteen circuits are 1,400 to 4,000 pre-rendered pictures each, streamed fro
 Sky Ribbon, Deep Blue, Solar Ring and Glass Dunes are the smooth ones: few bends, but many more boost pads and short power bars to steer for, and a lap takes
 much more power. `pad_gap` and `bars` in `tools/tracks.py` place them; `MORE` in `build.py` sets the extra power use.
 
-`V-Max-1.1.zip` has everything for the card. Or copy `VMAX.VZ`, `VMAX0.DAT` to `VMAX9.DAT`, `VMAXA.DAT` to `VMAXF.DAT`, `VMAXP.DAT` (101 MB together; all 17 .DAT files are needed and must be from
+`V-Max-1.1.4.zip` has everything for the card. Or copy `VMAX.VZ`, `VMAX0.DAT` to `VMAX9.DAT`, `VMAXA.DAT` to `VMAXF.DAT`, `VMAXP.DAT` (101 MB together; all 17 .DAT files are needed and must be from
 the same build) and `VMAXREC.DAT` (8 KB, your records) from `release` into one folder on the card and run `VMAX.VZ`.
 **When updating the game later, keep your own `VMAXREC.DAT`:** a new one is empty. Without one the game plays but saves nothing.
-Versions up to 0.7 kept records in `VMAXSAVE.DAT`. The laps are different now, so 0.8 started new ones and never touches that file. 0.9 to 1.1 read the `VMAXREC.DAT` of 0.8.
+Versions up to 0.7 kept records in `VMAXSAVE.DAT`. The laps are different now, so 0.8 started new ones and never touches that file. 0.9 to 1.1.4 read the `VMAXREC.DAT` of 0.8.
 
 | | Keys | Joystick 1 |
 |---|---|---|
@@ -95,7 +95,7 @@ Simulated drivers: an ordinary good one wins at Novice and is first or second at
 ## Left alone
 
 The attract film (54 s) comes first when the game starts, then the title page. After one play of the title tune (half a minute) something else comes on, in
-turn: a race driving itself (each track in turn), how to race (49 s), the records, the pilots introducing themselves (40 s), and the attract film again.
+turn: a race driving itself (each track in turn, NEON CITY first), how to race (49 s), the records, the pilots introducing themselves (40 s), and the attract film again.
 Any key, or joystick 1's fire, goes to the title.
 
 The three films are `VMAX0.DAT`: pictures and sound together from the card, 25 pictures and about 31,000 sound samples a second, with music, voices and
@@ -160,12 +160,14 @@ They must always be opposite ($01 / $20).
 
 `src/film.asm` is the player, loaded with its kernel (15 KB of generated, cycle-counted code from `tools/kernel.py`) over the game's copying code, which is made again
 afterwards. `tools/film.py` edits the films (`py tools/film.py attract` makes a contact sheet and the sound in `build/`), `tools/shots.py` has the camera
-shots, `tools/synth.py` plays the game's own tunes with a bigger band, `tools/letters.py` draws all the large lettering. The voices are the two that come with Windows.
+shots, `tools/native.py` plays the game's own tunes and the effects for the films, `tools/letters.py` draws all the large lettering. The voices are the two that come with Windows.
 Picture kernel, sound search (`tools/Quant.cs`) and effects (`tools/sfx.py`) come from VZANITY and Wyrmhold.
 
 ## Tested
 
-Versions up to 0.7 are confirmed on a real VZ300, saving included. 1.1 has been tested in VZonPC only. The levels are as wanted: leave them.
+Versions up to 0.7 are confirmed on a real VZ300, saving included. 1.1 has been tested in VZonPC only. 1.1.2 changes only `VMAX0.DAT`: 1.1 rounded a smooth mix to the speaker's three levels, heard as a shrill whistle. Now `tools/native.py` writes music and effects as two pulse voices that need no rounding; only speech is rounded, with a thin bass line under it. `tools/fizz.py` measures it to 16 kHz and the build stops if it is shrill. 1.1.3 works with no joystick interface fitted: its ports then read as anything at all, which skipped the films and jammed the menu. `joytest` (`src/draw.asm`) trusts the joystick only once every line has been at rest 256 times running; anything new that reads a port must look at `joyok` first. Tested with `joyif bus/noise/zeros`. The levels are as wanted: leave them.
+
+1.1.4: the first demo after power-on is on NEON CITY; the title and records pages are always green, yellow, blue and red (after a track in the other colours, NEON CITY stands behind the title); the demo's driver sets its steering directly (`demo_drive` in `src/extra.asm`), so the view no longer rocks from side to side (`py tools/test/demosteer.py` measures it: 14 turns a second before, 2 now). Tested in VZonPC.
 
 `py tools/test/saves.py` plays, saves and checks in 17 runs: SDHC and older cards, slow ones, split files, a VZ200, refused writes, no save file,
 another file with that name, a short one, a save cut off half way, a damaged ghost, and a different card put in while playing. It lists every
@@ -173,7 +175,7 @@ sector written and compares the other files. The real VZDOS and VZ-DECK were tri
 
 Pictures that took a third field, simulated races: 1.1 1 to 5% in single races and up to 7% in championships (all fifteen tracks); at Pro on eight tracks 1.0 3.8 to 7.5%, 0.9 2.4 to 6.8% with the same drivers. The large messages cost the most, so they stay up only 15 pictures (`saytime`). `py tools/test/bot.py trial` drives time trials and compares the ghost with the lap it replays.
 
-`py tools/test/films.py` plays every film to its end on eight set-ups (split files, slow cards, a VZ200, no joystick), ends one with a key and races
+`py tools/test/films.py` plays every film to its end on twelve set-ups (split files, slow cards, a VZ200, no joystick interface), ends one with a key and races
 afterwards, and leaves the title page alone for a whole round. `py tools/test/sounds.py` records the effects, `py tools/test/soak.py` runs the random keys, `py tools/package.py` makes the zip.
 
 `py tools/test/bot.py champ` runs whole championships; `rpace`, `prizes` and `lineup` in `src/extra.asm` set them up.

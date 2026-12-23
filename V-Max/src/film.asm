@@ -100,7 +100,8 @@ ktail:      ld a,(hl)
             jr nz,film_end
             in a,($2E)              ; or joystick 1's fire
             cpl
-            and 16
+            ld hl,joyok             ; 16, or 0 with no joystick interface
+            and (hl)
             jr nz,film_end
 arm:        ld hl,(left)            ; how many sector ends until this piece of the file ends
             ld a,h
@@ -113,7 +114,7 @@ arm:        ld hl,(left)            ; how many sector ends until this piece of t
             ld c,SPI
             ei
             halt
-KTAIL_T     equ 330                 ; the longest way through, to the HALT (counted: 291)
+KTAIL_T     equ 330                 ; the longest way through, to the HALT (counted: 301)
             jr $
 irq:        ld hl,(nextk)
             jp (hl)

@@ -1740,26 +1740,53 @@ demo_drive: ld a,(held)
 .set:       ld c,a
 .no:        add ix,de
             djnz .r
-            ; ---- steering it wants: the bend, and half of what is left to go
-            ld hl,steer
+            ; ---- steering that holds the bend at this speed, and a quarter of what is left to go
             ld a,(plat)
             ld b,a
             ld a,c
             sub b
-            sub (hl)
             sra a
+            sra a
+            push af
+            ld hl,(pspd)
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            add hl,hl
+            ld a,h                  ; speed / 16
+            srl a
+            add a,h
+            ld hl,(bend)
+            call smul
+            add hl,hl
+            add hl,hl
+            pop af
+            add a,h
             ld b,a
-            ld a,(bend)
-            add a,b
+            ld a,(pspd+1)           ; barely moving: straight ahead
+            or a
+            jr z,.slow
+            ld a,b
+.slow:      ; ---- smoothly: 2 a picture as a player's, but none for a difference of 1
+            ld hl,steer
             sub (hl)
-            ld c,1                  ; always on the power
-            cp 3
-            jp m,.notr
-            set 3,c
-.notr:      cp -2
-            jp p,.notl
-            set 2,c
-.notl:      ld a,c
+            jp m,.less
+            cp 2
+            ld a,(hl)
+            jr c,.set2
+            add a,2
+            jr .set2
+.less:      cp -1
+            ld a,(hl)
+            jr nc,.set2
+            sub 2
+.set2:      or a                    ; with no key down c_drive takes 2 off
+            jr z,.st
+            jp m,.neg
+            add a,4
+.neg:       sub 2
+.st:        ld (hl),a
+            ld a,1                  ; always on the power
             ld (held),a
             xor a
             ld (pressed),a

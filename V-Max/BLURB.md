@@ -1,6 +1,6 @@
 # V-MAX
 ### 25 fps hover racing for the Dick Smith VZ300
-*Vibed by BPM 2026 · version 1.1*
+*Vibed by BPM 2026 · version 1.1.4*
 
 ![V-MAX showcase](showcase/showcase.gif)
 
@@ -16,13 +16,14 @@ Every circuit is a film, streamed from the SD card at 25 pictures a second and l
 | ![Deep Blue](showcase/game_10_deep_blue.png) | ![Sky Ribbon](showcase/game_09_sky_ribbon.png) |
 | ![Steel Works](showcase/game_13_steel_works.png) | ![The Gold Cup](showcase/game_17_gold_cup.png) |
 
-## The opening film
-Switch on and the show starts: 54 seconds of flying, music and speech, straight from the card.
+## The attract sequence
+Switch on and the show starts: 54 seconds of flying, music and speech, straight from the card. Leave the game alone and it carries on, with a race that drives itself, a lesson in how to race, the records and a word from each of the pilots.
 
 | | | |
 |---|---|---|
 | ![Orbit](showcase/attract_01_orbit.png) | ![Nova Gate](showcase/attract_03_nova_gate.png) | ![Into the loop](showcase/attract_06_into_the_loop.png) |
 | ![Sky Ribbon](showcase/attract_07_sky_ribbon.png) | ![Vega](showcase/attract_09_vega.png) | ![V-MAX](showcase/attract_12_v_max.png) |
+| ![How to race](showcase/attract_14_how_to_race.png) | ![Jinx](showcase/attract_18_jinx.png) | ![Rook](showcase/attract_19_rook.png) |
 
 ## Features
 - **Three championships of five rounds:** Bronze, Silver and Gold, with points, standings and a podium
@@ -39,6 +40,7 @@ Switch on and the show starts: 54 seconds of flying, music and speech, straight 
 - **Three streamed films** with music, speech and effects: the opening, how to race, and the pilots
 - **Saves to the SD card:** records with initials, ghosts, your pilot, your level and the cups you've won
 - **Music on the title and standings,** and engine, passing and tunnel sounds in the race
+- **Plays itself** if you leave it alone, on every circuit in turn
 - **Keyboard or joystick**
 
 ## Tech specs
@@ -54,7 +56,7 @@ Switch on and the show starts: 54 seconds of flying, music and speech, straight 
 | Live lean | The picture is stored as 16 upright strips, each copied to the screen from a different row, so any angle costs the same |
 | Rivals | Scaled sprites, placed from road data hidden in the last row of each picture. No extra reads |
 | Craft | Drawn in advance from small 3D models, with frames for banking, braking, turbo and hits |
-| Sound in the films | Music, speech and effects on the one-bit speaker, at about 31,000 samples a second alongside 25 pictures a second |
+| Sound in the films | Music, speech and effects on the one-bit speaker, at about 31,000 samples a second alongside 25 pictures a second. Music and effects are two pulse voices, written for a speaker with only three positions |
 | Sound in the game | Two voices and drums at about 28,000 samples a second on the title. In a race, 52 T-state ticks inside the card-reading and copying code play it, at the same cost with sound on or off |
 | Code | 100% Z80 assembly: about 17 KB, plus 15 KB of generated, cycle-counted code for the films |
 | Saving | Writes only 512-byte sectors inside `VMAXREC.DAT`. Each is checked before and read back after, and the records are kept twice |
@@ -62,7 +64,7 @@ Switch on and the show starts: 54 seconds of flying, music and speech, straight 
 | Testing | Simulated drivers on every circuit and in every cup, random play and 17 save tests in VZonPC. Versions up to 0.7 are confirmed on a real VZ300, saving included |
 
 ## Play it
-Unzip **V-Max-1.1.zip**, copy everything in it into one folder on the SD card and run **VMAX.VZ**. **M** and **,** steer, **Q** goes, **W** is turbo and **A** brakes, or use joystick 1. Any key skips the film. More in the [README](README.md).
+Unzip **V-Max-1.1.4.zip**, copy everything in it into one folder on the SD card and run **VMAX.VZ**. **M** and **,** steer, **Q** goes, **W** is turbo and **A** brakes, or use joystick 1. Any key skips the film. More in the [README](README.md).
 
 **Updating?** Replace all the other files but keep your own `VMAXREC.DAT`, which holds your records and ghosts. (Versions up to 0.7 used `VMAXSAVE.DAT`. The laps have changed since then, so those records don't carry over.)
 

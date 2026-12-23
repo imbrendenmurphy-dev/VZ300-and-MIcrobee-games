@@ -149,7 +149,7 @@ def make_films(part, pat, ident):
     def asm(units):
         open('build/films.inc', 'w').write(' dw ' + ','.join(map(str, units)) + '\n'); b = part('film', ['glide', 'extra'], d)
         return b, {p[1]: int(p[0], 16) for p in map(str.split, open('build/film.sym')) if len(p) == 2}
-    src = [m.__file__ for m in (film, film.shots, film.synth, film.sfx, music, hangar, craft, letters, tracks, rg)]; fc = 'build/films_%08x.pkl' % zlib.crc32(b''.join(open(f, 'rb').read() for f in src))
+    src = [m.__file__ for m in (film, film.shots, film.native, film.sfx, music, hangar, craft, letters, tracks, rg)]; fc = 'build/films_%08x.pkl' % zlib.crc32(b''.join(open(f, 'rb').read() for f in src))
     if not os.path.exists(fc): pickle.dump(film.films(), open(fc, 'wb'))
     F = pickle.load(open(fc, 'rb')); _, sy = asm([0] * len(F))
     S = dict(STACK=sy['FSTACK'], ktail=sy['ktail'], KTAIL_T=sy['KTAIL_T'], slow=sy['slow'], nextk=sy['nextk'], SLOW_T=K.ENTRY_T + sy['SLOW_X'])
@@ -169,9 +169,9 @@ def make_films(part, pat, ident):
     A = array([D[K.ABASE + i] for i in range(k.lena)]); B = array([D[K.ABASE - k.lenb + i] for i in range(k.lenb)]); N = D[k.buf], D[k.buf + 1]
     lat = array(k.lat); late = (lat < K.FIELD) & ((lat - 22) // K.LINE - K.PIC >= 44 * 3)     # the first field's bottom rows still show the picture before
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(3) as ex: Q = list(ex.map(lambda g: film.quantise(k, K, len(g[1]), g[3]), F))
+    with ThreadPoolExecutor(3) as ex: Q = list(ex.map(lambda g: film.native.track(g[3], k, K, '16' if os.environ.get('QUICK') else '64'), F))
     body = b''; units = []; SPK = array([0, 1, 0x20], uint8); base = 2 + len(code) // 2048
-    for (name, pics, sets, pcm), q in zip(F, Q):
+    for (name, pics, sets, _), q in zip(F, Q):
         units.append(base + len(body) // 2048); out = [pics[0][:1408].rjust(1536, b'\0')]
         for p, pic in enumerate(pics):
             o = zeros(k.nsec * 512, uint8); old = sets[max(0, p - 1)]; o[lpos] = 8 | SPK[q[p] % 3] | where(late, 16 * old, 16 * sets[p]).astype(uint8)

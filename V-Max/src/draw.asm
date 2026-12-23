@@ -403,7 +403,10 @@ controls:   ld e,0
             bit 2,a                 ; RETURN
             jr nz,.k7
             set 4,e
-.k7:        in a,($2C)              ; joystick 1 (active low)
+.k7:        ld a,(joyok)
+            or a
+            jr z,.k8                ; no joystick interface: its ports read as anything at all
+            in a,($2C)              ; joystick 1 (active low)
             cpl
             ld c,a
             and 15                  ; up go, down brake, left, right
@@ -432,6 +435,25 @@ controls:   ld e,0
             ld a,(sound)
             xor 1
             ld (sound),a
+            ret
+; Is there a joystick interface?  Without one its ports read as whatever is left on the data bus, often buttons held for ever.
+; So joystick 1 counts only once every line of it has been seen at rest 256 times running.  Asked before each film and title page.
+joytest:    ld a,(joyok)
+            or a
+            ret nz
+            ld b,a
+.l:         in a,($2C)
+            cpl
+            and 15
+            ret nz
+            in a,($2D)
+            and 16
+            ret z
+            in a,($2E)
+            and 16
+            ret z
+            djnz .l
+            ld (joyok),a
             ret
 
 ; ---------------------------------------------------------------- sprites

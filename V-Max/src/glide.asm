@@ -197,14 +197,22 @@ start:      di
             ld de,CREW
             ld b,1
             call load_units
-bootfilm:   ld a,(rmode)            ; the attract film first (0)
+bootfilm:   call joytest
+            ld a,(rmode)            ; the attract film first (0)
             or a
             call z,C_FILM
 
 ; ================================================================ title: in fe.asm
 title:      ld a,(track)
             ld (usertrk),a
-title2:     call load_fe
+title2:     ld a,(spk)              ; these pages are always green, yellow, blue and red: after a track in
+            and $10                 ; the other colours the first track stands behind them
+            jr z,.home
+            call quiet
+            ld (track),a
+            call use_film
+            call load_track
+.home:      call load_fe
             call FE
             call snd_reset
             ld a,(demo)             ; left alone: 1 the demo, 2 and on a film
@@ -215,14 +223,13 @@ title2:     call load_fe
             dec a
             call C_FILM
             jr title2
-.play:
+.play:      call C_PILOT
+            jr c,title2
             ld a,(usertrk)
             ld hl,track
             cp (hl)
             ld (hl),a
             call nz,use_film
-            call C_PILOT
-            jp c,title
             ld a,(menu)             ; 0 a race, 1 a championship, 2 the time trial
             ld b,a
             and 2
@@ -247,10 +254,16 @@ demo_race:  ld a,(demotrk)
             call load_track
             jp race
 
-load_fe:    xor a
+; No sound.  A = 0
+quiet:      xor a
             ld (engon),a
             ld (sfxp+1),a
             call snd_reset
+            xor a
+            ret
+
+load_fe:    call joytest
+            call quiet
             ld hl,7
             ld de,FE
             ld b,2
@@ -1446,7 +1459,7 @@ demo:       db 0                    ; 1 = the game plays itself
 racelev:    db 0
 idles:      db 1                    ; times the title has been left alone
 inited:     db 0
-demotrk:    db 0
+demotrk:    db NTRACKS-1            ; the last demo's track: the first one is on NEON CITY
 usertrk:    db 0
 ease:       dw 0
 lapmax:     db LAPS
@@ -1471,6 +1484,7 @@ sfxp:       dw 0                    ; the effect playing, 0 none
 sfxpri:     db 0
 sndt:       db 0
 held:       db 0
+joyok:      db 0                    ; 16: there is a joystick interface (joytest)
 pressed:    db 0
 blink:      db 0
 film:       dw 0

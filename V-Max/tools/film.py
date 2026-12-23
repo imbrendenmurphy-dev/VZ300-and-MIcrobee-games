@@ -1,26 +1,14 @@
 """The films between the title pages, for VMAX0.DAT: the attract film, how to race, the pilots.
 py tools/film.py [NAME ...]    makes build/NAME.png (a contact sheet) and build/NAME.wav to look at and listen to.
 A picture is 1/25 s; a bar of the title tune is 48 pictures, of the standings' tune 64."""
-import threading
-import math, os, subprocess, sys, wave, zlib
+import math, sys, wave
 import numpy as np
 from PIL import Image
-import craft, hangar, letters, shots, synth, tracks, sfx
+import craft, hangar, letters, native, shots, tracks, sfx
+from native import hum, zoom, riser, crash, whoosh, thud, shimmer, chime, clank
 from sfx import SR
 CLK = 3546894.0; PIC = 141360 / CLK
 C = {'G': 0, 'Y': 1, 'B': 2, 'R': 3}
-ONE = threading.Lock()
-def quantise(k, K, npk, pcm):
-    """62.5 kHz sound -> -1, 0, +1 at every latch write (VZANITY's noise-shaping search), cached"""
-    exe = os.path.abspath('build/quant.exe')
-    with ONE:           # several films ask at once; one compiles
-        if not os.path.exists(exe): subprocess.check_call([os.environ['WINDIR'] + r'\Microsoft.NET\Framework64\v4.0.30319\csc.exe', '-nologo', '-optimize+', '-platform:x64', r'-out:build\quant.exe', '-r:System.Numerics.dll', r'tools\Quant.cs'])
-    lat = np.array(k.lat, np.int64); t = np.append((lat[None] + np.arange(npk)[:, None] * K.PACKET).ravel(), npk * K.PACKET).astype(np.int32)
-    need = int(npk * K.PACKET / CLK * SR) + 200; pcm = np.concatenate([pcm, np.zeros(max(0, need - len(pcm)))]).astype(np.float32)
-    beam = '16' if os.environ.get('QUICK') else '64'; n = 'build/q%08x' % zlib.crc32(t.tobytes() + pcm.tobytes() + beam.encode() + b'4.5 2')
-    if not os.path.exists(n):
-        t.tofile(n + '_t'); pcm.tofile(n + '_i'); subprocess.check_call([exe, n + '_i', n + '_t', n + '_o', beam, '2500', '1', '4.5', '2']); os.remove(n + '_t'); os.remove(n + '_i'); os.replace(n + '_o', n)
-    return np.fromfile(n, np.int8).reshape(npk, len(k.lat))
 def pack(a): return ((a[:, 0::4] << 6) | (a[:, 1::4] << 4) | (a[:, 2::4] << 2) | a[:, 3::4]).astype(np.uint8).tobytes()
 
 # ================================================================ drawing
@@ -95,26 +83,14 @@ class Film:
     def cue(f, pic, y, g=1.0): f.cues.append((pic, y, g))
     def say(f, pic, text, voice='Hazel', rate=0, pitch=.88, g=1.0): f.voice.append((pic, sfx.say(text, voice, rate, pitch), g, text))
     def sound(f, song, order, lead=1.0):
-        sec = f.n() * PIC; x = synth.play(song, order, sec, lead) * .5; v = np.zeros(len(x)); m = np.zeros(len(x)); end = 0
-        for p, y, g in f.cues:
-            i = int(p * PIC * SR); y = y[:max(0, len(x) - i)]; x[i:i + len(y)] += y * g
+        """the score: tools/native.py plays it"""
+        L = []; end = 0
         for p, y, g, t in sorted(f.voice, key=lambda q: q[0]):
-            i = int(p * PIC * SR)
-            if i < end or i + len(y) > len(x): print('  %s: "%s" at %d overlaps or runs out (free from %d, ends %d of %d)' % (f.name, t, p, end / SR / PIC, (i + len(y)) / SR / PIC, f.n()))
-            y = y[:max(0, len(x) - i)]; v[i:i + len(y)] += y * g; m[i:i + len(y)] = 1; end = i + len(y)
-        # the music, then the voices well above it: what matters of both is below 4.5 kHz, all this speaker does cleanly
-        m = np.clip(sfx.box(m, 9000) * 1.6, 0, 1); x = sfx.filt(x, 80, 4600); lv = np.sqrt(sfx.box(x ** 2, 9000)); x = x / (lv + .10) ** .55 * .74
-        x = x * (1 - .80 * m) + clear(v); f.pcm = np.clip(sfx.filt(np.tanh(x * 1.35), 60, 5000) * 1.04, -1, 1); k = int(.12 * SR); f.pcm[-k:] *= np.linspace(1, 0, k); f.v = v; return f
-    def out(f): return f.name, [pack(a) for a in f.pics], f.sets, f.pcm
-def hum(n, f0=70, f1=95, g=.35):
-    """engines"""
-    d = n * PIC; t = sfx.T(d); f = f0 + (f1 - f0) * t / d; ph = np.cumsum(f) / SR; x = sum(np.sin(2 * np.pi * ph * k * dd + k) / k ** .8 for k in range(1, 9) for dd in (1, 1.013)); return sfx.fade(sfx.filt(x, 60, 1500) * (1 + .3 * np.sin(2 * np.pi * 11 * t)), .1, .1) * g
-def zoom(dur=.7, f0=900, f1=260, g=.8):
-    """one goes past"""
-    t = sfx.T(dur); q = t / dur; f = f1 + (f0 - f1) / (1 + np.exp((q - .5) * 16)); ph = np.cumsum(f) / SR; x = sum(np.sin(2 * np.pi * ph * k) / k for k in range(1, 7)) * .5 + sfx.noise(dur, 400, 3500) * .9; return sfx.fade(x * np.exp(-((q - .5) * 4.2) ** 2), .02, .05) * g
-def riser(n, g=.5):
-    d = n * PIC; t = sfx.T(d); q = t / d; ph = np.cumsum(80 * 12 ** q) / SR; return (sfx.noise(d, 600, 5000) * q ** 2 + np.sin(2 * np.pi * ph) * q * .5) * g
-
+            t0 = p * PIC; y = clear(y * g); e = np.abs(y) > .02; i, j = np.argmax(e), len(y) - np.argmax(e[::-1]); y = sfx.fade(y[max(0, i - 300):j + 600], .004, .02); b = t0 + len(y) / SR
+            if t0 < end or b > f.n() * PIC: print('  %s: "%s" at %d overlaps or runs out (free from %d, ends %d of %d)' % (f.name, t, p, end / PIC, b / PIC, f.n()))
+            L.append((t0, y)); end = b
+        f.score = dict(pics=f.n(), song=song, order=order, cues=[(p, e) for p, e, g in f.cues], lines=L); return f
+    def out(f): return f.name, [pack(a) for a in f.pics], f.sets, f.score
 WANT = [('deep', 96), ('flyby', 48), ('neon', 48), ('gate', 72), ('solar', 72), ('loop', 72), ('over', 48), ('canyon', 24), ('coast', 24), ('polar', 24), ('skyway', 72), ('abyss', 72), ('duel', 72), ('spin', 48), ('corona', 72),
         ('harbour', 24), ('temple', 24), ('inferno', 24), ('steel', 24), ('dunes', 24), ('core', 48), ('boost', 72), ('finish', 48),
         ('intro', 64), ('steer', 128), ('lane', 128), ('turbo', 192), ('slip', 192), ('pads', 128), ('walls', 128), ('rival', 128), ('ready', 128)]
@@ -123,29 +99,29 @@ def attract():
     """no words until the name: only speed, places and light, cut to the tune"""
     f = Film('attract'); F1 = lambda p, k: flash(p, k)
     f.shot('deep', 96); f.cue(0, hum(96, 45, 80, .5)); f.cue(36, riser(60))
-    a = f.shot('flyby', 48, F1); f.cue(a, sfx.crash(1.0), .7); [f.cue(a + q, zoom(.8, 800 - 90 * i, 240)) for i, q in enumerate((10, 19, 27))]
+    a = f.shot('flyby', 48, F1); f.cue(a, crash(1.0), .7); [f.cue(a + q, zoom(.8, 800 - 90 * i, 240)) for i, q in enumerate((10, 19, 27))]
     def fly(name, n, over=F1, f0=70, f1=95, g=.35):
-        a = f.shot(name, n, over); f.cue(a, sfx.whoosh(.45), .8); f.cue(a, hum(n, f0, f1, g)); return a
-    fly('neon', 48); a = fly('gate', 72, f0=60, f1=110); f.cue(a, sfx.crash(1.2), .5)
-    a = fly('solar', 72, None, 80, 120); f.cue(a + 14, sfx.shimmer(2.0, .5))
+        a = f.shot(name, n, over); f.cue(a, whoosh(.45), .8); f.cue(a, hum(n, f0, f1, g)); return a
+    fly('neon', 48); a = fly('gate', 72, f0=60, f1=110); f.cue(a, crash(1.2), .5)
+    a = fly('solar', 72, None, 80, 120); f.cue(a + 14, shimmer(2.0, .5))
     a = fly('loop', 72, f0=80, f1=130); a = f.shot('over', 48); f.cue(a, hum(48, 90, 140, .5))
     for n in ('canyon', 'coast', 'polar'): fly(n, 24, None)
-    a = fly('skyway', 72, None); f.cue(a + 20, sfx.shimmer(1.6, .4, 79)); fly('abyss', 72, None, 50, 70)
+    a = fly('skyway', 72, None); f.cue(a + 20, shimmer(1.6, .4, 79)); fly('abyss', 72, None, 50, 70)
     a = f.n()                                                                   # faces, two to a beat of the drum
     for i in range(6):
         for k in range(8):
             p = np.full((64, 128), C['B'], np.uint8); L = craft.colours(i); hot = L['H'] if L['H'] != 'B' else 'Y'; rays(k * 2 + i * 9, p, 30, 'R' if hot != 'R' else 'G'); b = np.full((hangar.H, 128), 9, np.uint8); hangar.helmet(b, 40 if i % 2 else 88, 27, i, i % 3); m = b < 9; sl = int((1 - min(1, k / 3)) * 60 - max(0, k - 3) * 2) * (-1 if i % 2 else 1)
             m2 = np.roll(m, sl, 1); p[4:4 + hangar.H][m2] = np.roll(b, sl, 1)[m2]; streaks(k + i * 8, p, 4, 10, hot); f.add(p)
-        f.cue(a + i * 8, sfx.thud(.6), .8); f.cue(a + i * 8, sfx.whoosh(.2), .5)
-    a = fly('duel', 72, f0=85, f1=90); [f.cue(a + q, sfx.clank(.5)) for q in (0, 24, 48)]
-    a = fly('spin', 48, None); f.cue(a, sfx.whoosh(1.6), .6)
-    a = fly('corona', 72, None, 50, 90, .5); f.cue(a, sfx.shimmer(2.5, .5, 67))
+        f.cue(a + i * 8, thud(.6), .8); f.cue(a + i * 8, whoosh(.2), .5)
+    a = fly('duel', 72, f0=85, f1=90); [f.cue(a + q, clank(.5)) for q in (0, 24, 48)]
+    a = fly('spin', 48, None); f.cue(a, whoosh(1.6), .6)
+    a = fly('corona', 72, None, 50, 90, .5); f.cue(a, shimmer(2.5, .5, 67))
     for n in ('harbour', 'temple', 'inferno', 'steel', 'dunes'): keep = SH[n]; SH[n] = keep[4:]; fly(n, 12 if n in ('harbour', 'temple') else 16, None); SH[n] = keep
     fly('core', 48, None, 90, 150)
-    a = f.shot('boost', 72, lambda p, k: streaks(k, p, 5, 6 + k // 5, 'Y')); f.cue(a, sfx.whoosh(1.2), 1.2); f.cue(a, hum(72, 90, 220, .6))
+    a = f.shot('boost', 72, lambda p, k: streaks(k, p, 5, 6 + k // 5, 'Y')); f.cue(a, whoosh(1.2), 1.2); f.cue(a, hum(72, 90, 220, .6))
     a = f.n(); names = ['neon', 'gate', 'coast', 'solar', 'abyss', 'spin', 'inferno', 'core']; f.cue(a, riser(48), 1.1)            # all of it once more, faster and faster
-    for i, (n, l) in enumerate(zip(names, (8, 8, 7, 6, 6, 5, 4, 4))): keep = SH[n]; SH[n] = keep[10:]; a = f.shot(n, l); SH[n] = keep; f.cue(a, sfx.whoosh(.15), .5)
-    a = f.shot('finish', 48, F1); f.cue(a, sfx.crash(.8), .6); [f.cue(a + q, zoom(.7, 700 - 80 * i, 220)) for i, q in enumerate((14, 21))]; f.cue(a + 20, riser(28))
+    for i, (n, l) in enumerate(zip(names, (8, 8, 7, 6, 6, 5, 4, 4))): keep = SH[n]; SH[n] = keep[10:]; a = f.shot(n, l); SH[n] = keep; f.cue(a, whoosh(.15), .5)
+    a = f.shot('finish', 48, F1); f.cue(a, crash(.8), .6); [f.cue(a + q, zoom(.7, 700 - 80 * i, 220)) for i, q in enumerate((14, 21))]; f.cue(a + 20, riser(28))
     a = f.n()
     for k in range(144):
         p = np.full((64, 128), C['B'], np.uint8); rays(k, p); streaks(k, p); z = 1.0 if k > 9 else [.12, .2, .32, .46, .62, .8, 1.0, 1.12, 1.06, 1.02][k]; g = logo(z); y = 23 - g.shape[0] / 2 + (k in (7, 9)); x = 64 - g.shape[1] / 2
@@ -155,7 +131,7 @@ def attract():
         if k == 6: flash(p, 0)
         if k > 52 and k % 24 < 17: put(p, art('PRESS RETURN', 9, 100), 14, 50)
         f.add(p)
-    f.cue(a + 6, sfx.crash(1.6), 1.0); f.cue(a + 6, sfx.thud(2.0)); f.say(a + 14, 'V Max!', rate=-3); f.say(a + 72, 'Are you ready?', rate=0)
+    f.cue(a + 6, crash(1.6), 1.0); f.cue(a + 6, thud(2.0)); f.say(a + 14, 'V Max!', rate=-3); f.say(a + 72, 'Are you ready?', rate=0)
     I = [(0, 'p'), (2, 'pa')]; tune = [(b, 'lbpad!' if b in (0, 4, 8, 12) else 'lbpad') for b in range(16)]
     print('attract: %d pictures, %.2f bars' % (f.n(), f.n() / 48))
     return f.sound('title', I + tune + [(4, 'lbpad!'), 5, 6, 7, (8, 'lbpad!'), 9, (12, 'lbpad!'), 13, 14, (15, 'lbp!')]).out()
@@ -169,29 +145,29 @@ def race():
         flash(p, k); head(p, 'STEER', k, 128); c = math.cos(2 * math.pi * k / 64); x = key(p, 4, 53, 'M', c < -.3); key(p, x, 53, ',', c > .3); x = key(p, 94, 53, 'Q', True); key(p, x, 53, 'A', False); say(p, 'GO', 47, x=95); say(p, 'BRAKE', 47, x=106); say(p, 'OR JOYSTICK', 56, x=33)
     a = f.shot('steer', 2 * B, o); f.say(a + 4, 'Steer with M and comma. Q to go, A to brake.', rate=2); f.cue(a, hum(2 * B))
     def o(p, k): flash(p, k); head(p, 'RECHARGE', k, 128); gauge(p, .15 + .85 * max(0, k - 26) / 80); say(p, 'POWER', 57, x=46)
-    a = f.shot('lane', 2 * B, o); f.say(a + 4, 'Racing uses power. After the line, ride the striped lane to recharge.', rate=2); f.cue(a, hum(2 * B)); f.cue(a + 26, sfx.shimmer(3.0, .5))
+    a = f.shot('lane', 2 * B, o); f.say(a + 4, 'Racing uses power. After the line, ride the striped lane to recharge.', rate=2); f.cue(a, hum(2 * B)); f.cue(a + 26, shimmer(3.0, .5))
     def o(p, k):
         on = 58 <= k < 156; flash(p, k); head(p, 'TURBO', k, 192); key(p, 4, 53, 'W', on); gauge(p, .95 - .7 * max(0, min(98, k - 58)) / 98); say(p, 'POWER', 57, x=46)
         if on: streaks(k, p, 5, 14, 'Y')
-    a = f.shot('turbo', 3 * B, o); f.say(a + 14, 'Hold W for turbo.'); f.say(a + 78, 'You will fly. But it burns power, fast.', rate=1); f.cue(a, hum(58)); f.cue(a + 58, sfx.whoosh(1.0), 1.3); f.cue(a + 58, hum(98, 110, 190, .55)); f.cue(a + 156, hum(36))
+    a = f.shot('turbo', 3 * B, o); f.say(a + 14, 'Hold W for turbo.'); f.say(a + 78, 'You will fly. But it burns power, fast.', rate=1); f.cue(a, hum(58)); f.cue(a + 58, whoosh(1.0), 1.3); f.cue(a + 58, hum(98, 110, 190, .55)); f.cue(a + 156, hum(36))
     def o(p, k):
         flash(p, k); head(p, 'SLIPSTREAM', k, 192)
         if 44 < k < 104:
             for i in range(8): q = (k * 3 + i * 9) % 26; y = 34 + q; w = 3 + q // 2; p[y, 64 - 22 + i * 6 - (3 - i) * q // 9: 64 - 22 + i * 6 - (3 - i) * q // 9 + 2] = C['Y']
             say(p, 'TOW', 57, x=58)
-    a = f.shot('slip', 3 * B, o); f.say(a + 4, 'Tuck in close behind a rival, and the slipstream pulls you along.', rate=1); f.say(a + 116, 'Then swing out, and pass.', rate=1); f.cue(a, hum(3 * B, 80, 120)); f.cue(a + 104, sfx.whoosh(.9), 1.0)
+    a = f.shot('slip', 3 * B, o); f.say(a + 4, 'Tuck in close behind a rival, and the slipstream pulls you along.', rate=1); f.say(a + 116, 'Then swing out, and pass.', rate=1); f.cue(a, hum(3 * B, 80, 120)); f.cue(a + 104, whoosh(.9), 1.0)
     def o(p, k): flash(p, k); head(p, 'BOOST', k, 128)
-    a = f.shot('pads', 2 * B, o); f.say(a + 4, 'Hit the arrows, for a free boost.', rate=1); f.cue(a, hum(2 * B)); f.cue(a + 49, sfx.whoosh(1.0), 1.4); f.cue(a + 49, sfx.shimmer(1.0, .5, 76))
+    a = f.shot('pads', 2 * B, o); f.say(a + 4, 'Hit the arrows, for a free boost.', rate=1); f.cue(a, hum(2 * B)); f.cue(a + 49, whoosh(1.0), 1.4); f.cue(a + 49, shimmer(1.0, .5, 76))
     def o(p, k):
         flash(p, k); head(p, 'WALLS HURT', k, 128); h = math.sin(2 * math.pi * k / 64) > .93; v = .9 - .3 * (k > 13) - .35 * (k > 77); gauge(p, v); say(p, 'POWER', 57, x=46)
         if h:
             r = np.random.RandomState(k)
             for i in range(22): p[36 + r.randint(-9, 10), min(127, 88 + r.randint(-12, 16))] = C['YR'[i & 1]]
-    a = f.shot('walls', 2 * B, o); f.say(a + 26, 'Walls cost you speed, and power.', rate=1); f.cue(a, hum(2 * B)); [f.cue(a + q, sfx.crash(.6), .9) for q in (13, 77)]
+    a = f.shot('walls', 2 * B, o); f.say(a + 26, 'Walls cost you speed, and power.', rate=1); f.cue(a, hum(2 * B)); [f.cue(a + q, crash(.6), .9) for q in (13, 77)]
     def o(p, k):
         flash(p, k); head(p, 'RIVALS', k, 128)
         if k > 70 and k % 16 < 12: put(p, art('+2', 14, 40), 84, 44)
-    a = f.shot('rival', 2 * B, o); f.say(a + 4, 'In a championship, beat your rival, for two extra points.', rate=1); f.cue(a, hum(2 * B)); f.cue(a + 70, sfx.chime([72, 76, 79], .8), .5)
+    a = f.shot('rival', 2 * B, o); f.say(a + 4, 'In a championship, beat your rival, for two extra points.', rate=1); f.cue(a, hum(2 * B)); f.cue(a + 70, chime([72, 76, 79], .8), .5)
     def o(p, k):
         flash(p, k); slam(p, 'READY?', k - 4, 124, 3, h=14, most=90)
         if k > 40 and k % 24 < 17: title(p, art('PRESS RETURN', 11, 116), 6, 49)
@@ -205,7 +181,7 @@ def pilots():
     f = Film('pilots'); a = f.n()
     for k in range(48):
         p = np.full((64, 128), C['B'], np.uint8); rays(k, p, 31); streaks(k, p); slam(p, 'THE PILOTS', k - 2, 46, 23, h=17); f.add(p)
-    f.say(a + 10, 'Meet the pilots.'); f.cue(a, sfx.whoosh(.5), 1.0)
+    f.say(a + 10, 'Meet the pilots.'); f.cue(a, whoosh(.5), 1.0)
     for i in range(6):
         a = f.n(); L = craft.colours(i); hot = L['H'] if L['H'] != 'B' else 'Y'; name = hangar.INFO[i][0]
         for k in range(144):
@@ -220,7 +196,7 @@ def pilots():
                 for r, l in enumerate(t): l2 = l[:int(max(0, c - r * len(t[0])))]; hangar.small(p, 57, 32 + 7 * r, l2, 'B')
                 flash(p, j, 2)
             f.add(p)
-        f.cue(a, sfx.whoosh(.35), .9); f.cue(a + 76, sfx.thud(1.2)); f.say(a + 7, SPOKEN[i], rate=1); v, r, pt = CAST[i]
+        f.cue(a, whoosh(.35), .9); f.cue(a + 76, thud(1.2)); f.say(a + 7, SPOKEN[i], rate=1); v, r, pt = CAST[i]
         f.say(a + 80, ' '.join(hangar.SAYS[i][0]).capitalize().replace(' i ', ' I ').replace('there. i', 'there. I'), v, r + 3, pt)
     a = f.n()
     for k in range(96):
@@ -228,7 +204,7 @@ def pilots():
         for i in range(6):                                                      # all six
             g = np.array([list(r) for r in GR[i]]); put(p, g, 4 + (i % 3) * 42 + (1 if i > 2 else 0) * -2, 24 + (i // 3) * 17 + 2 * math.sin(k * .2 + i) - 40 * max(0, 1 - k / 10) ** 2 * (1 if i % 2 else -1))
         slam(p, 'WHO ARE YOU?', k - 6, 86, 4, h=13); f.add(p)
-    f.say(a + 20, 'Which one, are you?'); f.cue(a, sfx.crash(1.0), .6)
+    f.say(a + 20, 'Which one, are you?'); f.cue(a, crash(1.0), .6)
     o = [(b % 8, 'lbpad!' if b % 4 == 0 else 'lbpad') for b in range(21)]; o[0] = (0, 'bpad!'); return f.sound('win', o, .9).out()
 
 SH = PG = GR = None
@@ -240,8 +216,10 @@ def films(names=('attract', 'race', 'pilots')):
     return [FILMS[n]() for n in names]
 if __name__ == '__main__':
     PAL = np.array([[(0x30, 0xD2, 0), (0xC1, 0xE5, 0), (0x4C, 0x3A, 0xB4), (0x9A, 0x32, 0x36)], [(0xBF, 0xC8, 0xAD), (0x41, 0xAF, 0x71), (0xC8, 0x4E, 0xF0), (0xD4, 0x7F, 0)]], np.uint8)
-    for name, pics, sets, pcm in films(sys.argv[1:] or tuple(FILMS)):
+    for name, pics, sets, score in films(sys.argv[1:] or tuple(FILMS)):
         m = 10; q = range(0, len(pics), 12); im = Image.new('RGB', (m * 131, (len(q) + m - 1) // m * 99))
         for i, p in enumerate(q):
             b = np.frombuffer(pics[p], np.uint8).reshape(64, 32); a = np.stack([b >> 6, b >> 4 & 3, b >> 2 & 3, b & 3], 2).reshape(64, 128); im.paste(Image.fromarray(PAL[sets[p]][a]).resize((128, 96), 0), (i % m * 131, i // m * 99))
-        im.save('build/%s.png' % name); w = wave.open('build/%s.wav' % name, 'wb'); w.setparams((1, 2, SR, 0, 'NONE', '')); w.writeframes((pcm * 32000).astype(np.int16).tobytes()); w.close(); print(name, len(pics), 'pictures', '%.1f s' % (len(pics) * PIC))
+        im.save('build/%s.png' % name); w = wave.open('build/%s.wav' % name, 'wb'); w.setparams((1, 2, SR, 0, 'NONE', '')); x = native.render(score, (np.arange(int(len(pics) * PIC * SR)) + .5) / SR) * .7
+        for a, y in score['lines']: i = int(a * SR); x[i:i + len(y)] = y[:len(x) - i] * .7
+        w.writeframes((x * 32000).astype(np.int16).tobytes()); w.close(); print(name, len(pics), 'pictures', '%.1f s' % (len(pics) * PIC))

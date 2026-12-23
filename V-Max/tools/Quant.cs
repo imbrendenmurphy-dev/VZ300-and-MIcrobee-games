@@ -1,4 +1,4 @@
-// Sound -> 3-level speaker writes.   quant.exe in.f32 times.i32 out.i8 beam floorHz [shift [corner kHz, order/2]]
+// Sound -> 3-level speaker writes.   quant.exe in.f32 times.i32 out.i8 beam floorHz [shift [corner kHz, order/2 [poles and zeros]]]
 // The speaker is held at -1, 0 or +1 between writes that are NOT evenly spaced.  The error (what the speaker does minus what
 // the sound wanted) goes through a model of the ear's sensitivity to hiss (ITU-R 468: worst at 6 kHz), worked out exactly for
 // every gap, and a beam search keeps the pulse patterns that leave the least of it.
@@ -35,6 +35,21 @@ static class Quant
             {
                 Complex r = Math.Pow(fc, N); for (int j = 0; j < N; j++) if (j != i) r /= pp[i] - pp[j];
                 P.Add(pp[i] * 2 * Math.PI * 1000 / CLK); R.Add(2 * r * 2 * Math.PI * 1000 / CLK);
+            }
+        }
+        // or: poles and zeros written out.  a[8] = "p f damping p f damping z f damping ..." in kHz, two of each kind to a pair; 1.0 at 0 Hz
+        if (a.Length > 8)
+        {
+            var ci = System.Globalization.CultureInfo.InvariantCulture; var q = a[8].Split(' '); var pp = new List<Complex>(); var zz = new List<Complex>(); double g = 1; P.Clear(); R.Clear();
+            for (int i = 0; i < q.Length; i += 3)
+            {
+                double f = double.Parse(q[i + 1], ci), d = double.Parse(q[i + 2], ci); var c = new Complex(-f * d, f * Math.Sqrt(1 - d * d)); var l = q[i] == "p" ? pp : zz;
+                l.Add(c); l.Add(Complex.Conjugate(c)); g *= q[i] == "p" ? f * f : 1 / (f * f);
+            }
+            foreach (var p in pp) if (p.Imaginary > 0)
+            {
+                Complex r = g; foreach (var z in zz) r *= p - z; foreach (var o in pp) if (o != p) r /= p - o;
+                P.Add(p * 2 * Math.PI * 1000 / CLK); R.Add(2 * r * 2 * Math.PI * 1000 / CLK);
             }
         }
         int M = P.Count; var ex = new Dictionary<int, double[]>();

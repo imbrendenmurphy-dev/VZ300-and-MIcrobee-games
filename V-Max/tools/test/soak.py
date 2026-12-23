@@ -17,7 +17,7 @@ def soak(a):
               'poke pdist $00', 'poke pdist+1 $3C', 'poke lap 3', 'rand 1500 %d RETURN,Q,COMMA,M' % (seed * 40 + r), 'peek mode', 'peek track', 'peek menu', 'poke pdist $00', 'poke pdist+1 6']
     out = run(name, L + ['peek errors', 'peek rmode', 'peek saveok', 'sdwrites'])
     return '%-10s modes and tracks seen: %s | %s' % (name, ' '.join(l.split()[-1] for l in out if l.startswith(('mode', 'track', 'menu'))), ' | '.join(l for l in out if not l.startswith(('mode', 'track', 'menu', 'VMAXREC'))) + ' | sectors written: ' + ' '.join(sorted(set(l.split('sector ')[1] for l in out if l.startswith('VMAXREC')))))
-CASES = [('plain', 1, []), ('slowcard', 2, ['sdlat 20000 1000']), ('vz200', 3, ['machine vz200', 'banks200']), ('pieces', 4, ['sdfrag 80']), ('slowspi', 5, ['sdspi 15']), ('slowestspi', 6, ['sdspi 20'])]
+CASES = [('plain', 1, []), ('slowcard', 2, ['sdlat 20000 1000']), ('vz200', 3, ['machine vz200', 'banks200']), ('pieces', 4, ['sdfrag 80']), ('slowspi', 5, ['sdspi 15']), ('slowestspi', 6, ['sdspi 20']), ('joybus', 7, ['joyif bus']), ('joynoise', 8, ['joyif noise']), ('joyzeros', 9, ['joyif zeros'])]
 with ThreadPoolExecutor(6) as ex:
     for s in ex.map(soak, CASES): print(s)
 
