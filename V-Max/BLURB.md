@@ -1,6 +1,6 @@
 # V-MAX
 ### 25 fps hover racing for the Dick Smith VZ300
-*Vibed by BPM 2026 · version 1.1.4*
+*Vibed by BPM 2026 · version 1.1.5*
 
 ![V-MAX showcase](showcase/showcase.gif)
 
@@ -64,7 +64,7 @@ Switch on and the show starts: 54 seconds of flying, music and speech, straight 
 | Testing | Simulated drivers on every circuit and in every cup, random play and 17 save tests in VZonPC. Versions up to 0.7 are confirmed on a real VZ300, saving included |
 
 ## Play it
-Unzip **V-Max-1.1.4.zip**, copy everything in it into one folder on the SD card and run **VMAX.VZ**. **M** and **,** steer, **Q** goes, **W** is turbo and **A** brakes, or use joystick 1. Any key skips the film. More in the [README](README.md).
+Unzip **V-Max-1.1.5.zip**, copy everything in it into one folder on the SD card and run **VMAX.VZ**. **M** and **,** steer, **Q** goes, **W** is turbo and **A** brakes, or use joystick 1. Any key skips the film. More in the [README](README.md).
 
 **Updating?** Replace all the other files but keep your own `VMAXREC.DAT`, which holds your records and ghosts. (Versions up to 0.7 used `VMAXSAVE.DAT`. The laps have changed since then, so those records don't carry over.)
 

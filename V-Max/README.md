@@ -1,4 +1,4 @@
-# V-MAX (version 1.1.4, called GLIDEWAY up to 0.2)
+# V-MAX (version 1.1.5, called GLIDEWAY up to 0.2)
 
 ![V-MAX](showcase/showcase.gif)
 
@@ -28,10 +28,10 @@ The fifteen circuits are 1,400 to 4,000 pre-rendered pictures each, streamed fro
 Sky Ribbon, Deep Blue, Solar Ring and Glass Dunes are the smooth ones: few bends, but many more boost pads and short power bars to steer for, and a lap takes
 much more power. `pad_gap` and `bars` in `tools/tracks.py` place them; `MORE` in `build.py` sets the extra power use.
 
-`V-Max-1.1.4.zip` has everything for the card. Or copy `VMAX.VZ`, `VMAX0.DAT` to `VMAX9.DAT`, `VMAXA.DAT` to `VMAXF.DAT`, `VMAXP.DAT` (101 MB together; all 17 .DAT files are needed and must be from
+`V-Max-1.1.5.zip` has everything for the card. Or copy `VMAX.VZ`, `VMAX0.DAT` to `VMAX9.DAT`, `VMAXA.DAT` to `VMAXF.DAT`, `VMAXP.DAT` (101 MB together; all 17 .DAT files are needed and must be from
 the same build) and `VMAXREC.DAT` (8 KB, your records) from `release` into one folder on the card and run `VMAX.VZ`.
 **When updating the game later, keep your own `VMAXREC.DAT`:** a new one is empty. Without one the game plays but saves nothing.
-Versions up to 0.7 kept records in `VMAXSAVE.DAT`. The laps are different now, so 0.8 started new ones and never touches that file. 0.9 to 1.1.4 read the `VMAXREC.DAT` of 0.8.
+Versions up to 0.7 kept records in `VMAXSAVE.DAT`. The laps are different now, so 0.8 started new ones and never touches that file. 0.9 to 1.1.5 read the `VMAXREC.DAT` of 0.8.
 
 | | Keys | Joystick 1 |
 |---|---|---|
@@ -168,6 +168,8 @@ Picture kernel, sound search (`tools/Quant.cs`) and effects (`tools/sfx.py`) com
 Versions up to 0.7 are confirmed on a real VZ300, saving included. 1.1 has been tested in VZonPC only. 1.1.2 changes only `VMAX0.DAT`: 1.1 rounded a smooth mix to the speaker's three levels, heard as a shrill whistle. Now `tools/native.py` writes music and effects as two pulse voices that need no rounding; only speech is rounded, with a thin bass line under it. `tools/fizz.py` measures it to 16 kHz and the build stops if it is shrill. 1.1.3 works with no joystick interface fitted: its ports then read as anything at all, which skipped the films and jammed the menu. `joytest` (`src/draw.asm`) trusts the joystick only once every line has been at rest 256 times running; anything new that reads a port must look at `joyok` first. Tested with `joyif bus/noise/zeros`. The levels are as wanted: leave them.
 
 1.1.4: the first demo after power-on is on NEON CITY; the title and records pages are always green, yellow, blue and red (after a track in the other colours, NEON CITY stands behind the title); the demo's driver sets its steering directly (`demo_drive` in `src/extra.asm`), so the view no longer rocks from side to side (`py tools/test/demosteer.py` measures it: 14 turns a second before, 2 now). Tested in VZonPC.
+
+1.1.5: no more flash of garbled text when the records go back to the title. The page tune's player leaves its own values in the spare registers, which the card-reading ticks then sent to the latch: `snd_reset` must come before any read that follows a page with music. `py tools/test/latch.py` checks every latch write on every page.
 
 `py tools/test/saves.py` plays, saves and checks in 17 runs: SDHC and older cards, slow ones, split files, a VZ200, refused writes, no save file,
 another file with that name, a short one, a save cut off half way, a damaged ghost, and a different card put in while playing. It lists every

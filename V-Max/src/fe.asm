@@ -10,7 +10,8 @@ LOGOY       equ 17                  ; the top one's last row
 
 ; ================================================================ title
 ; Returns when a race or championship is started.  The picture moves on a bar at a time.
-title_page: ld hl,inited             ; the first time only: the records
+title_page: call snd_reset          ; (from the records the player's registers are still in use, and reading would send them to the latch)
+            ld hl,inited            ; the first time only: the records
             ld a,(hl)
             ld (hl),1
             or a
