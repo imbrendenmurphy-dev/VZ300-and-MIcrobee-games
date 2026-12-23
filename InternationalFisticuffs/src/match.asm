@@ -339,6 +339,15 @@ pause:
         ld a,18
         call show_msg
 .p:     call render_fight
+        ld a,16                 ; the banner again, in front of the fighters
+        ld (rc_top),a
+        ld a,37
+        ld (rc_bot),a
+        xor a
+        ld (rc_l),a
+        ld a,32
+        ld (rc_r),a
+        call rect_restore       ; (from the clean view, which holds the words)
         call frame_end
         call menu_keys
         ld a,b

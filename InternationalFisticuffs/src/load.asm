@@ -188,7 +188,13 @@ film_play:
         ld a,2
         ret nz
         call stop_sfx
-        ld hl,S_FILM
+        ld b,JOYREST+4          ; is there a joystick to skip it with?
+.joy:   ld a,(joy_c1)
+        cp JOYREST
+        jr nc,.joyd
+        halt
+        djnz .joy
+.joyd:  ld hl,S_FILM
         ld de,S_FILM+N_FILM-1
         call one_run
         ld a,2
@@ -209,6 +215,11 @@ film_play:
         out ($37),a
         ld a,$52
         call command
+        ld bc,$FFFF             ; the joystick bits the film must ignore
+        ld a,(joy_c1)
+        cp JOYREST
+        jr c,$+5
+        ld bc,$F0EF
         call FILMCODE
         push af
         call stop
@@ -355,6 +366,10 @@ sd_error:
 .w:     halt
         call menu_keys
         and $30
+        ld c,a
+        ld a,b
+        and 3                   ; (or RETURN or SPACE)
+        or c
         jr z,.w
         jp clear_keys
 se_read:  db "CANNOT READ THE SD CARD",0

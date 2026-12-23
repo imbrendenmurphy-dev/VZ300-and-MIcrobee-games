@@ -49,7 +49,20 @@ voice:  ld l,a
         jr nz,.out
         call player_in
         jr c,.out
-.ns:    di
+.ns:    ld bc,(joy_c1)          ; which joysticks are really there: bits 0 and 1
+        ld a,b
+        cp JOYREST
+        ccf
+        sbc a,a
+        and 2
+        ld b,a
+        ld a,c
+        cp JOYREST
+        ccf
+        ld a,b
+        adc a,0
+        ld ixl,a
+        di
         ld a,MAP_H0
         out ($37),a
         ld hl,VBUF2

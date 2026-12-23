@@ -423,3 +423,18 @@ This section replaces the memory plan in section 6.
 - **Speech.** Three levels at 31 kHz left the rounding noise about as loud as the voice. A sample now lasts 160 T and holds three pulses of 13, 35 and 112 T, each -1, 0 or +1: 27 levels. The encoder works out exactly what each pattern does to the error, because the pulses do not sit in the middle of a sample. Hiss (7.5-11 kHz) fell by 12-15 dB.
 - **Loudness.** Notes below 400 Hz are cut (the speaker cannot play them and they used up the range), and a limiter replaces clipping. About 3 dB more between 500 Hz and 5 kHz. Pushing harder gains little and costs clarity.
 - **The film** still has three levels: it shares its time with the picture. So the title screen speaks the name, not the film.
+
+## 18. v1.2: no joystick interface, difficulty, lettering
+
+- **No joystick interface.** On the real VZ300 the film was skipped. Undriven ports read as buttons held, which also left player 1 holding directions and fire in fights. A stick now counts only once it has been at rest for 16 fields running.
+- **Difficulty.** The CPU's rest after an attack was cleared every time it attacked, at every level, so it never paused. Now it rests 12/3/0 ticks, holds back attacks (150/40/0 in 256), reacts later and less often, and does 1/2, 3/4 or full damage; on Easy the player does 5/4. The demo is still fought at Hard. Rounds won by random button-mashing: Easy 73% to 100%, Normal 12% to 84%, Hard 11% to 17%.
+- **Lettering.** INTERNATIONAL is drawn by hand, because Impact shrunk to 7 rows lost its holes. The exclamation mark has three rows between stroke and dot.
+
+## 19. v1.3: captions, button names, controls screen
+
+- **Film captions.** Impact shrunk to 6 columns filled in: H was a solid block, R looked like B. `CAPS` in `film.py` is a hand-drawn alphabet with two-pixel strokes, stretched by repeating rows and columns.
+- **Button names.** The screens said FIRE and B, but no key is marked that way: B is the G key, and pressing B did nothing. Everything the player reads now says PUNCH and KICK.
+- **Controls screen.** Picture 6 in `SCREENS`. The attract loop is film, title (12 s, was 20), controls (10 s), demonstration fight. CONTROLS on the menu shows the same picture and leads on to the control test.
+- The SD error screen also accepts RETURN and SPACE.
+- **Snow.** Copying all 64 rows takes longer than the gap before the picture starts, so the last rows fell inside it and showed as snow. `wait_key` also copied the screen on every tick, which made it constant on the controls, result and ending screens. `copy_out` now does 32 rows a field, and `wait_key` copies once. The emulator's `snow` command counts it; `run.py keys` checks it.
+- **Pause.** Messages are painted into the backdrop, so fighters cover them. While paused the banner is copied back over the fighters each tick; the other messages still go behind.

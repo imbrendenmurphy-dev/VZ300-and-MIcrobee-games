@@ -69,7 +69,7 @@ def write_data(out):
     prog = rd(os.path.join(B, 'main.bin'))         # $8000 on
     prog = prog.ljust(0x7000, b'\0')
     low, ov1, ov0 = prog[:0x3800], prog[0x4000:0x5800], prog[0x5800:0x7000]
-    data = b'FISTICUFFS! 1.1 VIBED BY BPM 2026'.ljust(512, b'\x1a') + low + ov0 + ov1
+    data = b'FISTICUFFS! 1.3 VIBED BY BPM 2026'.ljust(512, b'\x1a') + low + ov0 + ov1
     for name, d in layout():
         data += d + bytes(-len(d) % 512)
     data += bytes(-len(data) % 2048)

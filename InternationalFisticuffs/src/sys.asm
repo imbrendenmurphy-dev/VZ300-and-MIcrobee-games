@@ -129,7 +129,7 @@ isr:
         or a
         jr z,.nocopy
         call copy_out
-        xor a
+        ld a,(copy_full)        ; (a whole screen takes two fields)
         ld (frame_ready),a
 .nocopy:
         call read_inputs
@@ -160,12 +160,22 @@ copy_out:
         ld a,(copy_full)
         or a
         jr z,.part
-        xor a
-        ld (copy_full),a
+        ; All 64 rows do not fit before the picture starts (the last ten or so
+        ; would show as snow), so: rows 0-31 now, 32-63 in the next field.
+        dec a
+        jr nz,.rest
         ld (copy_hud),a
+        ld a,2
+        ld (copy_full),a
         ld hl,SB
         ld de,VRAM
-        ld b,64
+        ld b,32
+        jr .fl
+.rest:  xor a
+        ld (copy_full),a
+        ld hl,SB+32*32
+        ld de,VRAM+32*32
+        ld b,32
 .fl:    call ldi32
         djnz .fl
         ret
@@ -374,6 +384,7 @@ ldi32:
 ;  keys 1: W A S D + F (A) G (B)      keys 2: I J K L + ; (A) : (B)
 ;  system keys (skey): bit0 RETURN, bit1 SPACE, bit2 Q, bit3 T
 ; ---------------------------------------------------------------------------
+JOYREST equ 16
 read_inputs:
         ; ---- joystick 1
         in a,($2C)
@@ -383,6 +394,7 @@ read_inputs:
         cp $0F
         jr nz,.j1ok
         xor a                   ; all four at once = no interface / noise
+        ld (joy_c1),a
 .j1ok:  ld c,a
         in a,($2E)
         ld (raw_2e),a
@@ -394,7 +406,8 @@ read_inputs:
         bit 4,a
         jr nz,.j1b
         set 5,c
-.j1b:   ld a,c
+.j1b:   ld hl,joy_c1
+        call joy_trust
         ld (pad_j1),a
         ; ---- joystick 2
         in a,($29)
@@ -408,6 +421,7 @@ read_inputs:
         cp $0F
         jr nz,.j2ok
         xor a
+        ld (joy_c2),a
 .j2ok:  ld c,a
         in a,($2B)
         ld (raw_2b),a
@@ -419,7 +433,8 @@ read_inputs:
         bit 4,a
         jr nz,.j2b
         set 5,c
-.j2b:   ld a,c
+.j2b:   ld hl,joy_c2
+        call joy_trust
         ld (pad_j2),a
         ; ---- keyboard rows
         ld a,($68FE)            ; row 0: R Q E . W T
@@ -563,6 +578,22 @@ read_inputs:
         or a
         ret z
         jp ct_field
+
+; joy_trust: C = a joystick's pad, HL = its count -> A = the pad, or 0.
+; With no interface fitted the ports read as whatever is on the data bus, often as
+; buttons held for ever.  So a stick counts only once it has been seen at rest for
+; JOYREST fields running (a third of a second).
+joy_trust:
+        ld a,(hl)
+        cp JOYREST
+        ld a,c
+        ret nc
+        inc (hl)
+        or a
+        ret z
+        xor a
+        ld (hl),a
+        ret
 
 ; take_input: copy one player's latched presses for this tick.
 ;   HL = p1_new or p2_new -> A = presses (cleared)

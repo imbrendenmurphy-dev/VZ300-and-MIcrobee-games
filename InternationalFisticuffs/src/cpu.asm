@@ -1,7 +1,7 @@
 ; ============================================================================
 ;  CPU OPPONENT
-;  Table-driven: it sees what the player did some ticks ago (8 Easy, 5 Normal,
-;  3 Hard), reacts to attacks starting, whiffs and jump-ins with a dice roll,
+;  Table-driven: it sees what the player did some ticks ago (10 Easy, 6 Normal,
+;  4 Hard), reacts to attacks starting, whiffs and jump-ins with a dice roll,
 ;  and otherwise picks from weighted habits for the distance it is at.
 ; ============================================================================
 
@@ -65,9 +65,7 @@ ai_think:
         add hl,de
         ld (hl),c
         ; ---- what it saw 'delay' ticks ago (and the tick before that)
-        ld a,(opt_diff)
-        ld e,a
-        ld d,0
+        call ai_level
         ld hl,ai_delay
         add hl,de
         ld b,(hl)
@@ -90,7 +88,11 @@ ai_think:
         jr z,.free
         cp ST_BSTUN
         jp z,ai_output          ; keep holding the block
-        ld (ix+F_AICNT),0
+        call ai_level           ; busy: and afterwards it takes a breath
+        ld hl,ai_rest
+        add hl,de
+        ld a,(hl)
+        ld (ix+F_AICNT),a
         ld (ix+F_AIACT),A_WAIT
         jp ai_output
 .free:  ; ---- reactions (rolled once, when the thing is first seen)
@@ -231,14 +233,14 @@ ai_think:
 .last:
 .got:   inc hl
         ld a,(hl)
+        call ai_ease
         push af
         ; hold time for movement and waiting
         call random
         and 7
         add a,5
         ld b,a
-        ld a,(opt_diff)
-        or a
+        call ai_level
         jr nz,$+4
         sla b                   ; Easy: slower to make up its mind
         pop af
@@ -326,11 +328,41 @@ ai_output:
 .s:     ld (ix+F_PAD),a
         ret
 
-; ai_roll: HL = table of 3 chances (by difficulty) -> carry if it happens
-ai_roll:
+; ai_level: -> A and DE = how good the CPU is, Z if Easy (the demo sets Hard)
+ai_level:
         ld a,(opt_diff)
         ld e,a
         ld d,0
+        or a
+        ret
+
+; ai_ease: A = the action it fancies -> A = what it does: below Hard it
+; often thinks better of an attack
+ai_ease:
+        cp A_SA
+        ret c
+        cp A_TAUNT
+        ret z
+        push af
+        ld hl,ai_phold
+        call ai_roll
+        jr c,.hold
+        pop af
+        ret
+.hold:  pop af
+        call random
+        and 3
+        ld e,a
+        ld d,0
+        ld hl,ai_soft
+        add hl,de
+        ld a,(hl)
+        ret
+ai_soft: db A_WAIT, A_WAIT, A_BACK, A_FWD
+
+; ai_roll: HL = table of 3 chances (by difficulty) -> carry if it happens
+ai_roll:
+        call ai_level
         add hl,de
         ld b,(hl)
         push bc
@@ -486,12 +518,14 @@ ai_observe:
 .np:    ld a,c
         ret
 
-ai_delay:   db 8,5,3
-ai_pblock:  db 60,130,200
-ai_ppunish: db 50,140,210
-ai_paa:     db 50,130,200
-ai_pthrow:  db 14,40,64
-ai_pbreak:  db 20,70,130
+ai_delay:   db 10,6,4
+ai_pblock:  db 36,110,170
+ai_ppunish: db 20,100,180
+ai_paa:     db 24,80,170
+ai_pthrow:  db 6,22,52
+ai_pbreak:  db 16,50,110
+ai_phold:   db 150,40,0         ; chance of holding an attack back
+ai_rest:    db 12,3,0           ; ticks of rest after an attack or a knock
 
 ; held directions per action (0 up, 1 down, 2 back, 3 forward)
 ai_dirs:

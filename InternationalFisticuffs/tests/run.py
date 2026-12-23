@@ -3,6 +3,7 @@
 
   py tests/run.py            everything, four at a time (about a minute)
   py tests/run.py cards      only the checks whose name contains "cards"
+  py tests/run.py --levels   how often a button-masher wins rounds at each level (a table; --levels 1: only Normal, half a minute)
   py tests/run.py --balance  CPU against CPU, every pair, at HARD (a table, not a pass or fail)
 """
 import os, re, shutil, subprocess, sys, tempfile, time
@@ -115,6 +116,19 @@ def t_voice(k, opts):
     return [('voices, %s card' % k, rc == 0 and min(q['R1'], q['FIGHT'], q['N1']) > .8 > q['DRAW'], str(q))]
 
 
+def t_nojoy(k):
+    # no joystick interface: its ports read $FF, the port's own number, noise or zeros.  The film must play to its end and
+    # the keyboard must work (BPM's real VZ300 skipped the film, 23 Dec 2026)
+    a = wait('film_all', 0xFF, 1400) + pk('film', SYM['film_all']) + ['frames 150', 'tap SPACE 4', 'frames 90', 'tap SPACE 4', 'frames 90', 'tap SPACE 6', 'frames 30', 'tap SPACE 6']
+    a += wait('ov_cur', 1, 1200) + wait(P1 + ST, 11) + wait(P1 + ST, 0, 1200) + still() + poke(P2 + X, 0x80) + poke(P2 + X + 1, 2) + ['frames 60'] + pk('rest', SYM['p1_cur']) + pk('x0', P1 + X, 2) + ['down D', 'frames 20', 'up D'] + pk('x1', P1 + X, 2) + ['frames 20', 'tap F 3', 'frames 3'] + pk('hit', P1 + ST)
+    rc, v, _ = run('nojoy_' + k, a, ['joyif ' + k] + BOOT[1:])
+    x0, x1 = [v[q][0] + 256 * v[q][1] for q in ('x0', 'x1')]
+    b = ['frames 300', 'tap SPACE 6', 'frames 90'] + pk('all', SYM['film_all']) + pk('ov', SYM['ov_cur']) + wait('idle_ticks', 40, 300) + pk('idle', SYM['idle_ticks'])
+    rc2, w, _ = run('nojoy2_' + k, b, ['joyif ' + k] + BOOT[1:])
+    return [('no joystick (%s): the film plays, the keys work' % k, rc == 0 and v['film'] == [255] and v['rest'] == [0] and x1 > x0 and v['hit'] == [SYM['ST_ATK']], str(v)),
+            ('   and a key still skips the film', rc2 == 0 and w['all'] == [0] and w['idle'] == [40], str(w))]
+
+
 def t_dos(k):
     # the machine's real ROM and VZDOS (they belong to VZonPC, and are not in this folder)
     d = tempfile.mkdtemp(dir=OUT)
@@ -159,12 +173,37 @@ def t_versus():
     rc, v, _ = run('versus', a, BOOT); return [('two players, and a rematch', rc == 0 and v['cpu'] == [0] and v['res'] == [1] and v['ov'] == [1], str(v))]
 
 
+def t_keys():
+    # the controls picture: from the menu (on to the test, and back), and in the attract loop; then a lost fight: KICK (key G) is the way out
+    three = ['tap S 4', 'frames 10'] * 3
+    a = FILM + three + ['tap F 4', 'frames 60', 'screen %s/keys_menu.png' % OUT] + pk('c0', SYM['ct_on']) + ['tap F 4', 'frames 40', 'screen %s/keys_test.png' % OUT] + pk('c1', SYM['ct_on']) + ['tap RETURN 4', 'frames 90'] + pk('c2', SYM['ct_on'])
+    a += three + ['tap F 4', 'frames 60', 'tap G 4', 'frames 90'] + pk('back', SYM['menu_pos'])
+    a += poke(SYM['idle_ticks'], 0x20) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 300' % SYM['att_keys'], 'frames 60', 'snowreset', 'frames 100', 'print snow controls', 'snow', 'screen %s/keys_attract.png' % OUT, 'tap SPACE 4', 'frames 100'] + pk('dm', SYM['demo_on']) + poke(SYM['idle_ticks'], 0) + wait('idle_ticks', 40, 300) + pk('idle', SYM['idle_ticks'])
+    rc, v, o1 = run('keys', a, BOOT)
+    b = FILM + to_fight() + still() + end_round(2) + next_round() + still() + end_round(2) + wait('ov_cur', 0, 900) + ['snowreset', 'frames 200', 'tap F 8', 'frames 60', 'print snow result', 'snow', 'screen %s/keys_lost.png' % OUT, 'tap G 6', 'frames 100', 'screen %s/keys_title.png' % OUT] + poke(SYM['idle_ticks'], 0) + wait('idle_ticks', 40, 300) + pk('idle', SYM['idle_ticks'])
+    rc2, w, o2 = run('keys2', b, BOOT)
+    return [('controls: from the menu, and on to the test', rc == 0 and v['c0'] == [0] and v['c1'] == [1] and v['c2'] == [0] and v['back'] == [0], str(v)), ('controls: in the attract loop, a key goes back', v['dm'] == [0] and v['idle'] == [40], ''),
+            ('no snow on the controls and result screens', 'snow: 0 ' in o1 and 'snow: 0 ' in o2, ''),
+            ('a lost fight: KICK goes to the menu', rc2 == 0 and w['idle'] == [40], str(w))]
+
+
+def t_pause():
+    # the pause words in front of the fighters: the banner is the same picture with them hidden.  Then RETURN goes on
+    from PIL import Image
+    f = OUT + '/pause%d.png'; a = FILM + to_fight() + still() + ['frames 10'] + close() + ['frames 4', 'down W', 'frames 22', 'tap RETURN 4', 'up W', 'frames 20', 'screen %s 1' % (f % 0)]
+    a += poke(P1 + SYM['F_HIDE'], 1) + poke(P2 + SYM['F_HIDE'], 1) + ['frames 20', 'screen %s 1' % (f % 1)] + poke(P1 + SYM['F_HIDE'], 0) + poke(P2 + SYM['F_HIDE'], 0) + ['frames 10'] + pk('t0', SYM['tcount']) + ['tap RETURN 4', 'frames 80', 'screen %s 1' % (f % 2)] + pk('t1', SYM['tcount']) + pk('m', SYM['msg_on'])
+    a += ['tap RETURN 4', 'frames 20', 'tap Q 4'] + wait('ov_cur', 0, 300) + pk('ov', SYM['ov_cur'])
+    rc, v, _ = run('pause', a, BOOT); p, q = [Image.open(f % i).convert('RGB') for i in (0, 1)]; h = p.height / 64; b = (0, int(16 * h), p.width, int(37 * h))
+    return [('pause: the words are in front of the fighters', p.crop(b).tobytes() == q.crop(b).tobytes() and p.tobytes() != q.tobytes(), ''), ('pause: RETURN goes on, Q quits', rc == 0 and v['m'] == [0] and v['t0'] != v['t1'] and v['ov'] == [0], str(v))]
+
+
 def t_attract():
     a = ['frames 1150'] + pk('film', SYM['att_n']) + wait('demo_on', 1, 1300) + pk('demo', SYM['demo_on']) + wait('ov_cur', 1, 900)
-    for i in range(10): a += ['frames 300'] + pk('s%d' % i, SYM['slow_ticks'], 2) + pk('t%d' % i, SYM['round_time']) + pk('q%d' % i, P1 + ST)
-    a += ['poke $%X 1' % SYM['round_time']] + wait('demo_on', 0, 9000) + ['frames 150', 'screen %s/film_again.png' % OUT] + pk('st', SYM['stage_cur'])
+    for i in range(5): a += ['frames 300'] + pk('d%d' % i, SYM['demo_on']) + pk('s%d' % i, SYM['slow_ticks'], 2) + pk('t%d' % i, SYM['round_time']) + pk('q%d' % i, P1 + ST)
+    a += wait('demo_on', 0, 12000) + ['frames 150', 'screen %s/film_again.png' % OUT] + pk('st', SYM['stage_cur'])
     rc, v, _ = run('attract', a, BOOT); worst = 0
-    for i in range(10):
+    for i in range(5):
+        if v['d%d' % i] != [1]: break
         el = (60 - v['t%d' % i][0]) * 25
         if el > 200: worst = max(worst, (v['s%d' % i][0] + 256 * v['s%d' % i][1]) / el)
     return [('attract: film, title, demo, film again', rc == 0 and v['demo'] == [1] and v['st'] == [255], str((v['demo'], v['st']))), ('speed: late ticks under 5%', worst < .05, '%.1f%%' % (100 * worst))]
@@ -175,10 +214,28 @@ def t_soak(seed):
     rc, v, o = run('soak%d' % seed, a, BOOT); return [('random fingers, seed %d' % seed, rc == 0 and v.get('ov') in ([0], [1]), '')]
 
 
+def levels():
+    """how hard it is for somebody just hitting buttons: rounds won and lost against everybody, at each level"""
+    def one(q):
+        lv, sd = q; a = FILM + poke(SYM['opt_diff'], lv) + to_fight(right=sd % 8)
+        a += ['rand 250 %d J1RIGHT,J1LEFT,J1DOWN,J1FIRE,J1ARM' % sd]
+        for i in range(26): a += pk('a%d' % i, P1 + WINS) + pk('b%d' % i, P2 + WINS) + ['rand 250 %d J1RIGHT,J1LEFT,J1DOWN,J1FIRE,J1ARM' % (sd * 100 + i)]
+        rc, v, _ = run('lev_%d_%d' % q, a, BOOT)
+        best = (0, 0)
+        for i in range(26):
+            w = (v['a%d' % i][0], v['b%d' % i][0]); best = max(best, w, key=sum)
+            if 2 in w: break
+        return lv, best
+    t = [[0, 0] for _ in range(3)]; want = [int(x) for x in sys.argv[1:] if x in '012'] or range(3)
+    with ThreadPoolExecutor(6) as ex:
+        for lv, (a, b) in ex.map(one, [(l, s) for l in want for s in range(1, 13)]): t[lv][0] += a; t[lv][1] += b
+    for n, (a, b) in zip(('EASY', 'NORMAL', 'HARD'), t): a + b and print('%-7s rounds won %2d lost %2d  %3d%%' % (n, a, b, 100 * a / max(1, a + b)))
+
+
 def balance():
     names = 'FLICK DUSTY NIKOS HANA AMUN SIGRUN LUPE RAVI SABLE'.split()
     def one(p):
-        i, j = p; a = FILM + poke(SYM['idle_ticks'], 0xF0) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 400' % SYM['fight_it']] + poke(SYM['sel_p1'], i) + poke(SYM['sel_p2'], j) + poke(SYM['sel_stage'], j) + ['poke $%X $%X' % (SYM['seed'], 17 + i * 9 + j)]
+        i, j = p; a = FILM + poke(SYM['idle_ticks'], 0xF0) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 900' % SYM['fight_it']] + poke(SYM['sel_p1'], i) + poke(SYM['sel_p2'], j) + poke(SYM['sel_stage'], j) + ['poke $%X $%X' % (SYM['seed'], 17 + i * 9 + j)]
         a += wait('ov_cur', 1) + wait('ov_cur', 0, 14000) + pk('w1', P1 + WINS) + pk('w2', P2 + WINS)
         rc, v, _ = run('bal_%d%d' % p, a, BOOT); return i, j, v.get('w1', [0])[0], v.get('w2', [0])[0], rc
     pairs = [(i, j) for i in range(9) for j in range(9) if i != j]
@@ -193,9 +250,10 @@ def balance():
 
 def main():
     if '--balance' in sys.argv: return balance()
+    if '--levels' in sys.argv: return levels()
     want = [a for a in sys.argv[1:] if a[0] != '-']
-    jobs = [('tour', t_tour, ()), ('attract', t_attract, ()), ('versus', t_versus, ()), ('moves', t_moves, ()), ('escape', t_escape, ()), ('ko', t_ko, ()), ('finisher', t_finisher, ())] + [('film %d' % g, t_film, (g,)) for g in (0, 500, 2500)] + [('voice ' + k, t_voice, (k, o)) for k, o in (('ideal', []), ('strict', ['sdspi 13', 'sdlat 6000 500']), ('slow', ['sdlat 6000 6000']))] + [ ('dos plain', t_dos, ('plain',)), ('dos big', t_dos, ('big',)), ('missing', t_missing, ())]
-    jobs += [('cards ' + k, t_card, (k,)) for k in CARDS] + [('soak %d' % s, t_soak, (s,)) for s in (1, 2, 5, 8)]
+    jobs = [('tour', t_tour, ()), ('attract', t_attract, ()), ('versus', t_versus, ()), ('keys', t_keys, ()), ('pause', t_pause, ()), ('moves', t_moves, ()), ('escape', t_escape, ()), ('ko', t_ko, ()), ('finisher', t_finisher, ())] + [('film %d' % g, t_film, (g,)) for g in (0, 500, 2500)] + [('voice ' + k, t_voice, (k, o)) for k, o in (('ideal', []), ('strict', ['sdspi 13', 'sdlat 6000 500']), ('slow', ['sdlat 6000 6000']))] + [ ('dos plain', t_dos, ('plain',)), ('dos big', t_dos, ('big',)), ('missing', t_missing, ())]
+    jobs += [('cards ' + k, t_card, (k,)) for k in CARDS] + [('nojoy ' + k, t_nojoy, (k,)) for k in ('off', 'bus', 'noise', 'zeros')] + [('soak %d' % s, t_soak, (s,)) for s in (1, 2, 5, 8)]
     jobs = [j for j in jobs if not want or any(w in j[0] for w in want)]; t = time.time(); bad = 0
 
     def go(j):

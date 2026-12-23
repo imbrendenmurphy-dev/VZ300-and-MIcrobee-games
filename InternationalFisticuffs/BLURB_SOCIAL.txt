@@ -24,10 +24,10 @@ It's the arcade fighter the VZ300 never got in the early '90s: big outlined spri
 ▪ Film: 528 pictures at 25 a second, streamed at about 77 KB a second while the same loop plays the sound
 ▪ Speech: 27 loudness levels at 22 kHz, from a speaker with only three positions
 ▪ Reads the SD card directly, so big cards work
-▪ 100% Z80 assembly, about 10,100 lines
+▪ 100% Z80 assembly, about 10,300 lines
 ▪ Two files, 2.8 MB
 ▪ Joysticks (two buttons) or keyboard
 
-Version 1.0 has been played on a real VZ300. Version 1.1 steadies the film's borders and cleans up the speech.
+Played on a real VZ300. Version 1.3 has a controls screen and works without a joystick interface.
 
 ⚠️ Knock-outs and the film use bright, fast flashes.

@@ -1,7 +1,7 @@
 # CLAUDE.md: INTERNATIONAL FISTICUFFS!
 
 Street Fighter II-style one-on-one fighter for a real Dick Smith VZ300 with the BennVenn SD loader and 128K SRAM.
-All Z80 assembly; the art, film and voices are made by Python. Now at v1.1 (22 Dec 2026).
+All Z80 assembly; the art, film and voices are made by Python. Now at v1.3 (23 Dec 2026).
 It was called RED DUST RUMBLE (files `RUMBLE.VZ`, `RDRUMBL*.DAT`) until v0.8.
 
 ## The person
@@ -20,10 +20,12 @@ py build.py --code       only src/*.asm changed (5 s)
 py build.py --media      remake voices and film (about a minute) after changing tools/voice.py, speaker.py, film*.py
 py build.py --release    build, copy into release/, make release/FISTICUFFS-sd.zip (bump VERSION in build.py)
 py tests/run.py [name]   all checks, or those whose name contains [name], in ../VZonPC/vzemu.exe, four at a time
+py tests/run.py --levels [0|1|2]   how often a button-masher wins rounds (v1.2: Easy 100%, Normal 84%, Hard 17%; v1.1: 73, 12, 11)
 py tests/run.py --balance --half|--half2     CPU against CPU, a table (each half under a minute)
 py tools/arenas.py out.png [0-8 ...]         preview arenas; tools/fighters.py outdir: pose sheets
 py tools/film.py --sheet out.png             contact sheet of the title film
 py tools/showcase.py     showcase/: attract_*, game_* and the GIF (40 s; moments are picked by number, so check them after game changes)
+py tools/attract_video.py  video/FISTICUFFS-attract.mp4 from power-on, raw 4:3 with borders (40 s; the MP4 stays off GitHub). Chapter times go in YOUTUBE.txt
 py tools/sheet.py out.png COLUMNS a.png b.png ...   join screenshots
 ```
 
@@ -36,6 +38,10 @@ A new script must skip the film first (`FILM` in `tests/run.py`).
 - v0.8 ran on BPM's real VZ300 and he thought it was brilliant, so the second high bank (`$37` bit 2) works there.
 - v1.0 ran on his real VZ300 too ("just about brilliant"): the loader, film and voices work there. He reported two faults, both
   fixed in v1.1 but not yet confirmed by him: borders flickering black during the film, and hissy, quiet speech.
+  On 23 Dec he played on hardware again ("brilliant, I love it") and reported: film skipped with no joystick interface, too hard even
+  on Easy, title lettering. All fixed in v1.2, unconfirmed. He did not mention the borders or the speech.
+  He then played v1.2 ("It's great!") and reported the film's H as a blob, no description of the keys, and prompts saying "B" for the kick
+  button. Fixed in v1.3, unconfirmed. The buttons are PUNCH (FIRE, F, ;) and KICK (ARM, G, :) in everything the player reads; the code still says A and B.
   The emulated cards cover his own (30 GB, 16K clusters, files 28 GB in), SDSC, FAT16, slow and fragmented ones.
 - Never measured on hardware: slow ticks, and joystick 2 (its up/down was faulty; he planned to fix it). CONTROL TEST shows it.
 - Speech: Windows' recogniser got 0 of 25 v1.0 clips and about 16 of 25 v1.1 clips through a model of the speaker.
@@ -49,7 +55,7 @@ A new script must skip the film first (`FILM` in `tests/run.py`).
 | 3 | fighter A | normal: portraits, voice buffers, arena, shifted arena, clean view | backdrop work, voices, film |
 | 7 | fighter A | second bank: fighter B, draw tables, code overlay `$E800` | everything else |
 
-Room left at v1.1 (the build prints it and asserts it): always-visible code 704 bytes, variables 49, front overlay 2,251, fight overlay 1,180.
+Room left at v1.3 (the build prints it and asserts it): always-visible code 704 bytes, variables 47, front overlay 2,114, fight overlay 1,077.
 Fighters: 10,240 bytes each at most.
 
 ## Rules that prevent crashes
@@ -69,12 +75,15 @@ Fighters: 10,240 bytes each at most.
     turn black. The film's sound bytes ARE latch bytes, so its player must never read past them, however late the card is.
 13. Test streaming with card delays (`sdlat 6000 500`, `sdspi 13`): an ideal emulated card hides these faults.
     Keep a NOP between `OUT (SPI),A` and `IN A,(SPI)`.
+14. Set `copy_full` only when the picture has changed. The interrupt copies it in two halves, because 64 rows in one field cause snow. Check with vzemu's `snow`.
 
 ## Input
 
 - Pad bits: 0 up, 1 down, 2 left, 3 right, 4 A, 5 B. Active low on the ports.
 - Joystick 1: directions `$2C`, A `$2E` bit 4, B `$2D` bit 4. Joystick 2: directions `$29` AND `$23`, A `$2B` bit 4, B `$27` bit 4.
   His interface doesn't show plain up/down on `$2E`/`$2B`. Don't "simplify" this to the standard ports.
+- With no interface fitted the ports read as rubbish, often as buttons held. A stick counts only after `JOYREST` fields at rest
+  (`joy_trust`); the film and voice players are told which sticks are there. Any new code that reads a port must do the same. Test: `run.py nojoy`.
 - Keyboard rows: bit 0 is the LAST key of the row (`$68EF` = M SPACE , - . N as bits 5-0).
 
 ## Code map
@@ -90,7 +99,7 @@ Fighters: 10,240 bytes each at most.
 | `src/sys.asm`, `snd.asm`, `data.asm` | interrupt, input, frame timing, sound effects, arena copying |
 | `src/gfx.asm`, `render.asm`, `shared.asm` | sprites, text, HUD; one tick's picture; portraits and helpers |
 | `src/fight.asm` | fighter records (`F_*`), states (`ST_*`), moves, hits, throws, combos, finishers |
-| `src/cpu.asm` | CPU opponent: sees you 8/5/3 ticks late, reaction dice, then each fighter's weighted habits |
+| `src/cpu.asm` | CPU opponent: sees you 10/6/4 ticks late, reaction dice, then each fighter's weighted habits |
 | `src/match.asm` | match and round flow, announcer calls, pause, demo |
 | `src/front.asm` | title, select, world map, versus card, result, ending |
 | `tools/fighters.py` | **the roster**: bodies, costumes, poses, move data, CPU habits, finishers |
@@ -112,6 +121,7 @@ Logic runs at 25 ticks a second (two fields); all move timings are in ticks. Pos
 
 ## Art rules
 
+- Big lettering is drawn by hand (`BIG` in `screens.py`, `CAPS` in `film.py`). A shrunk font fills in the holes, and he notices.
 - 128x64, four colours, pixels 1.5 times taller than wide. Palette 0: green, yellow, blue, red. Palette 1: buff, cyan, magenta, orange.
 - Player 1 is colour 2, player 2 is recoloured to colour 3 by table. Sprite colour 3 is the outline and is drawn as screen colour 0.
 - Arenas are 192 wide. Rows 0-9 are the HUD; rows 10-16 never scroll; the floor starts at row 47; feet are on row 58.
@@ -121,14 +131,15 @@ Logic runs at 25 ticks a second (two fields); all move timings are in ticks. Pos
 
 ## Open items, most useful first
 
-1. BPM's verdict on v1.1 on the real machine: steady borders in the film, cleaner and louder speech.
+1. BPM's verdict on v1.3: controls screen, film captions. From v1.2: film and keys with no joystick interface, difficulty (`ai_*` tables in `cpu.asm`, `ease_dmg` in `fight.asm`), title letters. Also borders and speech.
 2. No in-fight music. His taste: gritty, separate notes, not screechy.
+   The random numbers start from a fixed seed, so the first demonstration fight after power-on is always Sigrun v Lupe.
 3. Best score is lost at power-off (nothing is ever written to the card). No bonus stage.
 4. Balance, CPU against CPU: Dusty wins least (about a quarter of rounds) and Sable most (about 80%, on purpose).
 5. Four arenas (`oia`, `kyoto`, `mercado`, `jaipur`) use palette 1. He has said it is "okay for occasional levels, not for everything".
    The weakest arenas are Palace of Winds (`jaipur`) and the big top's canvas.
 6. Poses can hop 2 pixels when a fighter stops or is pushed back while blocking.
-7. The public package is `BLURB.md`, `BLURB_SOCIAL.txt` and `showcase/`. Update the figures in them with each release.
+7. The public package is `BLURB.md`, `BLURB_SOCIAL.txt`, `YOUTUBE.txt` and `showcase/`. Update the figures in them with each release.
 
 ## Git
 

@@ -56,10 +56,10 @@ front_main:
 .idle:  ld hl,(idle_ticks)
         inc hl
         ld (idle_ticks),hl
-        ld de,25*20             ; 20 seconds: CPU v CPU demo
+        ld de,25*12             ; 12 seconds: the controls, then CPU v CPU
         or a
         sbc hl,de
-        jp nc,demo
+        jp nc,att_keys
         ; up / down
         ld a,c
         bit 0,a
@@ -117,7 +117,7 @@ front_main:
         cp 2
         jr z,.lvl
         cp 3
-        jp z,control_test
+        jp z,controls
         jp quit_to_sd
 .lvl:   ld a,(opt_diff)
         inc a
@@ -638,8 +638,8 @@ cell_frame:
 sel_said: db 0
 s_player1: db "PLAYER 1",0
 s_player2: db "PLAYER 2",0
-s_ab:   db "A+B",0
-s_dab:  db "DOWN+A+B",0
+s_ab:   db "PUNCH+KICK",0
+s_dab:  db "DOWN+PUNCH+KICK",0
 
 ; ---------------------------------------------------------------------------
 ; WORLD TOUR
@@ -1367,11 +1367,11 @@ type_line:
         pop bc
         pop hl
         jr .l
-; wait_key: up to B ticks, or a button
+; wait_key: show the screen, then up to B ticks, or a button
 wait_key:
-        push bc
         ld a,1
         ld (copy_full),a
+.t:     push bc
         call menu_frame
         call menu_keys
         and $30
@@ -1381,12 +1381,12 @@ wait_key:
         or c
         pop bc
         ret nz
-        djnz wait_key
+        djnz .t
         ret
 wn_say: db 0
 s_wins: db "WINS!",0
 s_tryagain: db "GET UP AND TRY AGAIN?",0
-s_yesno: db "FIRE: YES   B: MENU",0
+s_yesno: db "PUNCH: YES   KICK: MENU",0
 s_vital: db "STRENGTH",0
 s_secs: db "TIME",0
 s_best: db "BEST SCORE!",0
@@ -1581,6 +1581,50 @@ demo:
         ld (att_n),a
         jp front_main
 
+
+; the controls: a picture (tools/screens.py).  In the attract loop for ten
+; seconds (a key goes back to the title), or from the menu, where it leads on
+; to the control test
+att_keys:
+        call keys_pic
+        ld b,250
+        call wait_key
+        jp z,demo
+        jp front_main
+controls:
+        call sfx_select
+        call keys_pic
+        ld b,0                  ; its own prompt
+        ld c,58
+        ld d,32
+        ld e,6
+        ld a,$AA
+        call fill_rect
+        ld hl,s_ckeys
+        ld c,58
+        ld a,1
+        call text_c
+        ld a,1
+        ld (copy_full),a
+.w:     call menu_frame
+        call menu_keys
+        bit 5,a                 ; kick or Q: back
+        jp nz,front_main
+        bit 2,b
+        jp nz,front_main
+        and $10
+        jr nz,control_test
+        ld a,b
+        and 3
+        jr z,.w
+        jr control_test
+keys_pic:
+        call css0
+        ld a,6
+        call load_screen
+        call bg_to_sb
+        jp clear_keys
+s_ckeys: db "PUNCH: TEST THEM   KICK: BACK",0
 
 control_test:
         call stop_sfx

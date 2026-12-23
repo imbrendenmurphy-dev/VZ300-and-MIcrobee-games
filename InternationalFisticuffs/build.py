@@ -11,7 +11,7 @@
 import os, re, shutil, subprocess, sys, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-VERSION = '1.1'
+VERSION = '1.3'
 SD = os.path.join(HERE, 'build', 'sd')
 
 

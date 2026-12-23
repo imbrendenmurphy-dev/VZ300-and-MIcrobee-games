@@ -1,0 +1,46 @@
+TITLE
+INTERNATIONAL FISTICUFFS! - a Street Fighter-style fighting game for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+Eight fighters. Eight countries. One crown. It's the arcade fighter the VZ300 never got in the early '90s, running on a 3.5 MHz Z80 with 4 colours and one small speaker.
+
+This is the whole attract sequence, straight from switching the machine on: the opening film streaming off the SD card, the title, the controls, a complete demonstration fight (Sigrun v Lupe, with the computer playing both), and round to the film and title again. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker. No editing.
+
+⚠ PHOTOSENSITIVITY WARNING: bright flashes in the film, and the whole screen flickers quickly between two palettes at each knock-out (about 1:12 and 1:33).
+
+0:00 Switching on, and loading from the SD card
+0:10 The opening film
+0:32 Title screen and menu
+0:46 The controls
+0:57 Demonstration fight: Sigrun v Lupe at the Mercado
+1:17 Round 2
+1:38 The film again
+2:00 Back to the title screen
+
+THE GAME
+• Eight playable fighters from eight countries, and a boss waiting in the big top
+• Two signature moves, a finisher, a big portrait (and a battered one) for every fighter
+• Nine scrolling, animated arenas
+• World tour with unlimited retries and an ending for each fighter, or two players head to head
+• High and low blocking, throws you can break, combos, counter hits and perfect rounds
+• An announcer, and a theme tune for each country
+• Two-button joysticks or the keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours. Each picture is built out of sight and copied across between TV pictures, so it doesn't tear
+• The fight runs at 25 steps a second
+• Film: 528 pictures at 25 a second, streamed off the card at about 77 KB a second while the same loop plays the sound
+• Speech: 27 loudness levels at 22 kHz, from a speaker with only three positions
+• The game reads the SD card itself, so big cards work
+• 100% Z80 assembly
+• Two files, 2.8 MB
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/InternationalFisticuffs
+
+Recorded in the VZonPC emulator. The game has been played on a real VZ300.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #fightinggame #homebrew

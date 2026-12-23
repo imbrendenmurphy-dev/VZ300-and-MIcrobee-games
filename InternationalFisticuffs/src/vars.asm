@@ -27,6 +27,8 @@ raw_2b:      ds 1
 raw_27:      ds 1
 pad_j1:      ds 1
 pad_j2:      ds 1
+joy_c1:      ds 1          ; fields each joystick has been seen at rest: JOYREST = it is there
+joy_c2:      ds 1
 kr0:         ds 1
 kr1:         ds 1
 kr6:         ds 1

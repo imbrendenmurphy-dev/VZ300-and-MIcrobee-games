@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Full-screen pictures, the logo and the words on them (tools/pack.py puts them in the card file).
 
-  SCREENS  2K pictures: 0 select, 1 map, 2 versus, 3 knock-out, 4 champion, 5 logo (top 27 rows only)
+  SCREENS  2K pictures: 0 select, 1 map, 2 versus, 3 knock-out, 4 champion, 5 logo (top 27 rows only), 6 controls
   PORT     the portraits, 1K each: fighter*4 + battered + mirrored*2   (56 x 44, 14 bytes a row)
   TEXT     512 bytes a fighter: 16 lines of 32 bytes (see LINES)
 
@@ -114,6 +114,22 @@ def letters(word, widths, h, gap=1, th=.5, font='impact.ttf'):
     return np.hstack(cols[:-1])
 
 
+BIG = dict(                                             # INTERNATIONAL, by hand: 7 rows, with proper holes in A, O and R
+    I='###|###|###|###|###|###|###',
+    N='###..###|####.###|####.###|########|###.####|###.####|###..###',
+    T='#######|#######|..###..|..###..|..###..|..###..|..###..',
+    E='#######|#######|###....|######.|###....|#######|#######',
+    R='#######.|###..###|###..###|#######.|######..|###.###.|###..###',
+    A='..####..|.######.|###..###|###..###|########|###..###|###..###',
+    O='.######.|########|###..###|###..###|###..###|########|.######.',
+    L='###...|###...|###...|###...|###...|######|######')
+BANG = '#####|#####|#####|#####|#####|.###.|.###.|.###.|.....|.....|.....|#####|#####|#####'   # the dot well clear
+
+
+def drawn(rows):
+    return np.array([[c == '#' for c in r] for r in rows.split('|')])
+
+
 def logo(rows=27):
     """INTERNATIONAL over FISTICUFFS!: yellow and red, thick blue ink"""
     a = np.full((rows, 128), B, np.uint8)
@@ -122,12 +138,12 @@ def logo(rows=27):
     ang = np.arctan2((yy - 15) * 1.5, xx - 63.5)
     ray = (np.floor((ang + math.pi) / (2 * math.pi) * 28) % 2 == 0)
     a[ray & ((xx + yy) % 2 == 0)] = R
-    m = letters('INTERNATIONAL', [4, 8, 7, 7, 7, 8, 8, 7, 4, 8, 8, 8, 6], 7, 1)
+    m = np.hstack([np.pad(drawn(BIG[c]), ((0, 0), (0, 1))) for c in 'INTERNATIONAL'])[:, :-1]
     x = (128 - m.shape[1]) // 2
     M = np.zeros((rows, 128), bool); M[1:8, x:x + m.shape[1]] = m
     a[grow(M, 1, 1, 1, 1)] = B; a[M] = G
     w = [10, 5, 11, 10, 5, 11, 11, 10, 10, 11, 5]
-    m = letters('FISTICUFFS!', w, 14, 2)
+    m = letters('FISTICUFFS!', w, 14, 2); m[:, -5:] = drawn(BANG)
     x = (128 - m.shape[1]) // 2
     M = np.zeros((rows, 128), bool); M[10:24, x:x + m.shape[1]] = m
     sh = np.roll(np.roll(M, 1, 0), 1, 1)
@@ -136,6 +152,7 @@ def logo(rows=27):
     a[M & (yy >= 17) & ((xx + yy) % 2 == 0)] = R      # it glows red-hot from below
     a[M & (yy >= 21)] = R
     a[M & (yy >= 21) & ((xx + yy) % 2 == 0) & (yy < 22)] = Y
+    a[21:24, x + m.shape[1] - 5:x + m.shape[1]] = Y      # the dot stays bright
     a[rows - 1] = B
     return a
 
@@ -194,6 +211,38 @@ def champion():
     for _ in range(26):
         x, y = rnd.randint(59, 127), rnd.randint(0, 40)
         if a[y, x] in (B, R) and not 74 < x < 118: a[y, x:x + 2] = rnd.choice([Y, G])
+    return a
+
+
+def controls():
+    """which key does what; row 58 is the prompt (the program changes it when this is opened from the menu)"""
+    from art import FONT
+    a = np.full((64, 128), B, np.uint8)
+
+    def say(t, x, y, c):
+        for i, ch in enumerate(t):
+            for r, row in enumerate(FONT[ch]):
+                for q, v in enumerate(row):
+                    if v == '#': a[y + r, x + i * 4 + q] = c
+
+    def mid(t, y, c): say(t, 64 - len(t) * 2, y, c)
+
+    def key(ch, x, y, c):                               # a key cap: 9 x 8, corners off, a shadow under it
+        a[y:y + 8, x + 1:x + 8] = c; a[y + 1:y + 7, x:x + 9] = c; a[y + 8, x + 1:x + 9] = R; a[y + 2:y + 8, x + 9] = R
+        glyph = FONT[ch] if ch not in ';:' else {';': ['   ', ' # ', '   ', ' # ', '#  '], ':': ['   ', ' # ', '   ', ' # ', '   ']}[ch]
+        for r, row in enumerate(glyph):
+            for q, v in enumerate(row):
+                if v == '#': a[y + 1 + r, x + 3 + q] = B
+    a[0:7] = R; mid('CONTROLS', 1, Y)
+    a[8:32, 62:64] = R
+    for x, who, up, row, p, k in ((1, 'PLAYER 1', 'W', 'ASD', 'F', 'G'), (65, 'PLAYER 2', 'I', 'JKL', ';', ':')):
+        say(who, x + 14, 8, G)
+        key(up, x + 10, 14, Y)
+        for i, ch in enumerate(row): key(ch, x + i * 10, 23, Y)
+        key(p, x + 31, 14, Y); say('PUNCH', x + 41, 15, Y); key(k, x + 31, 23, Y); say('KICK', x + 41, 24, Y)
+    for y, what, how in ((34, 'JOYSTICK', 'FIRE=PUNCH  ARM=KICK'), (40, 'BLOCK', 'HOLD AWAY'), (46, 'THROW', 'UP CLOSE, PUSH+KICK'), (52, 'SPECIAL', 'PUNCH+KICK TOGETHER')):
+        say(what, 5, y, G); say(how, 42, y, Y)
+    mid('RETURN: PAUSE     Q: QUIT', 58, Y)
     return a
 
 

@@ -45,7 +45,7 @@ def source():
     def raw(s): A.append('            ' + s)
     def put(c): [raw(a) for a, t in c]
     A.append('            org $%04X\nLATCH       equ $6800\nSPI         equ $%02X' % (ORG, SPI))
-    # ---- in: A = the latch (colour set), IXH = $10 a fire button may cut it short, 1 a stick or a key may; IYL = sectors.
+    # ---- in: A = the latch (colour set), IXH = $10 a fire button may cut it short, 1 a stick or a key may; IYL = sectors; IXL = bit 0 joystick 1 is there, bit 1 joystick 2.
     #      The card has just sent the first token.
     INIT = []; A_, A = A, INIT                           # (the start goes between the tables: room)
     A.append("""vp_go:      ld (vp_sp),sp
@@ -84,7 +84,14 @@ def source():
             ld a,(LATCH)
             and $3F
             ld d,a
-.k:""" % TAB)
+.k:         ld a,ixl                ; a joystick that is not there cannot
+            rrca
+            jr c,.j1
+            ld hl,0
+.j1:        rrca
+            jr c,.j2
+            ld e,0
+.j2:""" % TAB)
     for n in (0, 1):
         for r, m in (('l', '2E'), ('h', '2C'), ('e', '29'), ('d', 'K')): raw('ld a,%s\n            ld (k%s_%d+1),a' % (r, m, n))
     raw('ld hl,LATCH\n            ld b,%d\n            ld sp,$%04X\n            pop de\n            exx' % (TAB >> 8, BUF[1]))

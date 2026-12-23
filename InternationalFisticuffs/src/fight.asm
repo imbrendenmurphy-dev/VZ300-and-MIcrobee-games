@@ -1113,6 +1113,7 @@ hit_resolve:
         ld iy,(defender)
         ld e,a
         call hit_extras         ; combos, counters, points: E = damage
+        call ease_dmg
         ld a,(iy+F_HP)
         sub e
         jr nc,$+3
@@ -1923,8 +1924,10 @@ st_throw:
         ld a,(ix+F_FACE)
         xor 1
         ld (ix+F_FACE),a
-.fw:    ld a,(iy+F_HP)
-        sub THROW_DMG
+.fw:    ld e,THROW_DMG
+        call ease_dmg
+        ld a,(iy+F_HP)
+        sub e
         jr nc,$+3
         xor a
         ld (iy+F_HP),a
@@ -2021,6 +2024,38 @@ st_toss:
         ld (ix+F_FRM),FR_DOWN
         ld hl,sfx_thud
         jp play_sfx
+
+; ease_dmg: IX = attacker, IY = defender, E = damage -> E.  Against the CPU
+; the level counts: Easy, it hits half as hard and you a quarter harder;
+; Normal, it hits three quarters as hard.  Keeps BC, HL.
+ease_dmg:
+        ld a,(ix+F_CPU)
+        cp (iy+F_CPU)
+        ret z                   ; two players, or the demo
+        or a
+        ld a,(opt_diff)
+        jr nz,.cpu
+        or a
+        ret nz
+        ld a,e
+        srl a
+        srl a
+        jr .add
+.cpu:   cp 2
+        ret nc
+        dec a
+        ld a,e
+        jr z,.nrm
+        inc a
+        srl a
+        ld e,a
+        ret
+.nrm:   srl a
+        srl a
+        neg
+.add:   add a,e
+        ld e,a
+        ret
 
 ; hit_extras: IX = attacker, IY = defender, E = damage, C = move flags ->
 ; E = damage after counters and long combos.  Keeps B and C.

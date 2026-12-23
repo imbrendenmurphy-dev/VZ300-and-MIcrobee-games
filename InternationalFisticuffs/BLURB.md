@@ -1,6 +1,6 @@
 # INTERNATIONAL FISTICUFFS!
 ### One-on-one fighting for the Dick Smith VZ300
-*VIBED BY BPM 2026 · version 1.1*
+*VIBED BY BPM 2026 · version 1.3*
 
 ![INTERNATIONAL FISTICUFFS! showcase](showcase/showcase.gif)
 
@@ -15,7 +15,7 @@ Lose, and you can try again as many times as you like. Got a friend and a second
 | | |
 |---|---|
 | ![Main Street](showcase/game_05_main_street.png) | ![Snow Temple](showcase/game_07_snow_temple.png) |
-| ![A throw on the Nile](showcase/game_08_nile_throw.png) | ![Finisher](showcase/game_14_finisher.png) |
+| ![Nile by Night](showcase/game_08_nile_by_night.png) | ![Finisher](showcase/game_14_finisher.png) |
 | ![Fighter select](showcase/game_01_select.png) | ![Result](showcase/game_16_result.png) |
 
 ## The fighters
@@ -41,8 +41,9 @@ Lose, and you can try again as many times as you like. Got a friend and a second
 - **Opening film:** 21 seconds at 25 pictures a second, with sound
 - **Announcer:** 25 spoken calls, from "Round one" to every fighter's name
 - **A theme tune for each country**
-- **Attract sequence:** film, title, demonstration fight, and round again
-- **Joysticks or keyboard,** with a control test on the menu
+- **Attract sequence:** film, title, controls, demonstration fight, and round again
+- **Pause at any time** with RETURN
+- **Joysticks or keyboard,** with a controls screen and a control test
 
 ## Tech specs
 | | |
@@ -58,10 +59,10 @@ Lose, and you can try again as many times as you like. Got a friend and a second
 | Film sound | Three speaker levels at about 31 kHz |
 | Speech and themes | 34 clips streamed off the card, 27 loudness levels at 22 kHz from a speaker with three positions, by switching it three times in every sample |
 | SD card | VZDOS only finds the file. The game then reads the card itself, so large cards work past the 8 GB point where VZDOS goes wrong |
-| Computer opponent | Sees you 8, 5 or 3 steps late depending on the level, then follows habits of its own for each fighter |
-| Code | 100% Z80 assembly, about 10,100 lines, plus about 5,900 lines of Python that make the art, film, voices and data |
+| Computer opponent | Sees you 10, 6 or 4 steps late depending on the level, hits softer on Easy and Normal, then follows habits of its own for each fighter |
+| Code | 100% Z80 assembly, about 10,300 lines, plus about 6,300 lines of Python that make the art, film, voices and data |
 | Files | FISTICUF.VZ (500 bytes, the starter) and FISTDATA.DAT (2.8 MB, everything else) |
-| Testing | 42 automatic checks in VZonPC, including a whole world tour, real VZDOS, and slow, full and scattered SD cards |
+| Testing | 56 automatic checks in VZonPC, including a whole world tour, real VZDOS, and slow, full and scattered SD cards |
 
 ## Memory
 | Where | What | Bytes |
@@ -76,16 +77,16 @@ Lose, and you can try again as many times as you like. Got a friend and a second
 Fighters, arenas, menus and voices come off the card as they are needed. VZDOS's own bank at $4000 is left alone.
 
 ## Play it
-Copy **FISTICUF.VZ** and **FISTDATA.DAT** from [release/FISTICUFFS-sd.zip](release/FISTICUFFS-sd.zip) into one folder on the SD card and start FISTICUF.VZ. Any fire button skips the film. **A** is light, **B** is heavy, **A+B** is your signature move, and holding away blocks. Every move and finisher is in [MOVES.txt](release/MOVES.txt).
+Copy **FISTICUF.VZ** and **FISTDATA.DAT** from [release/FISTICUFFS-sd.zip](release/FISTICUFFS-sd.zip) into one folder on the SD card and start FISTICUF.VZ. Any fire button skips the film. **Punch** is FIRE or the F key, **kick** is ARM or the G key, **both together** is your signature move, and holding away blocks. Every move and finisher is in [MOVES.txt](release/MOVES.txt).
 
-**Real hardware:** version 1.0 has been played on a real VZ300. Version 1.1 steadies the film's borders and cleans up the speech, and so far those two changes have only been tested in an emulator.
+**Real hardware:** the game has been played on a real VZ300. Version 1.3 adds the controls screen and clearer lettering. Its last two fixes, for snow on the still screens and for the pause words, have only been tested in an emulator so far.
 
 **Photosensitivity:** knock-outs flash the whole screen quickly between the two palettes, and the film has bright flashes. The knock-out flashing is left out of the GIF.
 
 *The pictures were captured in VZonPC. The fights show the computer playing itself with the fighters and arenas chosen for the camera, and the finishers were set up. The game drew everything you see.*
 
 ## All the pictures
-**Attract sequence:** the film, the title and the demonstration fight
+**Attract sequence:** the film, the title, the controls and the demonstration fight
 
 ![](showcase/attract_sheet.png)
 

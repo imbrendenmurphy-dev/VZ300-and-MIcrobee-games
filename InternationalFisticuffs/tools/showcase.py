@@ -20,7 +20,7 @@ def clip(n, count): return ['shots %s/%s_ %d 2' % (D, n, count)]
 
 
 def fight(i, j, s):
-    a = FILM + poke(SYM['idle_ticks'], 0xF0) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 400' % SYM['fight_it']]
+    a = FILM + poke(SYM['idle_ticks'], 0xF0) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 900' % SYM['fight_it']]
     a += poke(SYM['sel_p1'], i) + poke(SYM['sel_p2'], j) + poke(SYM['sel_stage'], s) + poke(SYM['seed'], 17 + i * 9 + j) + ['frames 60'] + shot('vs%d' % s)
     return 'c%d' % s, a + wait('ov_cur', 1) + wait(P1 + ST, 11) + wait(P1 + ST, 0, 1200) + clip('c%d' % s, 600)
 
@@ -35,12 +35,15 @@ def finish(n):
 def menus():
     a = FILM + ['tap J1FIRE 4', 'frames 90'] + shot('sel0')
     for i in range(1, 8): a += ['tap J1RIGHT 4', 'frames 30'] + shot('sel%d' % i)
-    a += ['tap J1FIRE 4', 'frames 26'] + clip('map', 60)
+    a += ['tap J1FIRE 4', 'frames 26'] + clip('map', 80)
     return 'menus', a
 
 
+def keys(): return 'keys', FILM + poke(SYM['idle_ticks'], 0x20) + poke(SYM['idle_ticks'] + 1, 1) + ['until $%X 300' % SYM['att_keys'], 'frames 60'] + shot('keys')
+
+
 def capture():
-    jobs = [('film', clip('film', 600)), menus(), finish(0), finish(1)] + [fight(*p) for p in ((0, 7, 0), (6, 1, 1), (4, 2, 2), (5, 3, 3), (2, 4, 4), (1, 5, 5), (7, 6, 6), (3, 7, 7), (0, 8, 8))]
+    jobs = [('film', clip('film', 600)), menus(), keys(), finish(0), finish(1)] + [fight(*p) for p in ((0, 7, 0), (6, 1, 1), (4, 2, 2), (5, 3, 3), (2, 4, 4), (1, 5, 5), (7, 6, 6), (3, 7, 7), (0, 8, 8))]
     with ThreadPoolExecutor(4) as ex:
         for (n, _), (rc, _, o) in zip(jobs, ex.map(lambda j: run('show_' + j[0], j[1], BOOT), jobs)):
             if rc: sys.exit('%s failed\n%s' % (n, o[-600:]))
@@ -53,10 +56,10 @@ STILLS = dict(
     attract_01_globe='film_064', attract_02_flick='film_144', attract_03_dusty='film_168', attract_04_nikos='film_192', attract_05_hana='film_216',
     attract_06_amun='film_240', attract_07_sigrun='film_264', attract_08_lupe='film_288', attract_09_ravi='film_312', attract_10_film_fight='film_328',
     attract_11_film_kick='film_352', attract_12_stranger='film_432', attract_13_the_boss='film_448', attract_14_logo='film_520', attract_15_title='film_592',
-    attract_16_demo_versus='vs5', attract_17_demo_fight='c5_020',
-    game_01_select='sel3', game_02_world_map='map_044', game_03_versus='vs4', game_04_never_never_station='c0_030', game_05_main_street='c1_450',
-    game_06_oia_cliffs='c2_130', game_07_snow_temple='c3_040', game_08_nile_throw='c4_370', game_09_harbour_lights='c5_140', game_10_mercado='c6_010',
-    game_11_palace_of_winds='c7_220', game_12_big_top='c8_370', game_13_knock_out='c3_520', game_14_finisher='f0_050', game_15_perfect='f1_095', game_16_result='res1')
+    attract_16_controls='keys', attract_17_demo_versus='vs5', attract_18_demo_fight='c5_020',
+    game_01_select='sel3', game_02_world_map='map_048', game_03_versus='vs4', game_04_never_never_station='c0_280', game_05_main_street='c1_040',
+    game_06_oia_cliffs='c2_080', game_07_snow_temple='c3_280', game_08_nile_by_night='c4_100', game_09_harbour_throw='c5_160', game_10_mercado='c6_500',
+    game_11_palace_of_winds='c7_180', game_12_big_top='c8_120', game_13_knock_out='c5_410', game_14_finisher='f0_050', game_15_perfect='f1_095', game_16_result='res1')
 
 
 def stills():
@@ -82,7 +85,7 @@ def gif():
     for a, b in ((34, 66), (126, 146), (150, 170), (198, 218), (246, 266), (318, 342), (424, 454), (476, 552)): go('film', a, b)
     hold('film_592', 100)
     for i in range(8): hold('sel%d' % i, 32)
-    go('map', 6, 58); hold('vs3', 100); go('c3', 28, 112); go('c1', 440, 512); go('c7', 205, 262); go('c4', 352, 396); hold('vs8', 90); go('c8', 84, 132)
+    go('map', 6, 76); hold('vs3', 100); go('c3', 16, 100); go('c1', 14, 86); go('c7', 160, 217); go('c5', 146, 190); hold('vs8', 90); go('c8', 84, 132)
     go('f0', 0, 76, True); hold('res0', 180); hold('film_592', 200)
     cols = []; out = []; t = []
     for im, d in seq:                                                       # one palette of the machine's own colours; joined where nothing moved

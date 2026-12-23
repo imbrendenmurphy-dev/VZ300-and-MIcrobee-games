@@ -1,17 +1,20 @@
 INTERNATIONAL FISTICUFFS!                                             VIBED BY BPM 2026
 
-A: light attack        B: heavy attack        A+B: signature move     UP + A+B: taunt
-BLOCK: hold away from the other fighter (down and away for low attacks)
-THROW: close up, push towards or away and press B.  Away throws over the shoulder
-BREAK A THROW: press B as you are taken hold of
-FINISHER: when FINISH! shows, the two directions, then A+B
+PUNCH: joystick FIRE, or key F (player 2: ;)       KICK: joystick ARM, or key G (player 2: :)
+MOVE: joystick, or W A S D (player 2: I J K L)     RETURN: pause     Q: quit or back
 
-FLICK   A+B: BLADE RUN       DOWN + A+B: TIN ROOF        FINISHER: DOWN, FORWARD, A+B  (OUTBACK EXPRESS)
-DUSTY   A+B: WHIP CRACK      DOWN + A+B: ANKLE SNARE     FINISHER: BACK, FORWARD, A+B  (LAST ROUNDUP)
-NIKOS   A+B: DISCUS          DOWN + A+B: BULL RUSH       FINISHER: FORWARD, BACK, A+B  (OLYMPIC THROW)
-HANA    A+B: CRANE KICK      DOWN + A+B: SWALLOW SLIDE   FINISHER: DOWN, BACK, A+B  (SAKURA STORM)
-AMUN    A+B: SUN DISC        DOWN + A+B: COBRA STAFF     FINISHER: DOWN, DOWN, A+B  (PHARAOH'S CURSE)
-SIGRUN  A+B: GLACIER CHARGE  DOWN + A+B: GEYSER          FINISHER: FORWARD, FORWARD, A+B  (RAGNAROK)
-LUPE    A+B: PLANCHA         DOWN + A+B: TOPE ROLL       FINISHER: BACK, BACK, A+B  (GRAN FINAL)
-RAVI    A+B: CHAKRAM         DOWN + A+B: MONSOON RISE    FINISHER: FORWARD, DOWN, A+B  (MONSOON'S END)
-SABLE   A+B: TOP HAT         DOWN + A+B: CANE FLASH      FINISHER: BACK, DOWN, A+B  (CURTAIN CALL)
+P+K (punch and kick together): signature move     UP + P+K: taunt
+BLOCK: hold away from the other fighter (down and away for low attacks)
+THROW: close up, push towards or away and press KICK.  Away throws over the shoulder
+BREAK A THROW: press KICK as you are taken hold of
+FINISHER: when FINISH! shows, the two directions, then P+K
+
+FLICK   P+K: BLADE RUN       DOWN + P+K: TIN ROOF        FINISHER: DOWN, FORWARD, P+K  (OUTBACK EXPRESS)
+DUSTY   P+K: WHIP CRACK      DOWN + P+K: ANKLE SNARE     FINISHER: BACK, FORWARD, P+K  (LAST ROUNDUP)
+NIKOS   P+K: DISCUS          DOWN + P+K: BULL RUSH       FINISHER: FORWARD, BACK, P+K  (OLYMPIC THROW)
+HANA    P+K: CRANE KICK      DOWN + P+K: SWALLOW SLIDE   FINISHER: DOWN, BACK, P+K  (SAKURA STORM)
+AMUN    P+K: SUN DISC        DOWN + P+K: COBRA STAFF     FINISHER: DOWN, DOWN, P+K  (PHARAOH'S CURSE)
+SIGRUN  P+K: GLACIER CHARGE  DOWN + P+K: GEYSER          FINISHER: FORWARD, FORWARD, P+K  (RAGNAROK)
+LUPE    P+K: PLANCHA         DOWN + P+K: TOPE ROLL       FINISHER: BACK, BACK, P+K  (GRAN FINAL)
+RAVI    P+K: CHAKRAM         DOWN + P+K: MONSOON RISE    FINISHER: FORWARD, DOWN, P+K  (MONSOON'S END)
+SABLE   P+K: TOP HAT         DOWN + P+K: CANE FLASH      FINISHER: BACK, DOWN, P+K  (CURTAIN CALL)

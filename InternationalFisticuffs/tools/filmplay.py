@@ -80,6 +80,7 @@ def player(nframes):
     raw('RINGB       equ $%04X\nVBUF        equ $%04X\nRINGA       equ $%04X' % (RINGB, VBUF, RINGA))
     lab('player')
     for s in ('push ix', 'push iy', 'ld (savesp),sp',
+              'ld a,b', 'ld (jm1+1),a', 'ld a,c', 'ld (jm2+1),a', 'ld (jm3+1),a',     # B, C: joystick bits to ignore ($FF: there is none)
               'ld hl,$7000', 'ld de,$7001', 'ld bc,2047', 'ld (hl),%d' % BAR, 'ldir',
               'ld hl,RINGB', 'ld de,RINGB+1', 'ld bc,%d' % (NAUD - 1), 'ld (hl),%d' % lat(0, 0), 'ldir',
               'ld hl,RINGA', 'ld (segplay),hl', 'ld hl,RINGB', 'ld (segalt),hl',
@@ -153,9 +154,9 @@ def player(nframes):
     # ---- after the block: a key? the end? then wait for the next picture's field
     lab('tail')
     op('ld a,(LATCH)', 13); op('and $3F', 7); op('cp $3F', 7); op('jp nz,keyx', 10)
-    op('in a,($2C)', 11); op('and 15', 7); op('cp 15', 7); op('jp nz,keyx', 10)
-    op('in a,($2E)', 11); op('and $10', 7); op('jp z,keyx', 10)
-    op('in a,($2D)', 11); op('and $10', 7); op('jp z,keyx', 10)
+    op('in a,($2C)', 11); lab('jm1'); op('or $F0', 7); op('inc a', 4); op('jp nz,keyx', 10)
+    op('in a,($2E)', 11); lab('jm2'); op('or $EF', 7); op('inc a', 4); op('jp nz,keyx', 10)
+    op('in a,($2D)', 11); lab('jm3'); op('or $EF', 7); op('inc a', 4); op('jp nz,keyx', 10)
     op('ld hl,(fleft)', 16); op('dec hl', 6); op('ld (fleft),hl', 16); op('ld a,h', 4); op('or l', 4); op('jp z,done', 10)
     # (how many pairs of samples are left: a card that kept us waiting may make this picture last a field longer)
     op('ld hl,(segplay)', 16); op('ld de,%d' % (NAUD - 2), 10); op('add hl,de', 11); op('or a', 4); op('sbc hl,sp', 15)

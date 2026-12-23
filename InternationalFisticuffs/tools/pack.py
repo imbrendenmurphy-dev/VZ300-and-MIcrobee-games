@@ -179,7 +179,7 @@ def main():
     mp = map_screen()
     open(os.path.join(out, 'SCREENS.BIN'), 'wb').write(
         S.pack(S.select([(f, fr) for (f, fr, b) in built], F.FR)) + screen_bytes(mp) + S.pack(S.versus()) +
-        S.pack(S.versus('KO')) + S.pack(S.champion()) + S.pack(S.logo()))
+        S.pack(S.versus('KO')) + S.pack(S.champion()) + S.pack(S.logo()).ljust(2048, b'\0') + S.pack(S.controls()))
     open(os.path.join(out, 'PORT.BIN'), 'wb').write(S.port_part())
     open(os.path.join(out, 'TEXT.BIN'), 'wb').write(S.text_part([f for (f, fr, b) in built]))
     if prev:
@@ -205,13 +205,15 @@ def main():
     with open(os.path.join(out, 'MOVES.txt'), 'w') as fh:
         dn = {F.DN: 'DOWN', F.BK: 'BACK', F.FW: 'FORWARD'}
         fh.write('INTERNATIONAL FISTICUFFS!                                             VIBED BY BPM 2026\n\n'
-                 'A: light attack        B: heavy attack        A+B: signature move     UP + A+B: taunt\n'
+                 'PUNCH: joystick FIRE, or key F (player 2: ;)       KICK: joystick ARM, or key G (player 2: :)\n'
+                 'MOVE: joystick, or W A S D (player 2: I J K L)     RETURN: pause     Q: quit or back\n\n'
+                 'P+K (punch and kick together): signature move     UP + P+K: taunt\n'
                  'BLOCK: hold away from the other fighter (down and away for low attacks)\n'
-                 'THROW: close up, push towards or away and press B.  Away throws over the shoulder\n'
-                 'BREAK A THROW: press B as you are taken hold of\n'
-                 'FINISHER: when FINISH! shows, the two directions, then A+B\n\n')
+                 'THROW: close up, push towards or away and press KICK.  Away throws over the shoulder\n'
+                 'BREAK A THROW: press KICK as you are taken hold of\n'
+                 'FINISHER: when FINISH! shows, the two directions, then P+K\n\n')
         for (f, fr, b) in built:
-            fh.write('%-7s A+B: %-15s DOWN + A+B: %-15s FINISHER: %s, %s, A+B  (%s)\n' %
+            fh.write('%-7s P+K: %-15s DOWN + P+K: %-15s FINISHER: %s, %s, P+K  (%s)\n' %
                      (f['name'], f['specials'][0], f['specials'][1], dn[f['fin'][1]], dn[f['fin'][2]], f['fin'][0]))
 
 
