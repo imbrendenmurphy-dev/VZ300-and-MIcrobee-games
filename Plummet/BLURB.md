@@ -93,7 +93,7 @@ Roll into the dark mouth of the pipe at the end of each section. Red things are 
 
 **Updating?** Best times and progress live inside PLUMMET.DAT, so a new copy starts them afresh.
 
-**Real hardware:** played on a real VZ300. The last changes (the closer camera, the marble's shadow and meaner obstacles) were tested in the emulator.
+**Real hardware:** this version has been played on a real VZ300.
 
 *The pictures were captured in VZonPC. The computer was playing, and the game drew everything you see. The time on the best-times picture was set up for the camera.*
 
