@@ -1,0 +1,14 @@
+sdsave off
+sdstrict on
+sdspc 64
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+vz release/PLUMMET.VZ
+until play 4000
+frames 10
+prof 1
+frames 600
+profsave build/t/prof.txt

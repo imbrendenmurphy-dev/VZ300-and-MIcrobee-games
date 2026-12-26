@@ -1,0 +1,47 @@
+sdsave off
+sym build/main.sym
+sdspi 13
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+frames 60
+poke scbuf+8 5
+poke pick 0
+poke skip 2
+video build/promo/x0.vid
+tap J1FIRE 6
+until choose.l 600
+frames 40
+tap J1RIGHT 5
+frames 50
+tap J1RIGHT 5
+frames 50
+tap J1LEFT 5
+frames 20
+tap J1LEFT 5
+frames 40
+tap J1FIRE 6
+until play.good 600
+frames 40
+poke clock 240
+poke clock+1 4
+frames 60
+poke over 5
+until course_done 900
+frames 40
+until initials.l 300
+frames 20
+tap J1DOWN 5
+frames 12
+tap J1DOWN 5
+frames 40
+tap J1FIRE 6
+frames 10
+tap J1FIRE 6
+frames 10
+tap J1FIRE 6
+frames 300
+videoend

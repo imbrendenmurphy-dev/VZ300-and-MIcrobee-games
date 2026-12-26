@@ -1,0 +1,32 @@
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+crash
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+until guide 3000
+frames 300
+tap S 5
+until play.good 3000
+print S: the sound is off, on to the demonstration
+peek quietly 1
+poke democ 0
+until guide 9000
+frames 700
+screen build/t/gq.png 1
+print S again: the sound is on
+tap S 5
+until play.good 1500
+peek quietly 1
+poke democ 0
+until guide 9000
+frames 300
+tap J1FIRE 6
+until play.good 600
+print fire starts a game
+peek demo 1

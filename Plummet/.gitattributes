@@ -1,0 +1,6 @@
+*.VZ binary
+*.zip binary
+*.png binary
+*.gif binary
+*.bin binary
+*.sh text eol=lf

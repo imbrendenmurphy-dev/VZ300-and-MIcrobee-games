@@ -1,0 +1,50 @@
+joyif split
+sdspc 64
+sd build/promo/sd
+rom auto
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+sdsave off
+quiet
+wav build/promo/rec.wav
+video build/promo/rec.vid border
+frames 200
+type L
+frames 8
+type O
+frames 8
+type A
+frames 8
+type D
+frames 8
+type "
+frames 8
+type P
+frames 8
+type L
+frames 8
+type U
+frames 8
+type M
+frames 8
+type M
+frames 8
+type E
+frames 8
+type T
+frames 8
+type "
+frames 8
+frames 25
+type \r
+until film_table 3000
+until guide 6000
+until play 9000
+until title 9000
+until film_table 900
+frames 420
+videoend
+wavend
+snow
+sdhits

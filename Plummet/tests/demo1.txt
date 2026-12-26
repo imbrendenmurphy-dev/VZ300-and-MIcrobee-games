@@ -1,0 +1,31 @@
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+crash
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+poke democ 1
+until play 6000
+snowreset
+tmark nfields
+untilmem over 5 2400
+peek cursec 1
+until pipe 400
+untilmem riding 0 900
+until play.good 900
+untilmem over 5 2400
+peek cursec 1
+until pipe 400
+untilmem riding 0 900
+until play.good 900
+untilmem over 5 2400
+peek cursec 1
+tstats
+peek errors 1
+snow
+sdhits

@@ -1,0 +1,34 @@
+🔮 PLUMMET 🔮
+A marble, a very long way down, for the Dick Smith VZ300
+VIBED BY BPM 2026
+
+One marble. Six courses. Mind the beetles.
+
+Roll down ramps and round bowls, ride the belts, wade through goo, cross panes of glass that aren't always there, and get into the pipe before the clock runs out. Then the camera dives in after you and spits you out at the top of something worse.
+
+The solid world turns, swings and swoops around you 25 times a second, on a 3.5 MHz machine with four colours.
+
+⚪ FEATURES
+▪ Six courses in 18 sections, from The Steps to The Long Drop
+▪ A camera that closes in, swings round, and draws back for the big leaps
+▪ Pipe rides from every section to the next, without a cut
+▪ Half-pipes, bowls, domes, belts, lifts, flails, ice, goo and water
+▪ A marble that rolls, casts a shadow and goes chink
+▪ Five best times a course, and your progress, saved to the SD card
+▪ Joystick or keyboard
+
+💾 TECH SPECS
+▪ Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ 82,574 ray-traced pictures. Where the marble is picks the one you see
+▪ 25 pictures a second, about 50 KB a second off the card
+▪ Marble and shadow drawn live, movement worked out 100 times a second
+▪ Film sound: three speaker levels at about 31 kHz
+▪ 46 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 6,400 lines
+▪ Two files, 195.5 MB (a 17.7 MB download)
+
+Played on a real VZ300.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Plummet

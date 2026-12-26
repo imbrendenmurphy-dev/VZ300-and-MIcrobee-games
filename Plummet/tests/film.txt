@@ -1,0 +1,26 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+wav build/t/film.wav
+vz release/PLUMMET.VZ
+until film_table 1500
+snowreset
+frames 60
+shots build/t/f 6 57
+frames 400
+wavend
+snow
+until guide 2000
+until play 4000
+snow
+peek errors 1
+sdhits
+until play.good 300
+frames 60
+screen build/t/f8.png 1

@@ -1,0 +1,47 @@
+TITLE
+PLUMMET - a marble game for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+One marble. Six courses. Mind the beetles. A solid world that turns, swings and swoops around you 25 times a second, on a 3.5 MHz home computer with four colours.
+
+This is the attract sequence, straight from switching the machine on: the title, KNOW YOUR FLOORS (a short film about everything you can roll on, through or off), and the first demonstration, all of course 1, The Steps, pipe rides included. Then it's back round to the title. It's all one take, with no editing. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker. The demonstration isn't a film: it's the real game, playing back a recorded run.
+
+0:00 Switching on, and loading from the SD card
+0:12 The title
+0:36 KNOW YOUR FLOORS: slopes and belts
+0:46 Goo, water and hollows
+0:57 Ice, glass and bouncers
+1:09 Red floors, flails, lifts and pipes
+1:26 The Steps, section 1, and into the pipe
+1:44 Section 2: the beetle
+2:03 Section 3, home with 79 seconds to spare
+
+THE GAME
+• Six courses in 18 sections: The Steps, The Mill, The Swell, Glasshouse, Upside Down and The Long Drop
+• A camera that closes in where it's delicate, swings round as you go, and draws back for the big leaps
+• Pipe rides from every section to the next, without a cut
+• Half-pipes, bowls, domes, belts, lifts, flails, bouncers, ice, goo and water
+• Glass that comes and goes, slopes that pull you up, and beetles that shove
+• Five best times for every course, and your progress, saved to the SD card
+• Joystick or keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• The world: 82,574 ray-traced pictures of 2 KB, from 6,074 places along the camera's rail, and 16 times over where machinery is in view
+• Where the marble is picks the picture, and it's read from the card there and then: 25 a second, about 50 KB a second
+• Drawn live: the rolling marble (hidden behind whatever stands in front of it), its shadow, splashes and the panel
+• Movement: 100 steps a second, on slopes, curves, belts, ice and moving floors
+• Film sound: three speaker levels at about 31 kHz, played by the same loop that shows the pictures
+• 46 KB of RAM, including video RAM
+• 100% Z80 assembly, about 6,400 lines
+• Two files, 195.5 MB (a 17.7 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Plummet
+
+Recorded in the VZonPC emulator. The game has been played on a real VZ300.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #marble #homebrew

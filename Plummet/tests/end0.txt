@@ -1,0 +1,43 @@
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+crash
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+frames 60
+poke scbuf+8 5
+poke pick 0
+poke skip 2
+tap J1FIRE 6
+until choose.l 600
+frames 20
+tap J1FIRE 6
+until play.good 600
+frames 40
+poke over 5
+until course_done 900
+until initials.l 300
+frames 10
+tap J1FIRE 6
+frames 10
+tap J1FIRE 6
+frames 10
+tap J1FIRE 6
+snowreset
+tmark nfields
+untilmem riding 1 1200
+shots build/t/e0 5 42
+until play.good 600
+frames 40
+screen build/t/e0z.png 1
+tstats
+peek course 1
+peek cursec 1
+peek errors 1
+snow
+sdhits

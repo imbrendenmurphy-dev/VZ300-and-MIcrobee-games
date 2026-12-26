@@ -1,0 +1,35 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/PLUMMET.VZ
+until film_table 1500
+frames 20
+down J1FIRE
+until play.good 300
+up J1FIRE
+frames 10
+poke px+1 106
+poke py+1 158
+poke pz 0
+poke pz+1 28
+poke camn 40
+poke camn+1 1
+until update.swallow 100
+wav build/t/ride.wav
+snowreset
+tmark nfields
+shots build/t/r 24 11
+wavend
+until play.good 100
+tstats
+snow
+peek errors 1
+peek cursec 1
+peekw px
+sdhits

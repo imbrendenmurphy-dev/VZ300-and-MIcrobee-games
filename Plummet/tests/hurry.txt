@@ -1,0 +1,31 @@
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+crash
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+frames 60
+tap J1FIRE 6
+until play.good 600
+frames 60
+screen build/t/h0.png 1
+poke clock 5
+poke clock+1 2
+wav build/t/hurry.wav
+frames 40
+screen build/t/h1.png 1
+frames 10
+screen build/t/h2.png 1
+frames 410
+screen build/t/h3.png 1
+frames 14
+screen build/t/h4.png 1
+frames 100
+wavend
+screen build/t/h5.png 1
+peekw clock

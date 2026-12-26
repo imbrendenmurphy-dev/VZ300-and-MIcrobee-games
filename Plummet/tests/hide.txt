@@ -1,0 +1,119 @@
+sdsave off
+sym build/main.sym
+sdlat 6000 500
+sd release
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+frames 60
+tap J1FIRE 6
+until play.good 600
+frames 10
+poke px 204
+poke px+1 51
+poke py 0
+poke py+1 10
+poke pz 0
+poke pz+1 51
+poke vx 0
+poke vx+1 0
+poke vy 0
+poke vy+1 0
+poke vz 0
+poke vz+1 0
+frames 40
+peekw px
+peekw py
+peekw camn
+peek phase 1
+screen build/t/hide0.png 1
+poke px 204
+poke px+1 51
+poke py 0
+poke py+1 13
+poke pz 0
+poke pz+1 51
+poke vx 0
+poke vx+1 0
+poke vy 0
+poke vy+1 0
+poke vz 0
+poke vz+1 0
+frames 40
+peekw px
+peekw py
+peekw camn
+peek phase 1
+screen build/t/hide1.png 1
+poke px 204
+poke px+1 51
+poke py 0
+poke py+1 16
+poke pz 0
+poke pz+1 51
+poke vx 0
+poke vx+1 0
+poke vy 0
+poke vy+1 0
+poke vz 0
+poke vz+1 0
+frames 40
+peekw px
+peekw py
+peekw camn
+peek phase 1
+screen build/t/hide2.png 1
+poke px 204
+poke px+1 51
+poke py 204
+poke py+1 6
+poke pz 0
+poke pz+1 51
+poke vx 0
+poke vx+1 0
+poke vy 0
+poke vy+1 0
+poke vz 0
+poke vz+1 0
+frames 40
+peekw px
+peekw py
+peekw camn
+peek phase 1
+screen build/t/hide3.png 1
+poke px 204
+poke px+1 49
+poke py 0
+poke py+1 10
+poke pz 0
+poke pz+1 51
+poke vx 0
+poke vx+1 0
+poke vy 0
+poke vy+1 0
+poke vz 0
+poke vz+1 0
+frames 40
+peekw px
+peekw py
+peekw camn
+peek phase 1
+screen build/t/hide4.png 1
+poke px 204
+poke px+1 49
+poke py 0
+poke py+1 15
+poke pz 0
+poke pz+1 51
+poke vx 0
+poke vx+1 0
+poke vy 0
+poke vy+1 0
+poke vz 0
+poke vz+1 0
+frames 40
+peekw px
+peekw py
+peekw camn
+peek phase 1
+screen build/t/hide5.png 1

@@ -1,0 +1,17 @@
+sdsave off
+sym build/main.sym
+sdspi 13
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+poke democ 1
+poke s_press 255
+until play 6000
+until play.good 300
+video build/promo/c1.vid
+until title 9000
+videoend
+snow

@@ -1,0 +1,30 @@
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+crash
+sdspc 64
+sd release
+sdlat 6000 500
+joyif split
+vz release/PLUMMET.VZ
+until film_table 3000
+until guide 3000
+snowreset
+wav build/t/gv.wav
+frames 100
+shots build/t/ga 22 108
+wavend
+snow
+until play 3000
+print guide over: the demonstration
+until play.good 600
+until title 6000
+print title again
+until film_table 600
+frames 40
+screen build/t/gt.png 1
+until play 3000
+print the second time no guide
+peek errors 1
+sdhits
