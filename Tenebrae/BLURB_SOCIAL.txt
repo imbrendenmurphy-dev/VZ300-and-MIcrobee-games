@@ -8,6 +8,9 @@ The lord of the castle would not die. He lit fifteen candles, and while one of t
 
 Now she's awake. Run, climb and cut your way through ten wings, put the candles out, and when you can't go any further, ring the great bell: the whole castle turns over, and you land on what used to be the ceiling.
 
+🎬 NEW IN 1.8
+The opening, the story and all three endings are drawn anew: solid, moonlit scenes with a camera that flies through them. Put the last candle out, let it burn, or carry it away. Each ending is its own one-minute film, and worth playing for.
+
 🦇 FEATURES
 ▪ About 650 screens each way up, scrolling in every direction, no loading screens
 ▪ Fifty kinds of creature, and twelve guardians as big as the screen
@@ -15,15 +18,15 @@ Now she's awake. Run, climb and cut your way through ten wings, put the candles 
 ▪ Become a moth, smoke or a hound
 ▪ An owl who sells whetstones and gossip
 ▪ Coffins that save your game, and fly you to each other
-▪ Three endings, each its own film
-▪ A story told in full-screen film, with six-voice music from the VZ's own speaker
+▪ Three endings, one of which has to be earned
+▪ Over seven minutes of film, with six-voice music from the VZ's own speaker
 ▪ Joystick or keyboard
 
 💾 TECH SPECS
 ▪ Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
 ▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
 ▪ 25 pictures a second, the castle streamed off the SD card as you run
-▪ 19 MB of guardians and over seven minutes of film
+▪ 19 MB of guardians, streamed behind the live fights
 ▪ Film sound: three speaker levels, set about 19,000 times a second
 ▪ 62 KB of RAM, including video RAM
 ▪ 100% Z80 assembly, about 17,000 lines
@@ -31,7 +34,7 @@ Now she's awake. Run, climb and cut your way through ten wings, put the candles 
 
 Version 1.8 has been tested on a real VZ300.
 
-⚠️ The whole screen changes colour when you're hit and when the castle turns.
+⚠️ The whole screen changes colour when you're hit and when the castle turns, and the films have some flashes.
 
 Free download:
 https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Tenebrae

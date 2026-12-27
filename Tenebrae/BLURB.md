@@ -10,13 +10,23 @@ The lord of the castle would not die. He lit fifteen candles, and while one of t
 
 A hundred years on, the bell has rung, and Ilse is awake. Run, climb and cut your way through ten wings, put the candles out, and when you can't go any further, ring the great bell: the whole castle turns over, and you land on what used to be the ceiling.
 
-It's a big exploring game on a very small computer: about 650 screens each way up, scrolling in every direction, with no loading screens and guardians that fill the picture.
+It's a big exploring game on a very small computer: about 650 screens each way up, scrolling in every direction, with no loading screens and guardians that fill the picture. Around it runs a film: the camera skims the sea to the castle, falls down the great stair, and stops at a coffin lid that has begun to move.
 
 | | |
 |---|---|
 | ![The Organist](showcase/game_03_the_organist.png) | ![In the turned Clock Tower](showcase/game_14_the_clock_tower_turned.png) |
 | ![The Gargoyle](showcase/game_21_the_gargoyle.png) | ![Ring the bell, and it turns over](showcase/game_13_it_turns_over.png) |
 | ![The Last Waltz](showcase/game_06_the_last_waltz.png) | ![In front of the moon](showcase/game_18_in_front_of_the_moon.png) |
+
+## New in 1.8: the films
+The story and all three endings, and the opening around its guardians, have been drawn again from scratch, as solid, moonlit scenes with a camera that flies through them. They fill the screen above the caption line, at 25 pictures a second, with six-voice music.
+
+| | |
+|---|---|
+| ![A castle without a lord](showcase/attract_02_a_castle_without_a_lord.png) | ![All the way down, it is heard](showcase/attract_04_all_the_way_down.png) |
+| ![Ilse Varr has lain here long](showcase/attract_05_ilse_varr.png) | ![The lord and his fifteen candles](showcase/attract_11_fifteen_candles.png) |
+
+**Put the last candle out, let it burn, or carry it away.** Each choice has an ending of its own, about a minute long, with its own music and a last scene that keeps moving for as long as you care to look. There are no pictures of them here: they're worth playing for.
 
 ## The ten wings
 | | Who lives there | Who keeps a candle there |
@@ -41,8 +51,8 @@ It's a big exploring game on a very small computer: about 650 screens each way u
 - **The Librarian,** an owl who sells whetstones, a coat, a chart and gossip, and takes candle wax
 - **Coffins** heal you and save the game to the SD card. Beat the Organist, and you can fly from one you've used to any other
 - **A map** of every wing, and of the whole castle on one screen, both ways up: explore all 200%
-- **Three endings,** each a film of its own, about a minute long. One has to be earned
-- **A story told in film,** full screen, 25 pictures a second, with six-voice music and effects from the VZ's own speaker
+- **Three endings,** each a film of its own. One has to be earned
+- **Over seven minutes of film,** with music and effects from the VZ's own speaker
 - **Attract sequence** of four and a half minutes: the opening film, the story, the game played, the guardians, the shapes and a tour of the castle
 - **Joystick or keyboard,** and sound from the speaker, the cassette socket or both
 
@@ -57,7 +67,7 @@ It's a big exploring game on a very small computer: about 650 screens each way u
 | Scrolling | All directions. The land comes off the SD card while you run, in the gaps between pictures. Walking from one wing into the next takes 0.06 seconds |
 | Moving scenery | Every wall is painted four times, each a little different. When the card has nothing more urgent to do, visible pieces are swapped: clouds, cogs, banners, eyes in portraits |
 | Guardians | 19 MB of film, streamed behind the live fight. She, her weapon and the attacks' reach are the Z80's business |
-| Films | About 10,600 pictures, over seven minutes, 55 of the 56 picture rows, 25 a second at about 50 KB a second, while the same loop plays the sound |
+| Films | About 10,600 pictures, over seven minutes, 55 of the 56 picture rows, 25 a second at about 50 KB a second, while the same loop plays the sound. The new scenes were modelled, lit and drawn in advance on a PC; the VZ streams them |
 | Film sound | The speaker is set about 19,000 times a second, to one of three levels. Six voices of narrow pulses, tuned and timed to miss each other. The cassette socket has a stream of its own |
 | Music in the game | A tune for every wing, and another when it's turned over |
 | SD card | The game reads the card itself with multi-block reads, FAT16 or FAT32, broken-up files too |
