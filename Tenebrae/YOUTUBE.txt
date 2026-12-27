@@ -1,0 +1,56 @@
+TITLE
+TENEBRAE - a castle that turns over, for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+Fifteen candles. Twelve guardians. One bell. Ring it, and the whole castle turns over. TENEBRAE is a big exploring game for a 3.5 MHz home computer with four colours: ten wings, about 650 screens each way up, streamed off an SD card as you run.
+
+This is the whole attract sequence, straight from switching the machine on: the opening film, the story, the game being played, the bell, the twelve guardians, three of the fights, Ilse's other shapes and a tour of the castle, round to the title again. It's all one take, with no editing but the fade at the end. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker: six voices, played by the same loop that streams the pictures. The gameplay in it was filmed from the running game.
+
+⚠ PHOTOSENSITIVITY WARNING: the colours of the whole screen flip when the castle turns over (0:50, 2:35 to 2:45, 2:54) and among the guardians (3:24 to 3:31), and there are some brief flashes.
+
+0:00 Switching on, and loading from the SD card
+0:11 The opening film
+0:52 The title
+1:10 How it began
+1:54 The title again
+2:02 The game: ten wings to run through
+2:16 A lance? Duck!
+2:27 The castle, and what its bell does
+2:45 The turned castle
+2:54 The title once more
+3:02 The twelve guardians
+3:31 Three of the fights
+3:46 A moth, smoke and a hound
+4:00 A tour of eight wings
+4:25 And round to the title
+
+THE GAME
+• Ten wings to explore, both ways up, without loading screens
+• Fifty kinds of creature, and twelve guardians as big as the screen
+• Three weapons: sabre, pike and censer
+• A second jump, and three other shapes: moth, smoke and hound
+• The Librarian, an owl who sells whetstones and gossip for candle wax
+• Coffins that heal you, save your game and, later, carry you to each other
+• A map of the whole castle, both ways up
+• Three endings
+• Joystick or keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300, Z80A at 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• 25 pictures a second. The castle, 4096×1152 dots each way up, comes off the SD card while you run
+• Guardians: 19 MB of film, streamed behind the live fight
+• Films: about 9,400 pictures, about 50 KB a second, while the same loop plays the sound
+• Film sound: three speaker levels, set about 19,000 times a second, carrying six voices
+• 62 KB of RAM, including video RAM
+• 100% Z80 assembly, about 17,000 lines
+• Two files, 52 MB (an 8.4 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Tenebrae
+
+Recorded in the VZonPC emulator, version 1.7. Version 1.0 has been played on a real VZ300.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #metroidvania #homebrew
