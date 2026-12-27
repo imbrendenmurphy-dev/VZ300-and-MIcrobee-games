@@ -1,6 +1,6 @@
-# TENEBRAE 1.7
+# TENEBRAE 1.8
 
-For the VZ300 with BennVenn's SD card and 128K. 1.0 plays on a real VZ300; what is new since 1.1 has been tested in VZonPC only. The idea and the plan are in [CONCEPT.md](CONCEPT.md); the blurb, with pictures and tech specs, is in [BLURB.md](BLURB.md).
+For the VZ300 with BennVenn's SD card and 128K. 1.8 has been tested on a real VZ300. The idea and the plan are in [CONCEPT.md](CONCEPT.md); the blurb, with pictures and tech specs, is in [BLURB.md](BLURB.md).
 
 **Run it:** `VZonPC.exe release\TENEBRAE.VZ --sd release`. For the real card, copy `release\TENEBRAE.VZ` and `release\TENEBRAE.DAT` to it. If the game says `TENEBRAE.DAT: COPY IT AGAIN`, the file lies on the card in more than 341 scraps (never on a freshly formatted one): delete it there and copy it again, or format the card first. **Your saved game is inside `TENEBRAE.DAT`:** copying a new one over it loses the game. Rebuilding keeps the one in `release\`, and 1.3 reads games saved by 0.3 to 1.2. (Two great candles have moved to the Keep, from the turned Theatre and the turned Glasshouse: candle ends lie there now. A game that had them out already keeps its count, which stops at fourteen.)
 
@@ -25,6 +25,15 @@ For the VZ300 with BennVenn's SD card and 128K. 1.0 plays on a real VZ300; what 
 - **The Librarian** sits in the middle of the library, standing castle: `Q` in front of the desk. A whetstone (three times), a coat, a chart, powder for wings, and gossip, which is free.
 - **The map** shows a wing at a time, both ways up, and counts to 200%. You can look at any wing you have been in. **`W` shows the whole castle on one screen:** move the frame with `Q` `A` `M` `,`, and `W` again goes closer. What you have not seen stays dark. Red dashes are coffins, and with the Librarian's chart everything you have not taken yet blinks.
 - **Cracked walls** want something heavy. **Bars** let only smoke through. **Thorns**, low over the floor, let only the hound through.
+
+**New in 1.8: films worth winning for**
+
+- **The three endings are new from the first picture to the last:** about a minute each, in solid, lit, moving scenes, with music written to them, and each ends on a picture that keeps moving for as long as you look.
+- **The opening is new around the guardians' cuts**, which are as they were: the moon and the bats, the flight over the sea to the castle, the bell from underneath, the fall down the great stair, the lid, her eye, her face in the storm, and the castle turning over.
+- **How it began is new too,** picture by picture, with the same words. The castle under the title's name is the one from the films.
+- Nothing in the game itself has changed. The saved game lives inside `TENEBRAE.DAT`, so copying the new file onto the card replaces it with an empty one.
+
+![The opening in 1.8](concept/films-1.8.png)
 
 **New in 1.7: from coffin to coffin**
 
@@ -226,7 +235,9 @@ Every creature and guardian has been met by simulated people instead of a traine
 | `src/ov_sound.asm`, `tools/soundpage.py` | where the sound goes, and four things to hear |
 | `tools/opening.py`, `tools/demo.npz` | the opening, the title, the explaining films; the game, filmed by `tests/record.py` |
 | `tools/voices.py` | the sound page's last test: six voices, one after another, and their candles |
-| `tools/reels.py`, `tools/outside.py` | the films; the castle from outside |
+| `tools/legend.py`, `tools/endings.py` | the opening and how it began; the three endings. `py tools/legend.py intro:3` or `py tools/endings.py burn:2` draws a sheet of one scene |
+| `tools/ray.py`, `tools/keep3d.py`, `tools/nave3d.py`, `tools/ilse3d.py` | what they are drawn with: light on solid things; the castle, the nave, her head |
+| `tools/reels.py`, `tools/outside.py` | the hearse, the last candle; the castle from outside, around the map |
 | `src/ov_menu.asm`, `src/save.asm` | the map, the Librarian, saving; loaded when wanted |
 | `src/tester.asm`, `src/ov_test.asm` | the test room |
 | `tools/castle.py` | the plan: every wing's rooms, ledges, ways, things, coffins, bells, words |
@@ -258,6 +269,7 @@ All use `..\VZonPC\vzemu.exe`; pictures go to `build\t`. None takes much longer 
 | `tests/output.py [part ...]` | where the sound goes: the three pages, what comes out of the speaker and out of the tape socket, that it is remembered |
 | `tests/profile.py [slow / sc]` | is the speaker moved every 184 T?  Where not? (Run it after a change to `src/ov_show.asm`) |
 | `tests/story.py [part ...]` | the films, the title left alone, the fifteenth candle, the three endings, the last page |
+| `tests/endings.py` | films the three endings as the screen shows them; `py tools/promo.py index end_out 60` makes a sheet |
 | `tests/hound.py [part ...]` | the hound: where it lies, changing, running, biting, thorns, water, guardians, the bell, its speed in every wing; the whole castle's map |
 | `tests/moth.py` | speed while flying; menus with a slow card and no joystick interface |
 | `tests/fight.py [seed] [organist / escapement / lastwaltz / prompter / gardener / ossuary / drowned / cook / gargoyle / lord / portrait / index]` | the twelve guardians, five ways each; the Lord also with the levels she will have by then |

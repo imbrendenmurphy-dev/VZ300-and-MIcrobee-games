@@ -1,6 +1,6 @@
 # TENEBRAE
 ### A castle that turns over, for the Dick Smith VZ300
-*VIBED BY BPM 2026 · version 1.7*
+*VIBED BY BPM 2026 · version 1.8*
 
 ![TENEBRAE showcase](showcase/showcase.gif)
 
@@ -41,7 +41,7 @@ It's a big exploring game on a very small computer: about 650 screens each way u
 - **The Librarian,** an owl who sells whetstones, a coat, a chart and gossip, and takes candle wax
 - **Coffins** heal you and save the game to the SD card. Beat the Organist, and you can fly from one you've used to any other
 - **A map** of every wing, and of the whole castle on one screen, both ways up: explore all 200%
-- **Three endings.** One has to be earned
+- **Three endings,** each a film of its own, about a minute long. One has to be earned
 - **A story told in film,** full screen, 25 pictures a second, with six-voice music and effects from the VZ's own speaker
 - **Attract sequence** of four and a half minutes: the opening film, the story, the game played, the guardians, the shapes and a tour of the castle
 - **Joystick or keyboard,** and sound from the speaker, the cassette socket or both
@@ -57,13 +57,13 @@ It's a big exploring game on a very small computer: about 650 screens each way u
 | Scrolling | All directions. The land comes off the SD card while you run, in the gaps between pictures. Walking from one wing into the next takes 0.06 seconds |
 | Moving scenery | Every wall is painted four times, each a little different. When the card has nothing more urgent to do, visible pieces are swapped: clouds, cogs, banners, eyes in portraits |
 | Guardians | 19 MB of film, streamed behind the live fight. She, her weapon and the attacks' reach are the Z80's business |
-| Films | About 9,400 pictures, over six minutes, 55 of the 56 picture rows, 25 a second at about 50 KB a second, while the same loop plays the sound |
+| Films | About 10,600 pictures, over seven minutes, 55 of the 56 picture rows, 25 a second at about 50 KB a second, while the same loop plays the sound |
 | Film sound | The speaker is set about 19,000 times a second, to one of three levels. Six voices of narrow pulses, tuned and timed to miss each other. The cassette socket has a stream of its own |
 | Music in the game | A tune for every wing, and another when it's turned over |
 | SD card | The game reads the card itself with multi-block reads, FAT16 or FAT32, broken-up files too |
 | Saving | Two copies, written in turn inside the game's own data file, so a power cut can't cost you both. The card's directory and FAT are never written |
-| Code | 100% Z80 assembly, about 17,000 lines, plus about 6,000 lines of Python that paint, film and score the game |
-| Files | `TENEBRAE.VZ` (502 bytes, the starter) and `TENEBRAE.DAT` (52 MB, everything else). The download is 8.4 MB |
+| Code | 100% Z80 assembly, about 17,000 lines, plus about 6,800 lines of Python that paint, film and score the game |
+| Files | `TENEBRAE.VZ` (502 bytes, the starter) and `TENEBRAE.DAT` (54 MB, everything else). The download is 11 MB |
 | Testing | A program proves that the game can be finished, whatever order you find things in, and that nobody can be trapped. Another plays it from beginning to end with keys alone, not very well: about half an hour and a handful of deaths. It knows the way. You'll need longer |
 
 ## RAM used
@@ -96,7 +96,7 @@ A guard with a lance? Duck, and strike when the lance is on the floor. And if yo
 
 **Updating?** The saved game lives inside TENEBRAE.DAT, so a new copy starts afresh.
 
-**Real hardware:** version 1.0 was played on a real VZ300. Everything since then, the new films and sound included, has been tested in the VZonPC emulator.
+**Real hardware:** version 1.8 has been tested on a real VZ300.
 
 **Photosensitivity:** the colours of the whole screen flip when you're hit and when the castle turns over, and the films have some flashes.
 

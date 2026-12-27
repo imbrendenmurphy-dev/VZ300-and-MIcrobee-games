@@ -81,12 +81,29 @@ def shapes(s, t0, n, at): tune(s, t0, n, ROAD, 'wings', -2, max(2, round(n / 45)
 def guardians(s, t0, n, at): tune(s, t0, n, TOCCATA, 'toccata', 0, n // 40)
 def fights(s, t0, n, at): tune(s, t0, n, TOCCATA[4:] + TOCCATA[:4], 'toccata', 2, max(2, round(n / 40)))
 def wings(s, t0, n, at): k = n // 40; [tune(s, at(40 * i), 40, [WINGS[i % 4]], 'wings', (0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 3, 3, 5, 5, 5, 5)[i % 16]) for i in range(k)]
+MARCH2 = [('Fm', 'Ab5:4 F5:4 C5:4 F5:2 Ab5:2'), ('Cm', 'G5:4 Eb5:4 C5:4 D5:2 Eb5:2'), ('G7', 'F5:4 D5:4 B4:4 D5:2 F5:2'), ('Cm', 'Eb5:4 D5:4 C5:6 r:2')]
+LEAP = [('GM', 'B4:4 D5:4 G5:8'), ('CM', 'E5:4 G5:4 C6:8'), ('DM', 'A5:6 F#5:2 D5:8')]
+LAST = 384                                                                                 # the last page goes round (endings.py, PAGE)
 def out(s, t0, n, at):
-    k = n - 384; s.pad(at(0), 74 * P, (50, 57, 62, 65), .18); s.organ(at(0), 70 * P, 62, .16, 5); s.wind(at(80), 140 * P, .16)
-    for q in (225, 270, 310, 340, 365, 385): s.boom(at(q), .5, .5)
-    tune(s, at(440), k - 440, DAWN, 'dawn', 0, 4, 1); tune(s, at(k), 384, DAWN, 'dawn')
-def burn(s, t0, n, at): k = n - 312; tune(s, t0, 160, MARCH, 'march', 0, 3, 1); tune(s, at(160), k - 160, MARCH, 'march', 0, 8); tune(s, at(k), 312, MARCH, 'march', 0, 6)
-def carry(s, t0, n, at): k = n - 384; tune(s, t0, 305, LAMENT, 'lament', 3, 4); tune(s, at(305), 150, TOCCATA, 'toccata', 0, 4); tune(s, at(455), k - 455, ROAD, 'road', 0, 5); tune(s, at(k), 384, ROAD, 'road')
+    """to the picture: tools/endings.py, CUTS3"""
+    k = n - LAST; s.pad(at(0), 106 * P, (50, 57, 62, 65), .15); [s.organ(at(q), d * P, m - 12, .17, 5) for q, d, m in ((8, 22, 69), (32, 12, 74), (46, 12, 72), (60, 40, 69), (104, 30, 70), (136, 34, 69))]
+    for q in (4, 34, 64, 94, 122, 146): s.kick(at(q), .3); s.kick(at(q + 6), .22)            # a heart, and then none
+    s.pad(at(108), 62 * P, (45, 57, 61, 64), .14); s.noise(6, 0, at(158), 15 * P, 900, 2600, lambda q: .34 * np.sin(np.pi * np.clip(q / (15 * P), 0, 1))); s.wind(at(178), 34 * P, .13)
+    tune(s, at(215), 135, [('Dm', 'A5:8 F5:8'), ('Gm', 'D5:8 Bb4:8'), ('A7', 'C#5:8 A4:8')], 'lament', 0, 3, 1); [s.toll(at(q), m, .55, 1.6) for q, m in ((217, 38), (262, 38), (307, 38))]     # the windows go
+    tune(s, at(350), 229, over(LAMENT[:4]), 'dawn', 0, 4, 1); [s.bell(at(358 + 26 * i), (62, 66, 69, 74, 66, 69, 74, 78)[i], .16) for i in range(8)]                  # they are let go
+    s.whale(at(585), 1.2, 45, 38, .3); tune(s, at(613), 132, TOCCATA[4:8], 'toccata', 0, 4); s.thunder(at(745), .6, 1.7); s.wind(at(752), 40 * P, .15)                                           # and it falls
+    s.pad(at(794), 104 * P, (38, 50, 57, 62), .14); [s.organ(at(q), 24 * P, m, .12, 4) for q, m in ((812, 57), (836, 53), (860, 50))]; s.pad(at(902), 42 * P, (50, 57, 62, 66), .17); rise(s, at(916), 28 * P, 50, 74, .12)
+    tune(s, at(944), k - 944, DAWN, 'dawn', 0, 4, 1); tune(s, at(k), LAST, DAWN, 'dawn')
+def burn(s, t0, n, at):
+    k = n - LAST; s.pad(at(0), 56 * P, (48, 55, 60, 63), .13); [s.pluck(at(4 + 7 * i), (60, 63, 67, 72, 67, 63, 60, 55)[i], .16) for i in range(8)]; s.whale(at(60), 1.6, 48, 36, .4); tune(s, at(67), 48, MARCH[:1], 'march', 0, 1, 1)
+    tune(s, at(115), 190, MARCH, 'march', 0, 4); rise(s, at(306), 58 * P, 36, 60, .3); s.pad(at(306), 58 * P, (48, 55, 60), .10)                                             # up the nave; the crown
+    s.toll(at(365), 36, 1., 2.4); [s.organ(at(379 + 2 * i), (430 - 379 - 2 * i) * P, m, .17, 5 + .1 * i, i % 2) for i, m in enumerate((48, 55, 60, 63, 67))]; [s.kick(at(q), .4) for q in (391, 404, 417)]
+    tune(s, at(430), 156, TOCCATA[:3], 'toccata', -2, 3); tune(s, at(586), 202, TOCCATA[4:8] + TOCCATA[3:4], 'toccata', -2, 5); [s.thunder(at(q), .8, 1.3) for q in (610, 691, 743)]              # the court; the sea lets go
+    rise(s, at(788), 46 * P, 40, 72, .3); s.wind(at(788), 48 * P, .2); tune(s, at(838), k - 838, [('Cm', 'C5:8 G4:8'), ('G7', 'Ab4:4 G4:12')], 'march', 0, 2, 1); tune(s, at(k), LAST, MARCH + MARCH2, 'march')
+def carry(s, t0, n, at):
+    k = n - LAST; tune(s, t0, 120, over(VESPERS)[:3], 'lament', 0, 3, 1); s.pad(at(120), 92 * P, (50, 55, 59, 62), .12); [s.bell(at(124 + 7 * i), (67, 71, 74, 79, 74, 71, 74, 79, 83, 79, 74, 79)[i] - 12, .17) for i in range(12)]      # a small light
+    tune(s, at(215), 200, HUNT[:4] + TOCCATA[7:8], 'hunt', 0, 5); s.boom(at(414), .7, .9); s.wind(at(424), 40 * P, .14); tune(s, at(424), 141, LEAP, 'dawn', 0, 3)                             # run; and nothing underneath
+    tune(s, at(565), 135, LAMENT[4:7], 'lament', 0, 3, 1); tune(s, at(700), 92, ROAD, 'road', 0, 2, 1); tune(s, at(792), 92, ROAD[2:4], 'road', 0, 2); tune(s, at(884), k - 884, ROAD[4:7], 'road', 0, 3, 1); tune(s, at(k), LAST, ROAD, 'road')
 # ------------------------------------------------------------------------------------------------ what the pictures sound like: the game's own effects (F_ in main.asm), as this voice says them
 FX = {1: lambda s, t: s.hat(t, .07), 2: lambda s, t: s.shot(t, .2), 3: lambda s, t: (s.kick(t, .4), s.pluck(t + .04, 64, .2, 6.5)), 4: lambda s, t: s.boom(t, .3, .2), 5: lambda s, t: [s.bell(t + .07 * i, m, .3) for i, m in enumerate((62, 66, 69, 74))], 6: lambda s, t: s.boom(t, .4, .3), 7: lambda s, t: s.tone(6.4, 1, t, .11, lambda q: 220 + 1500 * q, fall(.3, .12, .06)),
     8: lambda s, t: s.boom(t, .15, .1), 9: lambda s, t: s.boom(t, .6, .6), 10: lambda s, t: s.kick(t, .3), 11: lambda s, t: s.boom(t, .3, .3), 12: lambda s, t: [s.hat(t + .05 * i, .1) for i in range(5)], 14: lambda s, t: s.toll(t, 50, .5, .9), 15: lambda s, t: s.pluck(t, 71, .2, 6.5), 16: lambda s, t: s.pluck(t, 69, .3, 7), 17: lambda s, t: s.shot(t, .25), 18: lambda s, t: s.pluck(t, 72, .2, 5),
@@ -97,7 +114,7 @@ def play(parts, cues):
     s = Tape(sum(n for _, n in parts)); a = 0
     for f, n in parts: t0 = a * P; s.root = 38; globals()[f](s, t0, n, lambda q, t0=t0: t0 + q * P); a += n
     s.root = 38; [FX[k](s, q * P) for q, k in cues if k in FX]; return s
-LENGTHS = dict(intro=1080, title=399, title2=201, story=1095, keep=360, lesson=270, bell=411, turned=270, shapes=360, guardians=720, fights=360, wings=640, out=1064, burn=872, carry=1103)
+LENGTHS = dict(intro=1080, title=399, title2=201, story=1095, keep=360, lesson=270, bell=411, turned=270, shapes=360, guardians=720, fights=360, wings=640, out=1488, burn=1332, carry=1398)
 if __name__ == '__main__':
     os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     for n in sys.argv[1:] or LENGTHS:

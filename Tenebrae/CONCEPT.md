@@ -228,3 +228,4 @@ The walls are painted four times over, each a little different. When the card ha
 11. ~~**1.5:** every creature and guardian measured against simulated human players, and made fair without rewarding button mashing~~: done.
 12. ~~**1.6:** chains that can be seen, and climbed with up alone~~: done.
 13. ~~**1.7:** travel between used coffins, once the Organist is beaten~~: done.
+14. ~~**1.8:** the endings, the opening and how it began drawn anew, with solid things and light~~: done.

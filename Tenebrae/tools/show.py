@@ -26,7 +26,7 @@ ROUND = [
     ('fights', [(0, 'EACH OF THEM KEEPS A CANDLE'), (120, 'EACH OF THEM HAS A WEAK MOMENT'), (240, 'AND SHE HAS A SABRE')]),
     ('shapes', [(0, 'A MOTH, OVER ANY WALL'), (120, 'SMOKE, BETWEEN THE BARS'), (240, 'A HOUND, UNDER THE THORNS')]),
     ('wings', [(80 * i, s) for i, s in enumerate(['THE CLOCK TOWER', 'THE BALLROOM', 'THE THEATRE', 'THE GLASSHOUSE', 'THE CATACOMBS', 'THE CISTERN', 'THE KITCHENS', 'THE OUTER WALL'])])]
-ENDS = [('out', 384), ('burn', 312), ('carry', 384)]                                        # how long the last page's music is (tools/opening.py, PAGE)
+ENDS = [('out', 384), ('burn', 384), ('carry', 384)]                                        # how long the last page is (tools/endings.py, PAGE)
 TITLE = c32('PRESS FIRE        O: SOUND'); MENU = ['   NEW GAME > CONTINUE O: SOUND ', ' > NEW GAME   CONTINUE O: SOUND ']; NUMBERS = 'LEVEL     THINGS    OF %d     %% '
 from voices import WORDS as TESTS
 def letters(s): assert len(s) == 32, s; return np.array([GL.index(c) for c in s], np.uint8)
@@ -74,13 +74,17 @@ def strips():
         at.setdefault(n, a); im.append(f[0]); css.append(f[1]); cues += [(a + i, int(k)) for i, k in enumerate(f[2]) if k]; w += [(a + i, s) for i, s in (q or [(0, ' ')] + OP.lines('prologue'))]; parts.append((n, len(f[2]))); a += len(f[2])
     im = np.concatenate(im); L.append(('round', parts, cues, at['title'])); V.append((im, np.concatenate(css), np.zeros(len(im), int), *panel(len(im), w), at['title']))
     for n, k in ENDS:
-        im, css, fx = film(n); m = len(fx) - k; kind, say = panel(len(im), [(0, ' ')] + OP.lines(n)); page = OP.CUTS[n][-1][2].split('|')[:-1]; a = m; kind[a:] = 2; i = 0
+        im, css, fx = film(n); m = len(fx) - k; kind, say = panel(len(im), [(0, ' ')] + OP.lines(n)); page = OP.E3.ENDS3[n]; a = m; kind[a:] = 2; i = 0
         for j, s in enumerate(page): kind[a + j * 64:a + j * 64 + 64] = 1; say[a + j * 64:a + j * 64 + 64] = letters(c32(s))      # its two lines; her numbers; how one gets away
         z = len(im) - 64; kind[z:] = 1; say[z:] = letters(c32('SPACE: TITLE')); L.append((n, [(n, len(fx))], [(i, int(q)) for i, q in enumerate(fx) if q and i < m], m)); V.append((im, css, np.arange(len(im)) >= a, kind, say, a))
     im, css, fx = film('test'); L.append(('test', [('test', len(fx))], [], None)); V.append((im, css, np.zeros(len(im), int), *panel(len(im), TESTS), None)); return L, V, at
 def everything():
     """-> all units; the strips as ov_show.asm knows them: from where, how many, where the end goes on, how many from there, what kind, its colours"""
-    if not os.path.exists('build/opening.npz') or os.path.getmtime('build/opening.npz') < max(os.path.getmtime('tools/%s.py' % q) for q in ('opening', 'reels', 'outside', 'pages', 'logo', 'voices')): import subprocess; subprocess.check_call([sys.executable, 'tools/opening.py'])
+    import subprocess; f = 'build/opening.npz'; new = lambda *q: not os.path.exists(f) or os.path.getmtime(f) < max(os.path.getmtime('tools/%s.py' % z) for z in q)
+    if new('opening', 'reels', 'outside', 'pages', 'logo', 'voices'): subprocess.check_call([sys.executable, 'tools/opening.py'])
+    else:                                                                                   # (only what is drawn there)
+        few = ('out burn carry ' if new('endings', 'ray', 'keep3d', 'ilse3d', 'nave3d') else '') + ('intro title title2 story' if new('legend', 'ray', 'keep3d', 'ilse3d', 'nave3d') else '')
+        if few: subprocess.check_call([sys.executable, 'tools/opening.py', *few.split()])
     L, V, at = strips()
     with Pool(4) as p: cod = p.map(sound, L, 1)
     o = b''; G = []; t = 0

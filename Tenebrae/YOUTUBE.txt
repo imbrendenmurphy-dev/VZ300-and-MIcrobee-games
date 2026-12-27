@@ -32,7 +32,7 @@ THE GAME
 • The Librarian, an owl who sells whetstones and gossip for candle wax
 • Coffins that heal you, save your game and, later, carry you to each other
 • A map of the whole castle, both ways up
-• Three endings
+• Three endings, each its own film
 • Joystick or keyboard
 
 TECH SPECS
@@ -40,16 +40,16 @@ TECH SPECS
 • Display: standard MC6847, 128×64 in 4 colours, no hardware mods
 • 25 pictures a second. The castle, 4096×1152 dots each way up, comes off the SD card while you run
 • Guardians: 19 MB of film, streamed behind the live fight
-• Films: about 9,400 pictures, about 50 KB a second, while the same loop plays the sound
+• Films: about 10,600 pictures, about 50 KB a second, while the same loop plays the sound
 • Film sound: three speaker levels, set about 19,000 times a second, carrying six voices
 • 62 KB of RAM, including video RAM
 • 100% Z80 assembly, about 17,000 lines
-• Two files, 52 MB (an 8.4 MB download)
+• Two files, 54 MB (an 11 MB download)
 
 DOWNLOAD (free)
 https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Tenebrae
 
-Recorded in the VZonPC emulator, version 1.7. Version 1.0 has been played on a real VZ300.
+Version 1.8, tested on a real VZ300. This video was recorded in the VZonPC emulator.
 
 VIBED BY BPM 2026
 

@@ -9,7 +9,7 @@ def at(z, n, k=1): return z.peek('$%X' % SY[n], k)
 def low(v): X = np.fft.rfft(v); f = np.fft.rfftfreq(len(v), 1 / S.FS); return np.fft.irfft(X * ((f < 3000) & (f > 90)), len(v))
 LOCK = threading.Lock()
 @functools.lru_cache(None)
-def made_(strip): y = np.load(max(glob.glob('build/snd_%s_*.npy' % strip), key=os.path.getmtime)) % 3 - 1.; k = {'out': 384, 'burn': 312, 'carry': 384}.get(strip); y = np.concatenate([y, y[-k * 768:] if k else y[:0]]); y = low(y[:len(y) // 2 * 2]); L = 1 << int(np.ceil(np.log2(len(y) + 20000))); return y, L, np.fft.rfft(y, L)
+def made_(strip): y = np.load(max(glob.glob('build/snd_%s_*.npy' % strip), key=os.path.getmtime)) % 3 - 1.; k = {'out': 384, 'burn': 384, 'carry': 384}.get(strip); y = np.concatenate([y, y[-k * 768:] if k else y[:0]]); y = low(y[:len(y) // 2 * 2]); L = 1 << int(np.ceil(np.log2(len(y) + 20000))); return y, L, np.fft.rfft(y, L)
 def made(strip):
     """what the speaker is given, 90 to 3000 Hz, and (its last page goes on once more)"""
     with LOCK: return made_(strip)
@@ -36,7 +36,7 @@ def sheet(p):
     z.p.kill(); return o
 if __name__ == '__main__':
     w = sys.argv[1:] or ['sound', 'sheet']; J = []      # ('sound 1/2', 'sound 2/2': half of them each)
-    if 'sound' in w: J += [('plain', 'round', t) for t in (3, 26, 46, 120, 200, 240)] + [('pieces', 'round', t) for t in (12, 90)] + [('slow', 'round', t) for t in (12, 90)] + [('sc', 'round', 30)] + [('plain', n, t) for n, t in (('out', 40), ('burn', 8), ('carry', 42), ('test', 9), ('test', 24))] + [('slow', 'test', 30)]
+    if 'sound' in w: J += [('plain', 'round', t) for t in (3, 26, 46, 120, 200, 240)] + [('pieces', 'round', t) for t in (12, 90)] + [('slow', 'round', t) for t in (12, 90)] + [('sc', 'round', 30)] + [('plain', n, t) for n, t in (('out', 25), ('out', 48), ('burn', 9), ('burn', 24), ('carry', 11), ('carry', 44), ('test', 9), ('test', 24))] + [('slow', 'test', 30)]
     J = J[int(w[1][0]) - 1::2] if len(w) > 1 and '/' in w[1] else J
     with ThreadPoolExecutor(5) as ex:
         a = [ex.submit(sound, q) for q in J]; b = [ex.submit(sheet, (t, 11, 4)) for t in range(0, 264, 44)] if 'sheet' in w else []

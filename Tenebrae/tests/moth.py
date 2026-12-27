@@ -16,7 +16,7 @@ def slow(extra):
     z = bot.VZ(*extra); z.begin(); z('frames 60'); z.tap('F', 6, 60); z('sdwbusy 900000'); z.put(700, 176); z('frames 60'); z.tap('F', 6, 60); z.goto(736); n = 0
     while not z.peek('noticet')[0] and n < 200: z('frames 2'); n += 1
     z('frames 30'); z('tap E 4'); m = 0
-    t = z('until controls 200').strip(); z('frames 60'); z.shot('slow'); z('tap E 4'); z('frames 60'); x = z.word('hx'); z.step('R', 16); o = '%s: coffin %d fields, wax %d, she runs on %s, errors %d' % (extra, n * 2, z.word('wax'), z.word('hx') > x, z.peek('errors')[0]); z.p.kill(); return o
+    t = z('until controls 200').strip(); z('frames 60'); z.shot('slow%d' % len(extra) + extra[-1][-4:].strip()); z('tap E 4'); z('frames 60'); x = z.word('hx'); z.step('R', 16); o = '%s: coffin %d fields, wax %d, she runs on %s, errors %d' % (extra, n * 2, z.word('wax'), z.word('hx') > x, z.peek('errors')[0]); z.p.kill(); return o
 if __name__ == '__main__':
     with ThreadPoolExecutor(6) as p:
         a = [p.submit(fly, q) for q in P] + [p.submit(slow, e) for e in (('sdlat 12000 900', 'sdfrag 5', 'joyif noise'), ('sdlat 6000 500', 'joyif bus'), ('sdtype sc', 'sdspc 8', 'joyif zeros'))]
