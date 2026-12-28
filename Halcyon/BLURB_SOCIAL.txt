@@ -29,7 +29,7 @@ Sail to 25 places. Tie five knots under five islands. Then the sea goes out alto
 ▪ 100% Z80 assembly, about 13,000 lines
 ▪ Two files, 172 MB (a 21 MB download)
 
-Played on a real VZ300 all through its making.
+Version 1.0 has been tested on a real VZ300.
 
 ⚠️ The films have quick changes of colour and some brief flashes.
 

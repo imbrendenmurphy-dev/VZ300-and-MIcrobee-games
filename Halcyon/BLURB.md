@@ -97,7 +97,7 @@ Unpack [release/HALCYON-sd.zip](release/HALCYON-sd.zip), copy **HALCYON.VZ** and
 
 **Updating?** The saved game lives inside HALCYON.DAT, so a new copy starts afresh.
 
-**Real hardware:** played on a real VZ300 all through its making, up to version 0.9.19. Version 1.0 adds the conch in Merrin's hands and the rings of its song, tested in the emulator. It runs as a VZ200 there too, but no real VZ200 has tried it yet.
+**Real hardware:** version 1.0 has been tested on a real VZ300. It runs as a VZ200 in the emulator too, but no real VZ200 has tried it yet.
 
 **Photosensitivity:** the films have quick cuts between colour sets and some brief flashes, and the lighthouse flashes at night.
 

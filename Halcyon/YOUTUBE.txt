@@ -42,7 +42,7 @@ TECH SPECS
 DOWNLOAD (free)
 https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Halcyon
 
-Version 1.0. This video was recorded in the VZonPC emulator. The game has been played on a real VZ300.
+Version 1.0, tested on a real VZ300. This video was recorded in the VZonPC emulator.
 
 VIBED BY BPM 2026
 

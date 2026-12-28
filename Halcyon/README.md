@@ -8,7 +8,7 @@ What it is in short, with pictures and tech specs: [BLURB.md](BLURB.md).
 
 For the VZ300 / VZ200 with BennVenn's SD loader and 128K. What it is and why: [CONCEPT.md](CONCEPT.md). 25 places, five drowned dungeons, the Long Ebb, two endings, and everything that runs before you press a key.
 
-**Tested on a real VZ300 up to 0.9.19.** What 1.0 adds (the conch in Merrin's hands, and the rings of its song) has been tested in the VZonPC emulator, as a VZ300 and as a VZ200.
+**Version 1.0 has been tested on a real VZ300.** It runs as a VZ200 in the VZonPC emulator too, but no real VZ200 has tried it yet.
 
 Unpack `release/HALCYON-sd.zip` onto the card (`HALCYON.VZ` and `HALCYON.DAT` in one folder, 170 MB) and run `HALCYON.VZ`. In VZonPC: `..\VZonPC\VZonPC.exe release\HALCYON.VZ --sd release`
 
