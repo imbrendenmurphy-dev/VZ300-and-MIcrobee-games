@@ -53,7 +53,7 @@ Each has a guardian who can't be hurt until you find out why. The game tells you
 | Required | BennVenn SD loader with 128K SRAM. A joystick is optional |
 | Display | Standard MC6847, 128 × 64 bitmap, 4 colours, both colour sets. No hardware mods |
 | Speed | 25 pictures a second |
-| The sea | A world of 25 places. Each is drawn from 32 sides and at 32 distances, about 800 KB apiece, streamed as you sail round it. 25 MB in all |
+| The sea | A world of 25 places. Each is drawn from 32 sides and at 32 distances, about 1 MB apiece, streamed as you sail round it. 25 MB in all |
 | The land | 49 areas, islands and rooms, scrolling in every direction. Each has two paintings, the islands four: high and low water, day and night |
 | The conch | Its rings are drawn while it sounds, in the 25 thousandths of a second where the next note is plucked |
 | Films | 72 clips, 522 seconds, full screen, 25 pictures a second, straight off the card at about 90 KB a second |
@@ -81,6 +81,48 @@ Each has a guardian who can't be hurt until you find out why. The game tells you
 While a film runs, its player takes over most of this.
 
 VZDOS isn't needed once the game has started.
+
+## How it works
+**The game never fits in memory, and never tries to.** The Z80 code comes off the card too, a piece at a time as it is needed. It isn't streamed continuously, as the pictures and sound of the films are: a piece is read into RAM, then runs from there.
+
+**The code comes in three layers:**
+- **Three main programs** of up to 8 KB take turns at `$4000`: the sea, the land, and fishing with the maps. To change over, a 468-byte loader goes into the picture buffer at `$6000`, reads the next program over the old one and jumps to it. The state of the game waits at `$7A00` meanwhile
+- **A pack for each of the 49 areas,** up to 4 KB at `$A800`: its people, its creatures, its guardian and its rules. The Bailiff's code is in memory only while you are in his room. The title menu is a pack as well
+- **The film player,** 17 KB of code, which loads over the game's drawings and code from `$8000` up. The program at `$4000` stays, and fetches the rest again when the film ends
+
+**Bank switching is a separate thing.** The SD loader's RAM has two banks that share the addresses from `$B800` up (from `$9000` on a VZ200), and port `$37` chooses between them. The game keeps only pictures in the second bank, never code. Whatever is in either bank came off the card first.
+
+### What the little starter does
+`HALCYON.VZ` is 501 bytes, so that it fits in one 512-byte sector of the card.
+1. VZDOS loads it at `$7B00`. It asks VZDOS to find `HALCYON.DAT`
+2. VZDOS keeps only the low 24 bits of the sector number, which reaches 8 GB into a card. The starter works out the missing top byte by reading sectors until one matches
+3. It reads the start-up program (1,705 bytes) from the front of `HALCYON.DAT` to `$8000`, by itself, checks its sum and runs it
+4. The start-up program shows LOADING, takes over the memory VZDOS was using, and follows the card's FAT once to list where every piece of the file lies (up to 341 pieces)
+5. It loads the first main program at `$4000`, checks that it belongs to the same version, and starts it
+
+From then on the game turns a place in the file straight into a sector on the card. It never looks up a file name or the FAT again.
+
+### What is in HALCYON.DAT
+One file of 167,648 KB, with everything at a fixed place in it. There are no files inside, only sector numbers that the build gave to the code.
+
+| What | KB |
+|---|---|
+| Marker and start-up program | 4 |
+| The sea program, the loader that swaps programs, and a pattern to find the fastest reliable way to read the card | 12 |
+| The land program, its drawings, and Merrin | 20 |
+| Everything anybody says | 64 |
+| The sea's drawings, sky and water, by day and by night | 72 |
+| Tunes and their player | 16 |
+| The 49 area packs | 196 |
+| Title menu, title picture, saving code and the saved game | 10 |
+| Fishing and the maps: program, drawings and pictures | 72 |
+| The film player | 20 |
+| The view of the world from the lighthouse | 200 |
+| 148 paintings of the land, 32 KB each | 4,736 |
+| 25 places seen from the sea, 992 KB each | 24,800 |
+| The films, with three soundtracks | 137,426 |
+
+So films are 82% of the file, and all the code together is well under 1%.
 
 ## Play it
 Unpack [release/HALCYON-sd.zip](release/HALCYON-sd.zip), copy **HALCYON.VZ** and **HALCYON.DAT** into one folder on the SD card and run HALCYON.VZ. If it says COPY IT AGAIN, the card is too scattered: a freshly formatted one will do.
