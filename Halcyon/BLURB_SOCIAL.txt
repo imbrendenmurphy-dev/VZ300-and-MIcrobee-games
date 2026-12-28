@@ -1,0 +1,37 @@
+🐚 HALCYON: THE LONG EBB 🌊
+A sea to sail and an ebb to walk, for the Dick Smith VZ300 and VZ200
+VIBED BY BPM 2026
+
+The moon is tied to the sea. Somebody is untying it.
+
+Your grandad went to look. His hat came back. Now there is only you: Merrin, with a small red boat, a kingfisher called Tuppence and a conch that smells of Grandad and fish. Blow it and the sea goes out: reefs become roads, wrecks lie dry, caves stand open. Blow it again and it comes back.
+
+Sail to 25 places. Tie five knots under five islands. Then the sea goes out altogether, and you walk.
+
+⛵ FEATURES
+▪ Sail with the wind: chain the gusts, leap off the swells
+▪ Every island painted for high and low water, by day and by night
+▪ Conch songs that turn the tide, bring the night or take you home, with rings spreading over the picture
+▪ Five drowned dungeons: hook, sailcloth, lantern, anchor and one more song
+▪ Six guardians, and two endings
+▪ A lighthouse that flashes over the horizon once you've lit it
+▪ Fishing, a paper map that fills in with sea, seals who sing
+▪ Nearly nine minutes of film with streamed music
+▪ Saves by itself. Joystick or keyboard
+
+💾 TECH SPECS
+▪ Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ 25 pictures a second, sea and land streamed off the SD card as you go
+▪ 25 MB of islands seen from the sea: 32 sides, 32 distances
+▪ Film sound: two bytes for the speaker in every TV line, 31,000 a second
+▪ 64 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 13,000 lines
+▪ Two files, 172 MB (a 21 MB download)
+
+Played on a real VZ300 all through its making.
+
+⚠️ The films have quick changes of colour and some brief flashes.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Halcyon

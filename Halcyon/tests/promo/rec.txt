@@ -1,0 +1,46 @@
+joyif split
+sdspc 64
+sd build/promo/sd
+rom auto
+sym build/land.sym
+sdlat 6000 500
+sdspi 13
+sdsave off
+quiet
+wav build/promo/rec.wav
+video build/promo/rec.vid border
+frames 200
+type L
+frames 8
+type O
+frames 8
+type A
+frames 8
+type D
+frames 8
+type "
+frames 8
+type H
+frames 8
+type A
+frames 8
+type L
+frames 8
+type C
+frames 8
+type Y
+frames 8
+type O
+frames 8
+type N
+frames 8
+type "
+frames 8
+frames 25
+type \r
+frames 12000
+videoend
+wavend
+snow
+sdhits
+screen build/promo/last.png 2

@@ -1,0 +1,7 @@
+build/
+__pycache__/
+video/
+old/
+*.DAT
+crash.txt
+*.log

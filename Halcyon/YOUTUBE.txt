@@ -1,0 +1,49 @@
+TITLE
+HALCYON: THE LONG EBB - a sea adventure for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+The moon is tied to the sea. Somebody is untying it. HALCYON is a big seafaring adventure for a 3.5 MHz home computer with four colours: 25 islands to sail to, five drowned dungeons under them, and a conch that sends the sea away and calls it back.
+
+This is the whole attract sequence, straight from switching the machine on: the opening film, the title, the story of the five knots, and how to sail, round to the title again. It's all one take, with no editing but the fade at the end. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker, played by the same loop that streams the pictures off the SD card.
+
+⚠ PHOTOSENSITIVITY WARNING: the screen flashes several times in the opening film (0:27, 0:31, and quickly from 0:39 to 0:46), and the story and lessons change colour in cuts.
+
+0:00 Switching on, and loading from the SD card
+0:11 The opening film: the rope
+0:46 The title
+1:11 The moorings: how the moon is tied to the sea
+1:47 The title again
+2:12 How to sail, and what the conch does
+2:36 And round to the title
+
+THE GAME
+• Sail to 25 places: catch the gusts, leap off the swells, follow the kingfisher
+• Every island painted for high and low water, by day and by night
+• Conch songs that turn the tide, change day and night and take you home
+• Five drowned dungeons, each with a tool: hook, sailcloth, lantern, anchor and one more song
+• Six guardians who can't be hurt until you find out why
+• A lighthouse to light, and then to steer home by
+• Fishing, Grandad's paper map, and people with something to say
+• The Long Ebb: the sea goes out altogether, and you walk
+• Two endings
+• Joystick or keyboard. It saves by itself
+
+TECH SPECS
+• Machine: Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• 25 pictures a second. Sea and land come off the SD card as you go
+• Islands at sea: 32 sides and 32 distances each, 25 MB in all
+• Films: 72 clips, nearly nine minutes, full screen, at about 90 KB a second
+• Film sound: two bytes for the speaker in every TV line, 31,000 a second: four voices and drums
+• 64 KB of RAM, including video RAM
+• 100% Z80 assembly, about 13,000 lines
+• Two files, 172 MB (a 21 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Halcyon
+
+Version 1.0. This video was recorded in the VZonPC emulator. The game has been played on a real VZ300.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #homebrew #adventuregame
