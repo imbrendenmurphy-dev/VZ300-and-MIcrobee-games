@@ -278,6 +278,7 @@ public sealed class SdlFront
         char k = sc >= Sdl.SC_A && sc < Sdl.SC_A + 26 ? (char)('A' + sc - Sdl.SC_A) : '\0';
         switch (k)
         {
+            case 'H': m.Listen = (m.Listen + 1) % 3; ShowMessage("Listening to: " + new[] { "the speaker", "the cassette output", "both" }[m.Listen]); break;
             case 'M': Reconfigure(() => m.Model = m.Model == Model.VZ200 ? Model.VZ300 : Model.VZ200); break;
             case 'X': Reconfigure(() => { m.Exp = m.Exp == MemExp.None ? MemExp.Ram16K : m.Exp == MemExp.Ram16K ? MemExp.BennVenn : MemExp.None; if (m.Exp == MemExp.BennVenn && m.Cartridge != Cart.None) m.Cartridge = Cart.None; }); break;
             case 'C':
@@ -320,6 +321,7 @@ public sealed class SdlFront
         "Alt+C  cartridge: none, disk drive, RTTY, RS-232, disk drive + WordPro\n" +
         "Alt+G  graphics: standard, Australian hi-res, German hi-res\n" +
         "Alt+J  joystick interface   Alt+N  printer interface   Alt+L  light pen (the mouse)\n" +
+        "Alt+H  hear the speaker, the cassette output or both\n" +
         "Alt+T  play a tape   Alt+S  stop it   Alt+R  record CSAVE to a WAV (again to stop)\n" +
         "Alt+D / Alt+F  insert a disk in drive 1 / 2 (with Shift: eject)   Alt+K  new blank disk\n" +
         "Alt+E  RS-232 connect   Alt+P  open the printout\n" +
@@ -884,6 +886,7 @@ public sealed class SdlFront
                     case "arrowsjoystick": arrowsJoy = v == "1"; break;
                     case "swapjoysticks": swapJoy = v == "1"; break;
                     case "muted": muted = v == "1"; break;
+                    case "listen": m.Listen = Math.Max(0, Math.Min(2, int.Parse(v))); break;
                     case "visualiser": visOn = v == "1"; break;
                     case "lastprogram": lastProgram = File.Exists(v) ? v : null; break;
                 }
@@ -900,7 +903,7 @@ public sealed class SdlFront
                 "machine=" + m.Model, "expansion=" + m.Exp, "cartridge=" + m.Cartridge, "disk1=" + (diskPath[0] ?? ""), "disk2=" + (diskPath[1] ?? ""), "graphics=" + m.Gfx, "joyinterface=" + (m.JoyInterface ? 1 : 0), "printer=" + (m.Printer.Enabled ? 1 : 0), "lightpen=" + (m.Pen.Enabled ? 1 : 0), "rs232=" + lastSerialTarget, "bootvzdos=" + (m.BootVzdos ? 1 : 0), "sdwriteback=" + (m.SdWriteBack ? 1 : 0),
                 "sd=" + m.SdDir, "scale=" + scale, "integerscale=" + (integerScale ? 1 : 0), "border=" + (showBorder ? 1 : 0),
                 "fullscreen=" + (fullscreen ? 1 : 0), "mono=" + (m.Mono ? 1 : 0), "snow=" + (m.ShowSnow ? 1 : 0),
-                "arrowsjoystick=" + (arrowsJoy ? 1 : 0), "swapjoysticks=" + (swapJoy ? 1 : 0), "muted=" + (muted ? 1 : 0), "visualiser=" + (visOn ? 1 : 0),
+                "arrowsjoystick=" + (arrowsJoy ? 1 : 0), "swapjoysticks=" + (swapJoy ? 1 : 0), "muted=" + (muted ? 1 : 0), "listen=" + m.Listen, "visualiser=" + (visOn ? 1 : 0),
                 "lastprogram=" + (lastProgram ?? "") });
         }
         catch (Exception) { }

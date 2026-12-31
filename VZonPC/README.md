@@ -79,6 +79,9 @@ machine, like swapping the card.
   folder works. (On a real card VZDOS 2.32 opens only a file whose attribute is exactly `$20`, so a file without the
   archive flag, as 7-Zip can leave it, is listed but NOT FOUND; vzemu's `sdattr real` reproduces that.) A file the DOS deletes goes to the Windows **Recycle Bin**, so nothing is lost by mistake.
   Turn it off under **Machine → Save SD card changes to the PC folder**: saves then last until the next power cycle.
+- **The mounted folder can hold up to 7 GB** (20,000 files); VZDOS 2.32 cannot read past 8 GB. Anything over that is left
+  off the card, but the files in the root, `VZDOS.VZ` and `SHELL.VZ` among them, always have room kept for them. Saving a
+  new file on a card with gigabytes on it is slow: VZDOS looks through the whole card for free space first.
 
 ## Using it
 
@@ -88,7 +91,8 @@ machine, like swapping the card.
   E:HL from `$FB06`–`$FB08`), as XIBALBA and Argosy do. The PC file is changed unless **Save SD card changes** is off.
 - When a program is loaded with F2, F3 or a drop (not through VZDOS), games that read files through the DOS calls (`$5F00` open, `$5F03`/`$5F09`
   read sector) get them from the SD folder. They are also looked for in the folder the `.VZ` came from,
-  so a game can be run from its own release folder.
+  so a game can be run from its own release folder. File names are matched the way the real VZDOS 2.32 matches them
+  (see "DOS file names" under "For Claude Code sessions"): open `"NAME"` to get `NAME.DAT`.
 
 | Key | |
 |---|---|
@@ -100,6 +104,7 @@ machine, like swapping the card.
 | F6 | pause |
 | F7 | paste the clipboard as typing (for BASIC listings) |
 | F8 | mute |
+| Machine → Listen to (Alt+H in the SDL version) | hear the speaker, the cassette output (for games that can play through the cassette socket), or both |
 | F9 | warp speed |
 | F10 | visualiser (sidebars in fullscreen, its own window otherwise) |
 | F11 or Alt+Enter, or double-click | fullscreen |
@@ -434,8 +439,9 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `exp none` / `16k` / `bennvenn` | |
 | `gfx none` / `aus` / `ger` | |
 | `rom auto` / `rom DIR` / `rom none` | `auto` uses `VZonPC\roms`. With a ROM, the BennVenn and a `VZDOS.VZ`, power-on boots the real VZDOS (and VZ-DECK) from the `sd` folder |
-| `joyif off` | remove the joystick interface |
-| `joyif split` | joysticks as on BPM's real VZ300: `$2E` / `$2B` alone miss a plain up or down (they see it only with left or right). Games must read directions on `$2C` (joystick 1) and `$29` AND `$23` (joystick 2), fire on `$2E` / `$2B`, arm on `$2D` / `$27`. **Test every game's joystick with this** |
+| `joyif off` | remove the joystick interface: its ports read `$FF` |
+| `joyif bus`, `noise`, `zeros` | no interface either, but its ports read as they may on a real VZ, where nothing drives the data bus: the port's own number (the last byte fetched), anything at all, or zeros. **A game that reads a joystick must still answer the keyboard with all three** |
+| `joyif split` | joysticks as on BPM's real VZ300: `$2E` / `$2B` alone miss a plain up or down (they see it only with left or right). Games must read directions on `$2C` (joystick 1) and `$29` AND `$23` (joystick 2), fire on `$2E` / `$2B`, arm on `$2D` / `$27`. **Never take fire (bit 4) from `$2C`: it shows both buttons in one, so the arm button would fire too** (three games did this). **Test every game's joystick with this** |
 | `joyif cross` | stricter, a guess at the wiring: up and down are on the arm button's line, so `$2D` and `$29` show joystick 1's up and down, and `$27` joystick 2's. Catches a stick that moves the other player or sets off the arm button |
 | `sd DIR` | the SD card folder for DOS file reads |
 | `fieldt T` | length of a TV field in T-states (default 70680 = 310 lines, like a real VZ300; 71136 = 312 lines was the default before). Programs that run more than one field between syncs should be tested with other values too |
@@ -443,12 +449,21 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `sdspi T` | an IN whose I/O cycle comes less than T T-states after its OUT's gets a wrong byte (default 0). `OUT (C),r` / `INI` is 13, `OUT (n),A` / `NOP` / `IN A,(n)`, the tightest VZDOS uses, is 15 |
 | `sdsave off` | what the program writes on the card stays in the emulated card: the PC folder is not changed |
 | `sdtype sc` / `hc` | a standard-capacity card (byte addresses, 2 GB or less), or SDHC (the default) |
+| `sdstrict on` | as real cards: while a multi-block read (CMD18) is open, every command but CMD12 is ignored and the data keep coming. A command sent before the last one's answer has been clocked out (2 bytes) is not heard either: never send CMD12 straight after CMD18. Without it, a program that forgets to stop a read works here and hangs on a real VZ. And every byte sent while data come has to be `$FF`: the card listens bit by bit, and `$08` over and over reads as CMD0, which resets it: every read after that is refused (found with WAR IS ARRIVE on a real VZ300: a speaker tick inside the read loop had changed A). **Use it for every program that streams** |
+| `sdhits` | how many commands `sdstrict` has ignored (should be 0), and how many bytes other than `$FF` went out while data came (should be none) |
 | `sdwbusy T` | T-states the card answers "busy" after each block written over SPI (real cards: up to 250 ms, 900000; default 0) |
 | `sdwfail N` | the card refuses the next N blocks written over SPI |
 | `sdwrites` | list the sectors written over SPI since the last `sdwrites`, with the file and sector each belongs to (or FAT, folder, free space): shows that a program writes only where it should |
 | `sdfrag N` | put a gap after every N clusters of each file, like a well-used card (before the first run command; 0 = off) |
+| `sdfileat N [NAME]` | give the files (or only those whose names start with NAME) clusters from N on, the rest staying at the start, as Windows puts newly copied files far into a big card (before `sd`). `sdspc 32` + `sdfileat 0x1C0000` puts them 28 GB in, past sector 2^24 |
+| `sdspc N` | sectors per cluster of the emulated card (default 8; real SDHC cards often 64). Before `sd` |
+| `sdpart N` | put the volume in a partition starting at sector N, behind an MBR, as on a real card (0 = none). Before `sd` |
+| `sdfat 16` | a FAT16 volume (fixed 512-entry root folder) instead of FAT32. Before `sd`. Tests a game's own FAT code; the BennVenn BIOS itself does not boot from it |
+| `sdgap N` | leave N free clusters before the first file in a sub-folder, so it lies deep in the card: with `sdspc 64`, `sdgap 262200` puts it past 8 GB, where VZDOS 2.32 loses the top byte of the sector number (a multi-sector .VZ loads wrong; the DOS reports the start wrongly). Before `sd` |
 | `sym FILE` | symbols as `ADDR NAME` (hex), the zasm `--sym` output, so addresses can be names |
 | `quiet` | no DOS logging |
+| `dosnames real` / `lenient` | how the stand-in DOS matches `$5F00` open names: `real` (the default) as VZDOS 2.32 does, see "DOS file names" below; `lenient` the old stand-in, which also took `NAME.EXT`, lower case and any extension (it warns on each open that would fail on a real VZ) |
+| `vzdos off` | don't boot the real VZDOS at power-on even with `rom auto`, so a `vz` load runs on the stand-in DOS with the BASIC ROM present (its NOT FOUND then goes through the ROM's own printer) |
 
 **Running and input**
 
@@ -472,6 +487,7 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `rttyrx FILE`, `rttyloop [off]`, `rttyinvert rx\|tx`, `rttystat` | receive AFSK audio, loop TX into RX, flip polarity, show state |
 | `rttytx FILE` … `rttytxend` | record the transmitted tones to a WAV |
 | `taperec FILE` … `taperecend` | record the cassette output (`CSAVE`) to a WAV |
+| `taperec mean FILE` … `taperecend` | the same for sound played through the tape socket: each sample is an average, so pulses shorter than a sample don't fold into hiss |
 | `printer FILE`, `printer off`, `printstat` | print to FILE (text) and FILE.prn (raw bytes); show the last lines |
 | `lpen X Y`, `lpen hover X Y`, `lpen up`, `lpen off`, `lpenstat` | the light pen pressed (or not) at picture pixel X,Y (0–255, 0–191) |
 | `serial connect HOST:PORT\|COMn`, `serial send TEXT`, `serial file FILE` | RS-232: link it, or queue bytes for the VZ to receive (`\r`, `\n`) |
@@ -492,6 +508,7 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `dump FILE` | 64K as the CPU sees it |
 | `dumpvram FILE` | |
 | `wav FILE` … `wavend` | speaker audio, 44.1 kHz |
+| `listen speaker\|cassette\|both` | what `wav` records from now: the speaker (as always), the cassette output as the real socket gives it (VZ300: latch bit 2 alone, bit 1 is not connected, and a 2.95 kHz filter; VZ200: both bits, `4` lies about in the middle), or both. For sound on either machine write 0 and 6 only |
 | `video FILE [border]` … `videoend` | every field's picture (49.86 a second), lossless, in a small format of its own (described at `VideoStart` in `src\Headless.cs`). Start `wav` next to it for the sound. V-Max's `tools\video.cs` turns the two into an MP4 with Windows' own encoder |
 | `banks200`, `banks200 report` | would it run on a VZ200? There the BennVenn's upper bank starts at `$9000`, not `$B800`. Start this after `vz` on a VZ300, play, then report: the bytes of `$9000`–`$B7FF` written under one upper bank and used under the other. None means that loading that 10K into both banks is enough |
 | `snow`, `snowreset` | video RAM accesses during the picture |
@@ -502,13 +519,32 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `dos` | DOS call count |
 | `vis on` | start the visualiser trace (put it before `vz` so the whole run is recorded) |
 | `vis FILE [panels]` | save the visualiser as PNG: 1920×1080 with the screen in the middle, or just the two 320×1080 panels |
-| `crash` | writes `crash.txt` (the last 4096 PCs) and stops when execution leaves sane memory |
+| `crash` | writes `crash.txt` (the last 4096 PCs) and stops when execution leaves sane memory. `crash $7800`: the program runs code from there up (otherwise code below its own load address counts as lost) |
+| `noei` | `crash`, and also: from here on interrupts being enabled is a crash, for programs that run with DI (a jump into data often shows itself so); `noei off` |
+| `nocode LO HI` | `crash`, and also: LO to HI is data, so running it is a crash (finds a jump into the graphics at once) |
 | `romtrap` | stop on a jump into ROM |
-| `watch LO [HI]` | log writes to a range, with the line and T-state (`watch $6800 $6FFF` shows every latch write) |
+| `watch LO [HI] [regs]` | log writes to a range, with the line and T-state (`watch $6800 $6FFF` shows every latch write); `watch LO HI regs` adds BC, DE and HL at that moment, and the two words on top of the stack (who called); `watch off` stops all of them |
 | `linelog LINE` / `linelog off` | each frame, log that line's latch changes by T-state and the 6847 row it shows |
 | `print TEXT`, `quit` | |
 
-**Environment:** `RANDRAM=seed` randomises RAM at power-on. `DOSSCRIBBLE=1` trashes memory below the DOS stack
+**DOS file names.** A `vz` load without `rom auto` (or with `vzdos off`) runs on a stand-in for the DOS. Its open
+(`$5F00`, HL = the name in quotes) behaves like the real VZDOS 2.32's, as measured by booting the real DOS in vzemu
+(2026-12-19), so a name that fails on a real VZ fails here too:
+
+- Only `.DAT` files are found, by the bare name: `"DESERT1"` opens `DESERT1.DAT`. `"DESERT1.DAT"`, `"PLAIN"` (a
+  file with no extension), `"GAME"` for `GAME.VZ` and `"OTHER"` for `OTHER.BIN` all fail.
+- The name is compared exactly, padded with spaces to 8: lower case and a leading space are not found, trailing spaces are
+  padding.
+- **Found:** `$FB03` = 1, `$FB05` = 0. **Not found:** `$FB03` = 0, `$FB05` = 0, and NOT FOUND plus a RETURN is
+  printed through the ROM (`$28A7`) at the BASIC cursor (`$7820`), as the real DOS does: on a graphics screen
+  that is garbage in video RAM, and from the bottom row it scrolls the screen. Without a ROM the stand-in writes the
+  same bytes itself (checked byte for byte against the real DOS, scroll included).
+- **Over 8 characters** (`"SUPERBK.DAT"`, `"EIGHTCHR "`): nothing is printed, `$FB05` = 1 and `$FB03` is left as it
+  was, perhaps 1 from an earlier open. Check `$FB05` as well as `$FB03`.
+- A failed open that the old, lenient stand-in would have satisfied logs `*** WARNING: DOS open ... fails on a real VZ`
+  with the fix. With `dosnames lenient` the old matching comes back, and every open it alone satisfies logs a warning.
+
+**Environment:** `RANDRAM=seed` randomises RAM at power-on. `SDREADLOG=1` logs every sector read from the card, with what it belongs to. `DOSSCRIBBLE=1` trashes memory below the DOS stack
 on each DOS call, the way the real DOS does.
 
 To build test programs, assemble with `py tools\zasm.py src.asm -o out.bin --sym out.sym`, then wrap it with

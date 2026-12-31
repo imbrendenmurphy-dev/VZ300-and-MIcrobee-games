@@ -295,6 +295,10 @@ public sealed class MainForm : Form
         miWarp = Item("Warp speed", Keys.F9, (s, e) => { warp = !warp; });
         miMute = Item("Mute sound", Keys.F8, (s, e) => { muted = !muted; });
         mach.DropDownItems.AddRange(new ToolStripItem[] { miPause, miWarp, miMute });
+        var listen = new ToolStripMenuItem("Listen to"); string[] ln = { "The speaker", "The cassette output", "Both" };
+        for (int i = 0; i < 3; i++) { int k = i; listen.DropDownItems.Add(Item(ln[i], Keys.None, (s, e) => cmds.Enqueue(() => { m.Listen = k; ShowMessage("Listening to " + ln[k].ToLowerInvariant()); }))); }
+        listen.DropDownOpening += (s, e) => { for (int i = 0; i < 3; i++) ((ToolStripMenuItem)listen.DropDownItems[i]).Checked = m.Listen == i; };
+        mach.DropDownItems.Add(listen);
 
         var view = new ToolStripMenuItem("&View");
         for (int i = 1; i <= 5; i++)
@@ -946,6 +950,7 @@ public sealed class MainForm : Form
                     case "arrowsjoystick": arrowsJoy = v == "1"; break;
                     case "swapjoysticks": swapJoy = v == "1"; break;
                     case "muted": muted = v == "1"; break;
+                    case "listen": m.Listen = Math.Max(0, Math.Min(2, int.Parse(v))); break;
                     case "visualiser": visOn = v == "1"; break;
                     case "lastprogram": lastProgram = File.Exists(v) ? v : null; break;
                 }
@@ -962,7 +967,7 @@ public sealed class MainForm : Form
                 "machine=" + m.Model, "expansion=" + m.Exp, "cartridge=" + m.Cartridge, "disk1=" + (diskPath[0] ?? ""), "disk2=" + (diskPath[1] ?? ""), "graphics=" + m.Gfx, "joyinterface=" + (m.JoyInterface ? 1 : 0), "printer=" + (m.Printer.Enabled ? 1 : 0), "lightpen=" + (m.Pen.Enabled ? 1 : 0), "rs232=" + lastSerialTarget, "bootvzdos=" + (m.BootVzdos ? 1 : 0), "sdwriteback=" + (m.SdWriteBack ? 1 : 0),
                 "sd=" + m.SdDir, "scale=" + scale, "integerscale=" + (integerScale ? 1 : 0), "border=" + (showBorder ? 1 : 0),
                 "fullscreen=" + (fullscreen ? 1 : 0), "mono=" + (m.Mono ? 1 : 0), "snow=" + (m.ShowSnow ? 1 : 0),
-                "arrowsjoystick=" + (arrowsJoy ? 1 : 0), "swapjoysticks=" + (swapJoy ? 1 : 0), "muted=" + (muted ? 1 : 0), "visualiser=" + (visOn ? 1 : 0),
+                "arrowsjoystick=" + (arrowsJoy ? 1 : 0), "swapjoysticks=" + (swapJoy ? 1 : 0), "muted=" + (muted ? 1 : 0), "listen=" + m.Listen, "visualiser=" + (visOn ? 1 : 0),
                 "lastprogram=" + (lastProgram ?? "") });
         }
         catch { }

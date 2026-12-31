@@ -15,9 +15,17 @@ public sealed class SdCard
     public static int SPC = 8;
     /// <summary>Test aid: put the FAT32 volume in a partition starting at this sector, behind an MBR (0 = no partition table).</summary>
     public static long Part;
+    /// <summary>Test aid: a FAT16 volume (as most cards of 2 GB or less come formatted), with a fixed 512-entry root folder.</summary>
+    public static bool Fat16;
+    /// <summary>Test aid: leave this many free clusters before the first file in a sub-folder, so it lies deep in a
+    /// big card (e.g. past sector 2^24, 8 GB, where VZDOS 2.32 loses the top byte of a sector number). 0 = none.</summary>
+    public static int GapClusters;
+    bool gapDone;
+    const int ROOTSECS = 32;
     /// <summary>Test aid: give files their PC archive and read-only flags, as on a real card (off: every file is $20).</summary>
     public static bool RealAttributes;
-    const int MAXFILES = 20000; const long MAXBYTES = 2L << 30;
+    const int MAXFILES = 20000; const long MAXBYTES = 7L << 30;   // (VZDOS 2.32 cannot read past 8 GB)
+    long rootBytes;   // kept free for the root's own files, which come last: VZDOS.VZ and SHELL.VZ must always be there
 
     public readonly string Root;
     readonly List<uint> fat = new List<uint> { 0x0FFFFFF8, 0x0FFFFFFF };
@@ -37,12 +45,19 @@ public sealed class SdCard
     readonly List<List<int>> fileClus = new List<List<int>>();  // the clusters of each file
     /// <summary>Test aid: leave a gap every FragEvery clusters of a file, as on a well-used card (0 = files in one piece).</summary>
     public static int FragEvery;
+    /// <summary>Test aid: files get clusters from FileAt on (0 = straight after the folders), as Windows puts newly copied files far into a big card.
+    /// Cluster 0x1C0000 with sdspc 32 is 28 GB in: past sector 2^24.</summary>
+    public static int FileAt;
+    /// <summary>With FileAt: only the files whose names start with this go up there (null = every file); the rest stay at the start.</summary>
+    public static string FileAtName;
+    int hiNext; readonly Dictionary<int, uint> hiFat = new Dictionary<int, uint>();
 
     public SdCard(string root)
     {
         Root = root;
         var rootDir = new Dir { Clus = Alloc(1) };   // cluster 2
         dirs.Add(rootDir);
+        if (Directory.Exists(root)) foreach (var f in Directory.GetFiles(root)) rootBytes += new FileInfo(f).Length;
         if (Directory.Exists(root)) AddDir(rootDir, root, 0, 0);
         Finish();
     }
@@ -54,9 +69,16 @@ public sealed class SdCard
         return first;
     }
 
-    List<int> AllocFile(int n)
+    List<int> AllocFile(int n, string name)
     {
         var r = new List<int>();
+        if (FileAt > 0 && FileAtName != null && name.StartsWith(FileAtName, StringComparison.OrdinalIgnoreCase))
+        {   // up high, out of the way of the other files, which go on filling the card from the start
+            if (hiNext < FileAt) hiNext = FileAt;
+            for (int i = 0; i < n; i++) { r.Add(hiNext); hiFat[hiNext] = i < n - 1 ? (uint)(hiNext + 1) : 0x0FFFFFFF; hiNext++; }
+            return r;
+        }
+        if (FileAt > 0 && FileAtName == null) while (fat.Count < FileAt) fat.Add(0);
         for (int i = 0; i < n; i++)
         {
             if (FragEvery > 0 && i > 0 && i % FragEvery == 0) fat.Add(0);
@@ -134,36 +156,48 @@ public sealed class SdCard
         string[] subs, files;
         try { subs = Directory.GetDirectories(path); files = Directory.GetFiles(path); } catch { return; }
         Array.Sort(subs, StringComparer.OrdinalIgnoreCase); Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-        foreach (var s in subs)
+        // with a gap (sdgap), the root's own files go first, so the DOS and the shell stay near the card's start
+        bool filesFirst = GapClusters > 0 && depth == 0;
+        for (int pass = 0; pass < 2; pass++)
         {
-            var fi = new DirectoryInfo(s);
-            if ((fi.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || depth >= 8) continue;
-            var sd = new Dir { Clus = Alloc(1) };
-            dirs.Add(sd);
-            string sn = ShortName(fi.Name, true, used);
-            d.Ents.Add(Ent(sn, 0x10, sd.Clus, 0, fi.LastWriteTime));
-            AddNode(new Node { IsDir = true, Clus = sd.Clus, Parent = d.Clus, Name11 = sn, PcPath = s });
-            AddDir(sd, s, depth == 0 ? 0 : d.Clus, depth + 1);
-        }
-        foreach (var f in files)
-        {
-            var fi = new FileInfo(f);
-            if ((fi.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
-            if (nfiles >= MAXFILES || nbytes + fi.Length > MAXBYTES || fi.Length > 0xFFFFFFFFL) continue;
-            int n = (int)((fi.Length + SPC * SEC - 1) / (SPC * SEC));
-            var chain = AllocFile(n); int c = n > 0 ? chain[0] : 0;
-            if (n > 0) { fileClus.Add(chain); paths.Add(f); }
-            nfiles++; nbytes += fi.Length;
-            string fn = ShortName(fi.Name, false, used);
-            // Every file is shown as freshly copied to a card ($20, archive), so the whole folder works. With
-            // RealAttributes (vzemu `sdattr real`) the PC file's own flags are used instead, as a card written by
-            // Windows has them: VZDOS 2.32 only opens a file whose attribute byte is exactly $20, so a file without
-            // the archive flag (7-Zip can leave it off) is listed by VZ-DECK but NOT FOUND by the DOS.
-            int fattr = !RealAttributes ? 0x20 : ((fi.Attributes & FileAttributes.Archive) != 0 ? 0x20 : 0) | ((fi.Attributes & FileAttributes.ReadOnly) != 0 ? 0x01 : 0);
-            d.Ents.Add(Ent(fn, fattr, c, fi.Length, fi.LastWriteTime));
-            var node = new Node { Clus = c, Parent = d.Clus, Name11 = fn, PcPath = f, Size = fi.Length, File = n > 0 ? paths.Count - 1 : -1 };
-            node.Chain.AddRange(chain);
-            AddNode(node);
+            if ((pass == 0) != filesFirst)
+            {
+                foreach (var s in subs)
+                {
+                    var fi = new DirectoryInfo(s);
+                    if ((fi.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0 || depth >= 8) continue;
+                    var sd = new Dir { Clus = Alloc(1) };
+                    dirs.Add(sd);
+                    string sn = ShortName(fi.Name, true, used);
+                    d.Ents.Add(Ent(sn, 0x10, sd.Clus, 0, fi.LastWriteTime));
+                    AddNode(new Node { IsDir = true, Clus = sd.Clus, Parent = d.Clus, Name11 = sn, PcPath = s });
+                    AddDir(sd, s, depth == 0 ? 0 : d.Clus, depth + 1);
+                }
+            }
+            else
+            {
+                foreach (var f in files)
+                {
+                    var fi = new FileInfo(f);
+                    if ((fi.Attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                    if (nfiles >= MAXFILES || nbytes + fi.Length > MAXBYTES - (depth > 0 ? rootBytes : 0) || fi.Length > 0xFFFFFFFFL) continue;
+                    int n = (int)((fi.Length + SPC * SEC - 1) / (SPC * SEC));
+                    if (depth > 0 && !gapDone && GapClusters > 0) { for (int g = 0; g < GapClusters; g++) fat.Add(0); gapDone = true; }
+                    var chain = AllocFile(n, fi.Name); int c = n > 0 ? chain[0] : 0;
+                    if (n > 0) { fileClus.Add(chain); paths.Add(f); }
+                    nfiles++; nbytes += fi.Length;
+                    string fn = ShortName(fi.Name, false, used);
+                    // Every file is shown as freshly copied to a card ($20, archive), so the whole folder works. With
+                    // RealAttributes (vzemu `sdattr real`) the PC file's own flags are used instead, as a card written by
+                    // Windows has them: VZDOS 2.32 only opens a file whose attribute byte is exactly $20, so a file without
+                    // the archive flag (7-Zip can leave it off) is listed by VZ-DECK but NOT FOUND by the DOS.
+                    int fattr = !RealAttributes ? 0x20 : ((fi.Attributes & FileAttributes.Archive) != 0 ? 0x20 : 0) | ((fi.Attributes & FileAttributes.ReadOnly) != 0 ? 0x01 : 0);
+                    d.Ents.Add(Ent(fn, fattr, c, fi.Length, fi.LastWriteTime));
+                    var node = new Node { Clus = c, Parent = d.Clus, Name11 = fn, PcPath = f, Size = fi.Length, File = n > 0 ? paths.Count - 1 : -1 };
+                    node.Chain.AddRange(chain);
+                    AddNode(node);
+                }
+            }
         }
     }
 
@@ -182,15 +216,25 @@ public sealed class SdCard
             dirData.Add(new KeyValuePair<List<int>, byte[]>(chain, data));
         }
         // spare free clusters so the DOS can save a little
-        int clusters = fat.Count + 4096;
-        fatSz = (clusters * 4 + SEC - 1) / SEC;
-        data0 = RES + 2 * fatSz;
+        int clusters = Math.Max(fat.Count, hiNext) + 4096;
+        if (Fat16 && clusters < 4086) clusters = 4086;
+        if (Fat16 && clusters > 65524) throw new Exception("too many clusters for FAT16: use a bigger sdspc");
+        fatSz = (clusters * (Fat16 ? 2 : 4) + SEC - 1) / SEC;
+        data0 = RES + 2 * fatSz + (Fat16 ? ROOTSECS : 0);
         totalSec = data0 + (long)(clusters - 2) * SPC;
         while (fat.Count < clusters) fat.Add(0);
+        foreach (var kv in hiFat) fat[kv.Key] = kv.Value;
         owner = new int[clusters]; ownIdx = new int[clusters];
         for (int i = 0; i < clusters; i++) owner[i] = -1;
         for (int f = 0; f < fileClus.Count; f++)
             for (int k = 0; k < fileClus[f].Count; k++) { owner[fileClus[f][k]] = f; ownIdx[fileClus[f][k]] = k; }
+        if (Fat16)
+        {
+            // the root folder lives in its own region before the data, not in cluster 2
+            var rd = dirData[0].Value; dirData.RemoveAt(0);
+            if (dirs[0].Ents.Count > ROOTSECS * SEC / 32 - 1) throw new Exception("too many files in the card's root for FAT16");
+            for (int s = 0; s < ROOTSECS; s++) { var sec = new byte[SEC]; if ((s + 1) * SEC <= rd.Length) Array.Copy(rd, s * SEC, sec, 0, SEC); meta[RES + 2 * fatSz + s] = sec; }
+        }
         foreach (var kv in dirData)
             for (int i = 0; i < kv.Key.Count; i++)
                 for (int s = 0; s < SPC; s++)
@@ -202,9 +246,18 @@ public sealed class SdCard
         var b = new byte[SEC];
         b[0] = 0xEB; b[1] = 0x58; b[2] = 0x90; Encoding.ASCII.GetBytes("MSDOS5.0", 0, 8, b, 3);
         W16(b, 11, SEC); b[13] = (byte)SPC; W16(b, 14, RES); b[16] = 2; b[21] = 0xF8; W16(b, 24, 63); W16(b, 26, 255);
-        W32(b, 32, (uint)totalSec); W32(b, 36, (uint)fatSz); W32(b, 44, 2); W16(b, 48, 1); W16(b, 50, 6);
-        b[64] = 0x80; b[66] = 0x29; W32(b, 67, 0x56A30001);
-        Encoding.ASCII.GetBytes("VZONPC SD  FAT32   ", 0, 19, b, 71);
+        if (Fat16)
+        {
+            W16(b, 17, ROOTSECS * SEC / 32); if (totalSec < 65536) W16(b, 19, (int)totalSec); else W32(b, 32, (uint)totalSec);
+            W16(b, 22, fatSz); b[36] = 0x80; b[38] = 0x29; W32(b, 39, 0x56A30001);
+            Encoding.ASCII.GetBytes("VZONPC SD  FAT16   ", 0, 19, b, 43);
+        }
+        else
+        {
+            W32(b, 32, (uint)totalSec); W32(b, 36, (uint)fatSz); W32(b, 44, 2); W16(b, 48, 1); W16(b, 50, 6);
+            b[64] = 0x80; b[66] = 0x29; W32(b, 67, 0x56A30001);
+            Encoding.ASCII.GetBytes("VZONPC SD  FAT32   ", 0, 19, b, 71);
+        }
         b[510] = 0x55; b[511] = 0xAA;
         meta[0] = b; meta[6] = (byte[])b.Clone();
         var fsi = new byte[SEC]; W32(fsi, 0, 0x41615252); W32(fsi, 484, 0x61417272); W32(fsi, 488, 0xFFFFFFFF); W32(fsi, 492, 0xFFFFFFFF);
@@ -217,9 +270,11 @@ public sealed class SdCard
     // ------------------------------------------------------------ sectors
     FileStream cur; int curIdx = -1;
 
+    static readonly bool readLog = Environment.GetEnvironmentVariable("SDREADLOG") == "1";
     public byte[] ReadSector(long lba)
     {
         Reads++;
+        if (readLog) Console.WriteLine("SD read {0} ({1})", lba, Where(Part > 0 && lba >= Part ? lba - Part : lba));
         if (Part > 0)
         {
             if (lba == 0) return Mbr();
@@ -232,7 +287,7 @@ public sealed class SdCard
     byte[] Mbr()
     {
         var m = new byte[SEC];
-        m[0x1BE] = 0; m[0x1BE + 4] = 0x0C;
+        m[0x1BE] = 0; m[0x1BE + 4] = (byte)(Fat16 ? 0x06 : 0x0C);
         W32(m, 0x1BE + 8, (uint)Part); W32(m, 0x1BE + 12, (uint)totalSec);
         m[510] = 0x55; m[511] = 0xAA;
         return m;
@@ -244,13 +299,14 @@ public sealed class SdCard
         if (written.TryGetValue(lba, out s)) return s;
         if (meta.TryGetValue(lba, out s)) return s;
         var r = new byte[SEC];
-        if (lba >= RES && lba < data0)
+        if (lba >= RES && lba < RES + 2 * fatSz)
         {
-            long off = (lba - RES) % fatSz * (SEC / 4);
-            for (int i = 0; i < SEC / 4; i++)
+            int per = Fat16 ? SEC / 2 : SEC / 4;
+            long off = (lba - RES) % fatSz * per;
+            for (int i = 0; i < per; i++)
             {
                 long e = off + i; uint v = e < fat.Count ? fat[(int)e] : 0;
-                W32(r, i * 4, v);
+                if (Fat16) W16(r, i * 2, (int)(v >= 0x0FFFFFF8 ? 0xFFFF : v)); else W32(r, i * 4, v);
             }
             return r;
         }
@@ -278,14 +334,16 @@ public sealed class SdCard
         if (Part > 0) { if (lba < Part) return; lba -= Part; }
         written[lba] = d;
         dirty.Add(lba);
-        if (lba >= RES && lba < data0)
+        if (lba >= RES && lba < RES + 2 * fatSz)
         {
             // keep the FAT copy in step so later reads of either FAT agree
-            long off = (lba - RES) % fatSz * (SEC / 4);
-            for (int i = 0; i < SEC / 4; i++)
+            int per = Fat16 ? SEC / 2 : SEC / 4;
+            long off = (lba - RES) % fatSz * per;
+            for (int i = 0; i < per; i++)
             {
                 long e = off + i; if (e >= fat.Count) break;
-                fat[(int)e] = (uint)(d[i * 4] | (d[i * 4 + 1] << 8) | (d[i * 4 + 2] << 16) | (d[i * 4 + 3] << 24));
+                if (Fat16) { uint v = (uint)(d[i * 2] | (d[i * 2 + 1] << 8)); fat[(int)e] = v >= 0xFFF8 ? 0x0FFFFFFF : v; }
+                else fat[(int)e] = (uint)(d[i * 4] | (d[i * 4 + 1] << 8) | (d[i * 4 + 2] << 16) | (d[i * 4 + 3] << 24));
             }
         }
     }
@@ -331,10 +389,12 @@ public sealed class SdCard
     void Walk(int dirClus, string pcDir, List<Node> outList, int depth, HashSet<int> seen)
     {
         if (depth > 16 || !seen.Add(dirClus)) return;
-        foreach (int c in ChainOf(dirClus))
-            for (int s = 0; s < SPC; s++)
+        var secs = new List<long>();
+        if (Fat16 && depth == 0) for (int s = 0; s < ROOTSECS; s++) secs.Add(RES + 2 * fatSz + s);
+        else foreach (int c in ChainOf(dirClus)) for (int s = 0; s < SPC; s++) secs.Add(ClusLba(c) + s);
+        foreach (long ls in secs)
             {
-                byte[] sec = Sector(ClusLba(c) + s);
+                byte[] sec = Sector(ls);
                 for (int o = 0; o < SEC; o += 32)
                 {
                     int b0 = sec[o];
@@ -486,6 +546,31 @@ public sealed class SdCard
     public static int Latency, BlockGap, SpiTime;
     // ... and for writes: T-states the card stays busy after a block, and how many of the next ones it refuses.
     public static int WriteBusy, WriteFail;
+    // As real cards: during a multi-block read (CMD18) only CMD12 is obeyed.  Any other command is ignored and the data keep coming.
+    public static bool Strict; public static int StrictHits;
+    // ... and a command sent before the last one's answer has been clocked out (a byte for the answer, one more after it) is not heard.
+    public static int EarlyHits; int unanswered; bool early;
+    // ... and the card listens all the time: while data come, every byte sent has to be $FF.  It listens bit by bit: a 0 and
+    // then a 1 start a command of 48 bits, wherever they fall in the bytes.  A real command that falls into those (the CMD12 that should
+    // end the read) is not heard; and $08 over and over reads, four bits on, as $40 $80 ...: CMD0, reset.  The card is idle after that and
+    // refuses to read until it is started again (CMD55 + CMD41, or CMD1).  Deselecting it ends a command half heard.
+    public static int DirtyBytes, DeafHits, FalseResets; int frame, heard, before = 1; bool idle;
+    void Listen(int v)
+    {
+        for (int b = 7; b >= 0; b--)
+        {
+            int bit = v >> b & 1;
+            if (frame > 0)
+            {
+                frame--;
+                if (frame >= 40) heard = heard << 1 | bit;          // the six bits that say which command
+                if (frame == 0 && heard == 0) { FalseResets++; idle = true; q.Clear(); multi = -1; }
+            }
+            else if (before == 0 && bit == 1) { frame = 46; heard = 0; }
+            before = bit;
+        }
+    }
+    public void Deselect() { frame = 0; before = 1; }
     public static bool ByteAddressed;   // a standard-capacity card (2 GB or less): commands take byte addresses
     const int BUSY = 0x1FD;     // in the queue: 0 until busyTo
     long busyTo;
@@ -493,7 +578,7 @@ public sealed class SdCard
     string Where(long lba)
     {
         long cl = (lba - data0) / SPC + 2;
-        if (lba < data0) return lba == 0 ? "boot sector" : lba < RES ? "reserved area" : "FAT";
+        if (lba < data0) return lba == 0 ? "boot sector" : lba < RES ? "reserved area" : lba < RES + 2 * fatSz ? "FAT" : "root folder";
         foreach (var n in baseline.Values)
         {
             int k = n.Chain.IndexOf((int)cl);
@@ -552,7 +637,16 @@ public sealed class SdCard
             if (cmd.Count == 6) { Do(cmd); cmd = null; }
             return;
         }
-        if ((v & 0xC0) == 0x40 && (q.Count == 0 || multi >= 0)) { cmd = new List<int> { v }; last = 0xFF; return; }
+        if (Strict && (q.Count > 0 || multi >= 0) && (frame > 0 || v != 0xFF && (v & 0xC0) != 0x40))
+        {
+            if (v != 0xFF && (v & 0xC0) != 0x40) DirtyBytes++;
+            if (frame > 0 && (v & 0xC0) == 0x40) DeafHits++;
+            Listen(v);
+            if (unanswered > 0) unanswered--;
+            last = Next(); return;
+        }
+        if ((v & 0xC0) == 0x40 && (q.Count == 0 || multi >= 0)) { cmd = new List<int> { v }; early = unanswered > 0; last = 0xFF; return; }
+        if (unanswered > 0) unanswered--;
         last = Next();
     }
 
@@ -560,8 +654,16 @@ public sealed class SdCard
     {
         int n = c[0] & 0x3F; long arg = ((long)c[1] << 24) | ((long)c[2] << 16) | ((long)c[3] << 8) | (long)c[4];
         if (ByteAddressed && (n == 17 || n == 18 || n == 24)) arg /= SEC;
+        if (Strict && early) { EarlyHits++; return; }
+        unanswered = 2;
+        if (Strict && multi >= 0 && n != 12) { StrictHits++; return; }
         q.Clear(); multi = -1;
         bool app = appCmd; appCmd = false;
+        if (idle)
+        {
+            if (n == 1 || app && n == 41) idle = false;
+            else if (n != 0 && n != 8 && n != 55 && n != 58) { q.Enqueue(0x05); return; }    // illegal while idle
+        }
         switch (n)
         {
             case 0: q.Enqueue(0x01); break;
@@ -577,7 +679,7 @@ public sealed class SdCard
                 {
                     q.Enqueue(0x00); q.Enqueue(0xFF); q.Enqueue(0xFE);
                     var reg = new byte[16];
-                    if (n == 9) { reg[0] = 0x40; long cs = Math.Max(1, totalSec / 1024) - 1; reg[7] = (byte)(cs >> 16); reg[8] = (byte)(cs >> 8); reg[9] = (byte)cs; }
+                    if (n == 9) { reg[0] = 0x40; long cs = Math.Max(1, (totalSec + Part) / 1024) - 1; reg[7] = (byte)(cs >> 16); reg[8] = (byte)(cs >> 8); reg[9] = (byte)cs; }
                     else { reg[0] = 0x03; reg[1] = (byte)'V'; reg[2] = (byte)'Z'; }
                     foreach (var x in reg) q.Enqueue(x);
                     q.Enqueue(0); q.Enqueue(0);

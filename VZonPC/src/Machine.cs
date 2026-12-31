@@ -30,6 +30,8 @@ public sealed class VzMachine
     public bool Rs232On { get { return Cartridge == Cart.Rs232 && Exp != MemExp.BennVenn; } }
     public bool WordProOn { get { return Cartridge == Cart.WordPro && Exp != MemExp.BennVenn; } }
     public bool JoyInterface = true;
+    public int JoyFloat;                 // no interface: 0 its ports read $FF, 1 the port's number (the last byte on the data bus), 2 noise, 3 zeros
+    uint joyNoise = 12345;
     public bool JoyCross;                // the strictest guess: up and down are on the arm button's line only
     public bool JoySplit;                // joysticks as BPM's real interface reads them (see JoyStick)
     public bool ShowSnow = false;
@@ -409,7 +411,7 @@ public sealed class VzMachine
             else if (Cartridge == Cart.Rs232) Ser.Write(a, v, Cpu.Cyc - 2);
             return;
         }
-        if (a < 0x7000) { SpeakerTo(v); if (CassOut.Recording) CassOut.Latch(Cpu.Cyc - 2, v); Pend(-1, Latch, v); Latch = v; return; }
+        if (a < 0x7000) { SpeakerTo(v); if (CassOut.Recording) { CassOut.Vz200 = Model != Model.VZ300; CassOut.Latch(Cpu.Cyc - 2, v); } Pend(-1, Latch, v); Latch = v; return; }
         if (a < 0x7800) { VideoAccess(a, v); int vi = (VBank << 11) + (a - 0x7000); Pend(vi, Vram[vi], v); Vram[vi] = (byte)v; return; }
         if (a < ramTop) { Ram[a] = (byte)v; if (Two != null && a >= 0x9000) Two[(Mapper >> 2) & 1][a - 0x9000] = (byte)v; return; }
         if (Exp == MemExp.Ram16K) { if (a >= packLo && a < packHi) Ram[a] = (byte)v; return; }
@@ -454,6 +456,13 @@ public sealed class VzMachine
             if (Tr != null) Tr.Port(lo, r, false);
             return r;
         }
+        if (!JoyInterface && JoyFloat > 0 && lo >= 0x20 && lo <= 0x2F)
+        {
+            joyNoise = joyNoise * 1664525 + 1013904223;
+            int r = JoyFloat == 1 ? lo : JoyFloat == 2 ? (int)(joyNoise >> 24) : 0;
+            if (Tr != null) Tr.Port(lo, r, false);
+            return r;
+        }
         if (Printer.Enabled && lo <= 0x0F) { int r = Printer.In(lo); if (Tr != null) Tr.Port(lo, r, false); return r; }
         if (Pen.Enabled && lo >= 0x40 && lo <= 0x4F)
         {
@@ -479,6 +488,7 @@ public sealed class VzMachine
         {
             if (lo == 0x37) Mapper = v;
             else if (lo == 0x3A) Vz300Mode = (v & 1) != 0;
+            else if (lo == 0x38) { if ((v & 2) == 0) GetCard().Deselect(); }
             else if (lo == 0x39)
             {
                 var c = GetCard(); long w = c.Writes; c.Out(v);
@@ -554,6 +564,18 @@ public sealed class VzMachine
     int lastLatch;
     public Action<long, int> SpeakerHook;  // (cycle, latch) for the WAV writer
 
+    /// <summary>What is listened to: 0 the speaker, 1 the cassette output (latch bits 1 and 2), 2 both at half strength.</summary>
+    public int Listen = 0;
+    // The VZ300's socket has 10K, then 470 ohms and 0.12 uF to ground: 2.95 kHz, 53.9 us. The VZ200 has no capacitors there.
+    /// <summary>What is heard over dt cycles with v in the latch, times dt; cs is the charge of the socket's capacitors.</summary>
+    public double SoundOver(int v, double dt, ref double cs)
+    {
+        if (Listen == 0) return SpkLevel(v) * dt;
+        double l = VzCassRecorder.Level(v, Model != Model.VZ300), c = l * dt;
+        if (Model == Model.VZ300) { double tau = 53.9e-6 * Clock, e = Math.Exp(-dt / tau); c += (cs - l) * tau * (1 - e); cs = l + (cs - l) * e; }
+        return Listen == 1 ? c : (c + SpkLevel(v) * dt) * .5;
+    }
+    double cassNow;
     static int SpkLevel(int v) { return (v & 1) - ((v >> 5) & 1); }   // MAME: (b5<<1)|b0 -> {0,+1,-1,0}
 
     void SpeakerTo(int v)
@@ -567,24 +589,49 @@ public sealed class VzMachine
     void AudioAdvance(long t)
     {
         if (tps == 0) { tps = (double)Clock / RATE; sampNext = t + tps; sampLastT = t; }
-        double lvl = SpkLevel(lastLatch);
         double cur = sampLastT;
         while (t >= sampNext)
         {
-            sampAcc += lvl * (sampNext - cur);
+            sampAcc += SoundOver(lastLatch, sampNext - cur, ref cassNow);
             int smp = (int)(sampAcc / tps * Volume);
             if (Tape != null && TapeMonitor) smp += Tape.Monitor(sampNext) / 2;   // the tape's other channel, e.g. a demo's music
             if (RttyOn) smp += Rtty.Tone(RATE);
             if (AudioN < Audio.Length) Audio[AudioN++] = (short)Math.Max(-32768, Math.Min(32767, smp));
             sampAcc = 0; cur = sampNext; sampNext += tps;
         }
-        sampAcc += lvl * (t - cur); sampLastT = t;
+        sampAcc += SoundOver(lastLatch, t - cur, ref cassNow); sampLastT = t;
     }
 
     // ---------------------------------------------------------------- DOS (high level)
     // The DOS is only there with DOS RAM bank 0 at $4000 (port $37 bit 0 set, bit 1 clear), as on the real loader.
     public bool DosTrapActive { get { return Exp == MemExp.BennVenn && (Mapper & 3) == 1 && !RealDos; } }
     int dosMissWarned;
+
+    /// <summary>false (the default): DOS_OPEN matches names as the real VZDOS 2.32 does (see FindSdFileReal).
+    /// true: the old, lenient stand-in, which also takes "NAME.EXT", lower case and files of any extension.</summary>
+    public bool DosLenient = false;
+    const int DosMsgAt = 0x5069;   // where VZDOS 2.32 keeps "NOT FOUND\r" (it does LD HL,$5069 / CALL $28A7)
+
+    /// <summary>How VZDOS 2.32's DOS_OPEN ($5F00) finds a file, as measured by booting the real DOS (2026-12-19):
+    /// the name (up to the closing quote) must be at most 8 characters, else the call fails silently ($FB03
+    /// untouched, $FB05 = 1). It is padded with spaces and compared, case and all, with the 8.3 name of a
+    /// NAME.DAT file: only .DAT files are found, "NAME.DAT" is too long or not found, lower case is not found,
+    /// a leading space is not found, trailing spaces are padding. Returns null (not found) or a path; bad = too long.</summary>
+    string FindSdFileReal(string raw, out bool bad)
+    {
+        bad = raw.Length > 8;
+        if (bad) return null;
+        string name = raw.TrimEnd(' ');
+        if (name.Length == 0) return null;
+        foreach (char c in name) if (c <= ' ' || c >= 127 || c == '.' || (c >= 'a' && c <= 'z') || Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0) return null;
+        foreach (var dir in new[] { SdDir, AltDir })
+        {
+            if (dir == null || !Directory.Exists(dir)) continue;
+            string p = Path.Combine(dir, name + ".DAT");
+            if (File.Exists(p)) return p;   // (the PC file system ignores case; on the card every 8.3 name is upper case)
+        }
+        return null;
+    }
 
     string FindSdFile(string name)
     {
@@ -635,6 +682,37 @@ public sealed class VzMachine
     }
     void AddDosLog(string s) { DosLog.Add(s); if (DosLog.Count > 40) DosLog.RemoveAt(0); }
 
+    /// <summary>The real DOS prints NOT FOUND (and a RETURN) through the ROM at the BASIC cursor ($7820): on a
+    /// graphics screen that is garbage, and at the bottom it scrolls. With a ROM this does the same, by running
+    /// the ROM's $28A7 with the DOS's own string (returns true: the ROM's RET goes back to the caller). Without a
+    /// ROM it writes the text into video RAM at the cursor itself, as that ROM routine would (returns false).</summary>
+    bool DosNotFound()
+    {
+        const string msg = "NOT FOUND\r";
+        if (HasRom)
+        {
+            for (int i = 0; i < msg.Length; i++) Bv[DosOff(DosMsgAt + i)] = (byte)msg[i];
+            Bv[DosOff(DosMsgAt + msg.Length)] = 0;
+            Cpu.H = DosMsgAt >> 8; Cpu.L = DosMsgAt & 255; Cpu.PC = 0x28A7;
+            return true;
+        }
+        int cur = Rd(0x7820) | (Rd(0x7821) << 8);
+        if (cur < 0x7000 || cur >= 0x7200) { Log(string.Format("DOS: NOT FOUND not printed: the BASIC cursor ($7820) is ${0:X4}, off the screen", cur)); return false; }
+        foreach (char ch in msg)
+        {
+            if (ch == '\r') cur = (cur & ~31) + 32;
+            else { Wr(cur, ch == ' ' ? 0x60 : ch); cur++; }
+            if (cur >= 0x7200)
+            {
+                for (int a = 0x7000; a < 0x71E0; a++) Wr(a, Rd(a + 32));
+                for (int a = 0x71E0; a < 0x7200; a++) Wr(a, 0x60);
+                cur -= 32;
+            }
+        }
+        Wr(0x7820, cur & 255); Wr(0x7821, cur >> 8); Wr(0x78A6, 0);
+        return false;
+    }
+
     void DosTrap()
     {
         int pc = Cpu.PC;
@@ -643,14 +721,34 @@ public sealed class VzMachine
         {
             var sb = new StringBuilder(); int p = (Cpu.H << 8) | Cpu.L; if (Rd(p) == '"') p++;
             for (int n = 0; n < 60; n++) { int c = Rd(p++ & 0xFFFF); if (c == '"' || c == 0 || c == 13) break; sb.Append((char)c); }
-            string fn = FindSdFile(sb.ToString().Trim());
+            bool bad = false;
+            string fn = DosLenient ? FindSdFile(sb.ToString().Trim()) : FindSdFileReal(sb.ToString(), out bad);
             if (sdf != null) sdf.Close();
             sdf = fn != null ? File.OpenRead(fn) : null; sdfName = fn;
-            Wr(0xFB03, sdf != null ? 1 : 0); Wr(0xFB05, 0);
-            if (!Quiet) Log(string.Format("DOS open \"{0}\" -> {1} (frame {2}, SP {3:X4})", sb, fn ?? "MISSING", Frames, Cpu.SP));
+            if (bad) Wr(0xFB05, 1);                                   // name too long: $FB03 is left as it was
+            else { Wr(0xFB03, sdf != null ? 1 : 0); Wr(0xFB05, 0); }
+            if (!Quiet) Log(string.Format("DOS open \"{0}\" -> {1} (frame {2}, SP {3:X4})", sb, fn ?? (bad ? "BAD NAME (over 8 characters)" : "NOT FOUND"), Frames, Cpu.SP));
+            if (fn == null && !DosLenient)
+            {
+                string loose = FindSdFile(sb.ToString().Trim());
+                if (loose != null)
+                {
+                    string bn = Path.GetFileNameWithoutExtension(loose).ToUpperInvariant();
+                    bool dat = Path.GetExtension(loose).Equals(".DAT", StringComparison.OrdinalIgnoreCase) && bn.Length <= 8;
+                    Log(string.Format("*** WARNING: DOS open \"{0}\" fails on a real VZ, though {1} is there. VZDOS 2.32 finds only NAME.DAT files, "
+                        + "by the bare upper-case name of up to 8 characters: {2}. (vzemu's 'dosnames lenient' brings back the old, forgiving stand-in.)",
+                        sb, Path.GetFileName(loose), dat ? "open \"" + bn + "\"" : "rename the file to an 8.3 NAME.DAT and open \"NAME\""));
+                }
+            }
+            if (fn != null && DosLenient)
+            {
+                bool b2; if (FindSdFileReal(sb.ToString(), out b2) == null)
+                    Log(string.Format("*** WARNING: DOS open \"{0}\" found {1} only because 'dosnames lenient' is on: on a real VZ it fails", sb, Path.GetFileName(fn)));
+            }
             DosOpens++;
-            AddDosLog("OPEN " + sb.ToString().Trim() + (fn == null ? "  (MISSING)" : ""));
+            AddDosLog("OPEN " + sb.ToString().Trim() + (fn == null ? (bad ? "  (BAD NAME)" : "  (NOT FOUND)") : ""));
             Cpu.Cyc += 20000;
+            if (fn == null && !bad && !DosLenient && DosNotFound()) { DosCalls++; if (OnDosCall != null) OnDosCall(); return; }
         }
         else if (pc == 0x568C) { DosWrite(); Cpu.Cyc += 60000; }
         else

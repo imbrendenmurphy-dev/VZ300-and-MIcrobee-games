@@ -99,26 +99,29 @@ public sealed class VzLightPen
 /// milliseconds fades to silence.</summary>
 public sealed class VzCassRecorder
 {
-    readonly List<long> edgeT = new List<long>(); readonly List<sbyte> edgeL = new List<sbyte>();
-    long start; int clock; public string File; public bool Recording;
+    readonly List<long> edgeT = new List<long>(); readonly List<double> edgeL = new List<double>();
+    long start; int clock; public bool Vz200; public string File; public bool Recording, Mean;   // Mean: the average over each sample, for sound with pulses shorter than one (a CSAVE keeps its sharp edges)
     public long Edges { get { return edgeT.Count; } }
     public long StartCycle { get { return start; } }
 
     // CSAVE writes $26 and $20: bits 1 and 2 move together. The polarity matches the cassette input, which loads
     // real VZ tapes (2018 A.D.'s CD audio) without inverting, so a recording made here loads like a real one.
-    public static int Level(int latch) { return ((latch >> 1) & 1) + ((latch >> 2) & 1) - 1; }
+    // Between the two (from the circuit diagrams in the VZ300 Technical Reference Manual): on the VZ300 bit 1 goes nowhere (U14 pin 17 is
+    // not connected), so there are two levels, bit 2 alone. On the VZ200 bit 2 pulls down through a diode, against 820 ohms to +5 V, and
+    // bit 1 pulls through 1K: 0 and 2 are the lowest, 4 a little over the middle, 6 the highest.
+    public static double Level(int latch, bool vz200) { return (latch & 4) == 0 ? -1 : vz200 && (latch & 2) == 0 ? .13 : 1; }
 
     public void Start(string file, long cyc, int clk, int latch)
     {
         File = file; start = cyc; clock = clk; Recording = true;
-        edgeT.Clear(); edgeL.Clear(); edgeT.Add(cyc); edgeL.Add((sbyte)Level(latch));
+        edgeT.Clear(); edgeL.Clear(); edgeT.Add(cyc); edgeL.Add(Level(latch, Vz200));
     }
 
     public void Latch(long cyc, int latch)
     {
         if (!Recording) return;
-        int l = Level(latch);
-        if (edgeL[edgeL.Count - 1] != l) { edgeT.Add(cyc); edgeL.Add((sbyte)l); }
+        double l = Level(latch, Vz200);
+        if (edgeL[edgeL.Count - 1] != l) { edgeT.Add(cyc); edgeL.Add(l); }
     }
 
     /// <summary>Stops and writes the WAV (44.1 kHz, 16-bit mono). Returns its length in seconds.</summary>
@@ -133,14 +136,20 @@ public sealed class VzCassRecorder
         if (t1 < t0) t1 = t0;
         int n = (int)((t1 - t0) * (double)R / clock);
         var pcm = new short[n];
-        int k = 0; long held = 0; int lvl = edgeL[0]; long lastEdge = start;
+        int k = 0; long held = 0; double lvl = edgeL[0]; long lastEdge = start;
         long hold = clock / 200;   // 5 ms
         for (int i = 0; i < n; i++)
         {
             long t = t0 + (long)(i * (double)clock / R);
             while (k < edgeT.Count && edgeT[k] <= t) { lvl = edgeL[k]; lastEdge = edgeT[k]; k++; }
             held = t - lastEdge;
-            pcm[i] = (short)(held > hold ? 0 : lvl * 24000);
+            if (Mean && held <= hold)
+            {
+                long e = t0 + (long)((i + 1) * (double)clock / R), at = t; double sum = 0; double l = lvl;
+                for (int j = k; j < edgeT.Count && edgeT[j] < e; j++) { sum += l * (double)(edgeT[j] - at); at = edgeT[j]; l = edgeL[j]; }
+                sum += l * (double)(e - at); pcm[i] = (short)(sum / (e - t) * 24000);
+            }
+            else pcm[i] = (short)(held > hold ? 0 : lvl * 24000);
         }
         using (var bw = new BinaryWriter(System.IO.File.Create(File)))
         {

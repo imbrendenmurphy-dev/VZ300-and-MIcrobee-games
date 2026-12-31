@@ -15,8 +15,9 @@ public sealed class Headless
     string baseDir = ".";
 
     // diagnostics
-    bool crashCheck = false, crashed = false;
+    bool crashCheck = false, crashed = false; int noLo = 1, noHi = 0; bool noEi = false;
     int sprLo = 0, sprHi = 0;
+    int codeMin = 0xFFFF;
     int codeLo = 0x7C00;   // a machine-code .VZ loaded below $7C00 makes its own start the limit
     int[] ringPc = new int[4096]; int ringPos = 0;
     int tmarkAddr = -1; long tmarkLast = -1; int[] tmarkHist = new int[16]; List<string> tmarkLong = new List<string>();
@@ -28,7 +29,7 @@ public sealed class Headless
     readonly Dictionary<string, object> snaps = new Dictionary<string, object>();
 
     // wav
-    BinaryWriter wav = null; long wavN = 0; double wavAcc = 0, wavNext, tps; long wavLastT; int wavLatch;
+    BinaryWriter wav = null; long wavN = 0; double wavAcc = 0, wavNext, tps, wavCass; long wavLastT; int wavLatch;
 
     // video: every field's picture, as palette numbers
     BinaryWriter vid = null; byte[] vidLast; Dictionary<int, int> vidPal; long vidFrame; bool vidBorder;
@@ -75,7 +76,7 @@ public sealed class Headless
             ringPc[ringPos] = pc | (cpu.SP << 16); ringPos = (ringPos + 1) & 4095;
             bool bad = false;
             if (pc < 0x4000 && !(pc >= 0x38 && pc <= 0x3A) && !m.HasRom) bad = true;
-            if (pc >= 0x6800 && pc < codeLo) bad = true;
+            if (pc >= 0x6800 && pc < codeLo) bad = true; if (pc >= noLo && pc <= noHi) bad = true; if (noEi && cpu.IFF1) bad = true;
             if (cpu.SP >= 0x7000 && cpu.SP < spLo - 0x80 && pc < 0xB800 && !(pc >= 0x5F00 && pc < 0x6800) && !(pc >= sprLo && pc < sprHi)) bad = true;
             if (bad)
             {
@@ -106,7 +107,8 @@ public sealed class Headless
             if (a >= wr[0] && a <= wr[1])
             {
                 long rel = cpu.Cyc - m.FrameStart;   // the end of the instruction doing the write
-                Console.Error.WriteLine("write {0:X4}={1:X2} pc={2:X4} {3} frame {4} line {5} t {6}", a, v & 255, m.CurPc, Near(m.CurPc), m.Frames, rel / VzMachine.LINET, rel % VzMachine.LINET);
+                Console.Error.WriteLine("write {0:X4}={1:X2} pc={2:X4} {3} frame {4} line {5} t {6}{7}", a, v & 255, m.CurPc, Near(m.CurPc), m.Frames, rel / VzMachine.LINET, rel % VzMachine.LINET,
+                    wr[2] == 0 ? "" : string.Format(" BC={0:X4} DE={1:X4} HL={2:X4} ST={3:X4} {4:X4}", cpu.B << 8 | cpu.C, cpu.D << 8 | cpu.E, cpu.H << 8 | cpu.L, m.Peek(cpu.SP) | m.Peek(cpu.SP + 1) << 8, m.Peek(cpu.SP + 2) | m.Peek(cpu.SP + 3) << 8));
             }
     }
 
@@ -195,15 +197,14 @@ public sealed class Headless
     }
     void WavAdvance(long t)
     {
-        double lvl = (wavLatch & 1) - ((wavLatch >> 5) & 1);
         double cur = wavLastT;
         while (t >= wavNext)
         {
-            wavAcc += lvl * (wavNext - cur);
+            wavAcc += m.SoundOver(wavLatch, wavNext - cur, ref wavCass);
             wav.Write((short)(wavAcc / tps * 14000)); wavN++;
             wavAcc = 0; cur = wavNext; wavNext += tps;
         }
-        wavAcc += lvl * (t - cur); wavLastT = t;
+        wavAcc += m.SoundOver(wavLatch, t - cur, ref wavCass); wavLastT = t;
     }
     void WavEnd()
     {
@@ -254,7 +255,7 @@ public sealed class Headless
         foreach (var kv in sym) if (!vis.Sym.ContainsKey(kv.Value & 0xFFFF)) vis.Sym[kv.Value & 0xFFFF] = kv.Key.ToUpperInvariant();
     }
 
-    static readonly HashSet<string> configCmds = new HashSet<string> { "machine", "exp", "gfx", "rom", "joyif", "sd", "sym", "quiet", "topborder", "crash", "spok", "stack", "print", "romtrap", "watch", "linelog", "cart", "printer", "lpen" };
+    static readonly HashSet<string> configCmds = new HashSet<string> { "machine", "exp", "gfx", "rom", "joyif", "sd", "sym", "quiet", "dosnames", "vzdos", "topborder", "crash", "spok", "stack", "print", "romtrap", "watch", "linelog", "cart", "printer", "lpen" };
 
     bool Exec(string ln)
     {
@@ -275,7 +276,7 @@ public sealed class Headless
                 {
                     object s;
                     if (!snaps.TryGetValue(a1, out s)) { Console.Error.WriteLine("no snap " + a1); return false; }
-                    DeepState.Restore(m, s);
+                    DeepState.Restore(m, s); if (tmarkLast >= 0) tmarkLast = -1;    // time went back: the next write starts a new frame
                     Console.WriteLine("restore {0}: frame {1}", a1, m.Frames);
                 }
                 break;
@@ -338,6 +339,7 @@ public sealed class Headless
             case "taperec":
                 {
                     string f = ln.Trim().Substring(cmd.Length).Trim().Trim('"');
+                    m.CassOut.Mean = f.StartsWith("mean "); if (m.CassOut.Mean) f = f.Substring(5).Trim().Trim('"');
                     m.CassOut.Start(f, m.Cpu.Cyc, m.Clock, m.Latch);
                 }
                 break;
@@ -399,13 +401,15 @@ public sealed class Headless
                 }
                 break;
             case "rom": m.UseRom = a1.ToLowerInvariant() != "none"; if (m.UseRom && a1.ToLowerInvariant() != "auto") VzMachine.RomDir = Path.GetFullPath(a1); booted = false; break;
-            case "joyif": m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off"; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
+            case "joyif": m.JoyFloat = Math.Max(0, Array.IndexOf(new[] { "off", "bus", "noise", "zeros" }, a1.ToLowerInvariant())); m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off" && m.JoyFloat == 0; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
             case "sd": m.SdDir = Path.GetFullPath(a1); break;
             case "sdlat": SdCard.Latency = Num(a1); SdCard.BlockGap = a2 != "" ? Num(a2) : 0; break;
             case "fieldt": VzMachine.FieldT = Num(a1); break;
             case "sdspi": SdCard.SpiTime = Num(a1); break;
             case "sdsave": m.SdWriteBack = a1 != "off" && a1 != "0"; break;
             case "sdtype": SdCard.ByteAddressed = a1.ToLowerInvariant() == "sc"; break;
+            case "sdstrict": SdCard.Strict = a1 != "off" && a1 != "0"; break;
+            case "sdhits": Console.WriteLine("commands ignored during a multi-block read: {0}", SdCard.StrictHits + SdCard.EarlyHits + SdCard.DeafHits); if (SdCard.DirtyBytes > 0) Console.WriteLine("  bytes other than $FF sent while data came: {0}; commands lost in them: {1}; taken for a reset: {2}", SdCard.DirtyBytes, SdCard.DeafHits, SdCard.FalseResets); if (SdCard.EarlyHits > 0) Console.WriteLine("  of them sent before the last command was answered: {0}", SdCard.EarlyHits); break;
             case "sdwbusy": SdCard.WriteBusy = Num(a1); break;
             case "sdwfail": SdCard.WriteFail = Num(a1); break;
             case "sdwrites":    // every sector a program wrote over SPI since the last time, and whose it is
@@ -416,8 +420,11 @@ public sealed class Headless
                 }
                 break;
             case "sdfrag": SdCard.FragEvery = Num(a1); break;
+            case "sdfileat": SdCard.FileAt = Num(a1); SdCard.FileAtName = a2 != "" ? a2 : null; break;
             case "sdspc": SdCard.SPC = Num(a1); break;      // sectors per cluster of the emulated card (before "sd")
             case "sdpart": SdCard.Part = Num(a1); break;    // the volume starts at this sector, behind an MBR (before "sd")
+            case "sdfat": SdCard.Fat16 = Num(a1) == 16; break; // "sdfat 16": a FAT16 card (before "sd")
+            case "sdgap": SdCard.GapClusters = Num(a1); break; // free clusters before the first file in a folder: puts it deep in the card (before "sd")
             case "sdattr": SdCard.RealAttributes = a1.ToLowerInvariant() == "real"; break;   // real: the PC files' own archive/read-only flags (before "sd")
             case "sym":
                 foreach (var sl in File.ReadAllLines(a1))
@@ -430,12 +437,16 @@ public sealed class Headless
                 }
                 break;
             case "quiet": m.Quiet = true; break;
+            case "dosnames": m.DosLenient = a1.ToLowerInvariant() == "lenient"; break;   // "real" (default) or "lenient"
+            case "vzdos": m.BootVzdos = a1.ToLowerInvariant() != "off"; break;   // off: no real VZDOS boot, so a "vz" load gets the stand-in DOS even with a ROM
             case "topborder": m.TopBorder = Num(a1); break;
-            case "crash": crashCheck = true; break;
+            case "noei": noEi = a1 != "off"; crashCheck = true; break;   // from here on nothing may switch interrupts on (noei off)
+            case "nocode": noLo = Num(a1); noHi = Num(a2); crashCheck = true; break;   // nocode LO HI: data lies there; running it is a crash
+            case "crash": crashCheck = true; if (a1 != "") codeLo = codeMin = Num(a1); break;   // crash ADDR: code may run from ADDR up, wherever the program was loaded
             case "romtrap": romTrap = true; break;
             case "spok": sprLo = Num(a1); sprHi = Num(a2); break;
             case "stack": spLo = Num(a1); spHi = Num(a2); break;
-            case "watch": watches.Add(new[] { Num(a1), a2 != "" ? Num(a2) : Num(a1) }); break;
+            case "watch": if (a1.ToLowerInvariant() == "off") { watches.Clear(); break; } watches.Add(new[] { Num(a1), a2 != "" ? Num(a2) : Num(a1), a.Length > 3 && a[3] == "regs" ? 1 : 0 }); break;
             case "banks200":   // start (after "vz"), then "banks200 report"
                 if (a1 != "report") { if (m.Model == Model.VZ300) m.StartTwo(); break; }
                 {
@@ -459,7 +470,7 @@ public sealed class Headless
             case "vz":
                 {
                     bool basic; int st = m.LoadVz(a1, out basic);
-                    if (!basic && st >= 0x7800 && st < 0x7C00) codeLo = st;
+                    if (!basic && st >= 0x7800 && st < 0x7C00) codeLo = Math.Min(st, codeMin);
                     if (vis != null && vis.Sym.Count == 0) vis.FindSymbols(a1);
                     if (basic) { if (m.HasRom) TypeText("RUN\r"); else Console.Error.WriteLine("BASIC program: needs 'rom auto' and a ROM in roms\\"); }
                 }
@@ -525,6 +536,7 @@ public sealed class Headless
                 break;
             case "wav": WavStart(a1); break;
             case "wavend": WavEnd(); break;
+            case "listen": { int k = Array.IndexOf(new[] { "speaker", "cassette", "both" }, a1); if (k < 0) throw new ArgumentException("listen speaker|cassette|both"); m.Listen = k; } break;
             case "video": VideoStart(a1, a2 == "border"); break;
             case "videoend": VideoEnd(); break;
             case "regs": Console.Error.WriteLine(Regs()); break;
