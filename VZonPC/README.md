@@ -80,8 +80,8 @@ machine, like swapping the card.
   archive flag, as 7-Zip can leave it, is listed but NOT FOUND; vzemu's `sdattr real` reproduces that.) A file the DOS deletes goes to the Windows **Recycle Bin**, so nothing is lost by mistake.
   Turn it off under **Machine → Save SD card changes to the PC folder**: saves then last until the next power cycle.
 - **The mounted folder can hold up to 7 GB** (20,000 files); VZDOS 2.32 cannot read past 8 GB. Anything over that is left
-  off the card, but the files in the root, `VZDOS.VZ` and `SHELL.VZ` among them, always have room kept for them. Saving a
-  new file on a card with gigabytes on it is slow: VZDOS looks through the whole card for free space first.
+  off the card, but the files in the root, `VZDOS.VZ` and `SHELL.VZ` among them, always have room kept for them. The card's
+  free space (16 MB) comes before the files, where VZDOS looks first, so saving is quick however much is on it.
 
 ## Using it
 
@@ -447,7 +447,7 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `fieldt T` | length of a TV field in T-states (default 70680 = 310 lines, like a real VZ300; 71136 = 312 lines was the default before). Programs that run more than one field between syncs should be tested with other values too |
 | `sdlat T [GAP]` | for programs reading port `$39` themselves: T-states from a read command to its data, and between the blocks of a multi-block read (default 0: an ideal card) |
 | `sdspi T` | an IN whose I/O cycle comes less than T T-states after its OUT's gets a wrong byte (default 0). `OUT (C),r` / `INI` is 13, `OUT (n),A` / `NOP` / `IN A,(n)`, the tightest VZDOS uses, is 15 |
-| `sdsave off` | what the program writes on the card stays in the emulated card: the PC folder is not changed |
+| `sdsave off` | what the program writes on the card stays in the emulated card: the PC folder is not changed. Put it after `sd`: it powers the machine on, and VZDOS must not have its card changed under it |
 | `sdtype sc` / `hc` | a standard-capacity card (byte addresses, 2 GB or less), or SDHC (the default) |
 | `sdstrict on` | as real cards: while a multi-block read (CMD18) is open, every command but CMD12 is ignored and the data keep coming. A command sent before the last one's answer has been clocked out (2 bytes) is not heard either: never send CMD12 straight after CMD18. Without it, a program that forgets to stop a read works here and hangs on a real VZ. And every byte sent while data come has to be `$FF`: the card listens bit by bit, and `$08` over and over reads as CMD0, which resets it: every read after that is refused (found with WAR IS ARRIVE on a real VZ300: a speaker tick inside the read loop had changed A). **Use it for every program that streams** |
 | `sdhits` | how many commands `sdstrict` has ignored (should be 0), and how many bytes other than `$FF` went out while data came (should be none) |

@@ -22,6 +22,7 @@ public sealed class SdCard
     public static int GapClusters;
     bool gapDone;
     const int ROOTSECS = 32;
+    const int SPARE = 4096;   // free clusters, so the DOS can save (16 MB)
     /// <summary>Test aid: give files their PC archive and read-only flags, as on a real card (off: every file is $20).</summary>
     public static bool RealAttributes;
     const int MAXFILES = 20000; const long MAXBYTES = 7L << 30;   // (VZDOS 2.32 cannot read past 8 GB)
@@ -57,6 +58,9 @@ public sealed class SdCard
         Root = root;
         var rootDir = new Dir { Clus = Alloc(1) };   // cluster 2
         dirs.Add(rootDir);
+        // the free space comes first: VZDOS looks for a free cluster from the start of the FAT, one sector at a time,
+        // which took minutes to SAVE a file when it lay behind gigabytes of files
+        for (int i = 0; i < SPARE; i++) fat.Add(0);
         if (Directory.Exists(root)) foreach (var f in Directory.GetFiles(root)) rootBytes += new FileInfo(f).Length;
         if (Directory.Exists(root)) AddDir(rootDir, root, 0, 0);
         Finish();
@@ -215,8 +219,7 @@ public sealed class SdCard
             for (int i = 0; i < d.Ents.Count; i++) Array.Copy(d.Ents[i], 0, data, i * 32, 32);
             dirData.Add(new KeyValuePair<List<int>, byte[]>(chain, data));
         }
-        // spare free clusters so the DOS can save a little
-        int clusters = Math.Max(fat.Count, hiNext) + 4096;
+        int clusters = Math.Max(fat.Count, hiNext) + 8;
         if (Fat16 && clusters < 4086) clusters = 4086;
         if (Fat16 && clusters > 65524) throw new Exception("too many clusters for FAT16: use a bigger sdspc");
         fatSz = (clusters * (Fat16 ? 2 : 4) + SEC - 1) / SEC;
