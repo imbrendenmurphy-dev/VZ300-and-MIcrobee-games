@@ -1,0 +1,49 @@
+TITLE
+HIBERNAUT - a frozen worldship to explore, for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+Nine hundred years ago an ark went to sleep. Ten thousand people lie in the ice. Twelve, wake up. HIBERNAUT is a big exploring game for a 3.5 MHz home computer with four colours: light a hearth, and a whole region thaws around you, along with whatever was frozen in it.
+
+This is the whole attract sequence: the opening film, the title, the story, and how to play, round to the title again. Then somebody presses fire, and Twelve wakes up. It's all one take, with no editing but the fade at the end. It starts where the game has finished loading. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker, played by the same loop that streams the pictures off the SD card.
+
+⚠ PHOTOSENSITIVITY WARNING: quick cuts between colour sets throughout, and rapid flashing as a hearth is lit (2:59 to 3:04).
+
+0:00 The opening film: an ark goes to sleep
+0:24 Twelve, wake up
+0:41 Light a hearth
+0:54 The title
+1:31 The story: the eleven before you
+2:21 The title again
+2:52 How to play
+3:36 The title, and press fire
+3:41 Twelve wakes up
+
+THE GAME
+• Eight big regions, each painted twice: cold and thawed
+• Ten powers, taken from those who got that far before you
+• Six guardians that fill the screen: fight them, or dodge until they calm down
+• Light the hearths in your own order. There is no way to get stuck
+• Swing from ring to ring, swim, climb ice, bounce off backs
+• A map that draws itself, and travel between the cradles you've rested in
+• Three endings
+• Joystick or keyboard. Saves to the SD card
+
+TECH SPECS
+• Machine: Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• The ark: 768 screens, streamed off the SD card in 1 KB pieces as you run
+• Guardians: 3,486 full-screen pictures, each with its own hit boxes. You, your shots and the bursts are drawn over them live
+• Films: 25 pictures a second at about 90 KB a second, with both of the VZ's colour sets on screen at once
+• Film sound: 31,000 speaker levels a second: three voices and drums. A separate track for the cassette socket
+• 62 KB of RAM, including video RAM
+• 100% Z80 assembly, about 11,700 lines
+• Two files, 38 MB (a 6 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Hibernaut
+
+Version 1.11, played on a real VZ300. This video was recorded in the VZonPC emulator.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #homebrew #metroidvania

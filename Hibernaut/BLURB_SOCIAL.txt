@@ -1,0 +1,39 @@
+❄️ HIBERNAUT 🔥
+A frozen worldship to explore, for the Dick Smith VZ300 and VZ200
+VIBED BY BPM 2026
+
+Nine hundred years ago an ark went to sleep. Ten thousand people lie in the ice. Twelve, wake up.
+
+When something is wrong, the ship wakes a warden. She has woken eleven. None came back. You are number twelve, the hearths are out, and there are already footprints in the frost. They fit you.
+
+Shoot a hearth until it catches and a whole region thaws around you: glass trees break into leaf, a frozen sea becomes a sea, vines grow where there was no way up. And whatever you walked past in the ice is no longer in the ice.
+
+🔦 FEATURES
+▪ Eight big regions, each painted twice: cold and thawed
+▪ Ten powers, taken from those who got that far before you
+▪ Six guardians that fill the screen. Fight them, or dodge until they calm down
+▪ Your own order through the ark, and no way to get stuck
+▪ Swing from ring to ring, swim, climb ice, bounce off backs
+▪ A map that draws itself, and travel between cradles
+▪ Films with music, straight off the SD card
+▪ Three endings
+▪ Saves to the card. Joystick or keyboard
+
+💾 TECH SPECS
+▪ Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ 768 screens of ark, streamed off the card as you run
+▪ Made for 25 pictures a second
+▪ 3,486 full-screen pictures of guardians
+▪ Film sound: 31,000 speaker levels a second, from the loop that streams the picture
+▪ Speaker, cassette socket or both
+▪ 62 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 11,700 lines
+▪ Two files, 38 MB (a 6 MB download)
+
+Played on a real VZ300.
+
+⚠️ Some flashes and quick changes of colour.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Hibernaut
