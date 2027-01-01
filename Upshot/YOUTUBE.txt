@@ -1,0 +1,50 @@
+TITLE
+UPSHOT - 3D pinball for the Dick Smith VZ300 (2027)
+
+DESCRIPTION
+Pull the plunger. Hang on. UPSHOT is three pinball tables in 3D, seen from right behind the ball, for a 3.5 MHz home computer with four colours and a beeper.
+
+This is the whole attract sequence, from loading the game, round to the title again, with a game played by the computer on the way. It's all one take, with no editing but a short fade in and the fade at the end. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker.
+
+⚠ PHOTOSENSITIVITY WARNING: flashing, and quick changes of colour throughout.
+
+0:00 Loading, and the plunger
+0:13 The title
+0:47 The Mine
+1:02 Red Planet
+1:18 Blizzard
+1:33 How to play, and the best scores
+2:05 The computer plays the Mine
+2:48 Round to the title again
+
+THE TABLES
+• The Mine: knock out the targets, drop the ball down the shaft, and ride the cart while the dynamite goes off
+• Red Planet: half the gravity, two wells that pull, a wormhole, and a flying saucer to hit
+• Blizzard: wind, a whirlwind, a loop, and a mountain to bring down
+
+THE GAME
+• A 3D view that follows the ball, swinging and tilting with the table
+• A spring plunger you can feel, with a ratchet that climbs in pitch
+• Bump the table, shove it, or overdo it and TILT
+• Films when the ball is caught, and a big finish for every jackpot
+• The five best scores of each table kept on the SD card
+• Sound from the speaker, the cassette socket or both. Joystick or keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• The tables: 128,030 pictures ray traced on a PC. Where the ball is picks the picture, which comes straight off the SD card, 25 times a second
+• Drawn live: the ball, lamps, targets, sparks and score. The ball moves 100 times a second
+• Film sound: up to three voices, with the speaker set 34,000 times a second by the same loop that streams the pictures
+• About 60 KB of RAM, including video RAM
+• 100% Z80 assembly, about 8,800 lines
+• Two files, 268 MB (a 43 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Upshot
+
+Version 1.0, played on a real VZ300. This video was recorded in the VZonPC emulator.
+
+VIBED BY BPM 2026-27
+
+#VZ300 #VZ200 #DickSmith #pinball #retrogaming #retrocomputing #8bit #Z80 #homebrew

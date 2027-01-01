@@ -1,0 +1,62 @@
+UPSHOT
+======
+Three pinball tables for the VZ300 and
+VZ200 with the BennVenn SD loader and
+128K.
+
+TO START
+Keep UPSHOT.VZ and UPSHOT.DAT together
+in one folder on the card, and run
+UPSHOT.VZ. Loading takes 3 to 11
+seconds. Fire starts a game.
+
+CONTROLS     JOYSTICK 1       KEYS
+Choose table left, right      , and .
+Plunger      down, let go     SPACE
+Left flips   fire             Z
+Right flips  2nd button       M
+Bump         left, right, up  , . and L
+New game                      1 2 3
+Sound (show)                  T
+The plunger also skips a film.
+
+THE MINE
+Hit the 3 targets: the shaft opens.
+Get the ball in: 30 seconds with all
+points x 3. Ride the cart on the left
+in that time for the jackpot.
+
+RED PLANET
+Hit the flying saucer 3 times, each
+within 5 seconds of a flipper. The
+launch pad at the top opens: get the
+ball in. Every third trip through the
+craters: no gravity, points x 3.
+
+BLIZZARD
+Break the 4 blocks of ice, then hit
+the tower 3 times. The loop makes all
+points x 3 for 20 seconds. The arrows
+show the wind.
+
+GOOD TO KNOW
+* A jackpot is 50,000, x 3 if the
+  points are. Then the table starts
+  again, worth more.
+* A tap bumps the table, holding on
+  shoves it. EASY ON THE TABLE! means
+  stop, or it is a TILT.
+* A new ball lost in its first 10
+  seconds comes back. Each outer lane
+  kicks one ball back.
+* Everything flashes now and then:
+  take care if that affects you.
+
+SCORES AND SOUND
+The five best scores of each table
+live in UPSHOT.DAT. Copying a new one
+over it starts them again.
+T in the show chooses the speaker, the
+cassette socket, or both. The cassette
+socket sounds better, into an
+amplifier or powered speakers.

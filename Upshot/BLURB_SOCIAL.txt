@@ -1,0 +1,35 @@
+🎱 UPSHOT 🎱
+Three pinball tables in 3D for the Dick Smith VZ300
+VIBED BY BPM 2026-27
+
+Pull the plunger. Hang on.
+
+The spring squeezes, the lamps climb, the ratchet clicks higher and higher. Let go, and you're not looking down at a pinball table any more. You're on it, chasing the ball past the bumpers, round the loop and back down to the flippers.
+
+A mine to blast open. A red planet with half the gravity. A mountain in a blizzard. All in true perspective, on a 3.5 MHz computer with four colours and a beeper.
+
+🕹️ FEATURES
+▪ A 3D view that follows the ball, swinging and tilting with the table
+▪ A spring plunger you can feel
+▪ Bump the table, shove it, or overdo it and TILT
+▪ Gravity wells, a wormhole, wind, a whirlwind, a loop, dynamite
+▪ Films when the ball is caught, and a big finish for every jackpot
+▪ An attract show with music, and a computer player
+▪ Best scores kept on the SD card
+▪ Sound from the speaker, the cassette socket or both. Joystick or keyboard
+
+💾 TECH SPECS
+▪ Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ 128,030 ray-traced pictures on the SD card: where the ball is picks the picture, 25 times a second
+▪ The ball moves 100 times a second and is drawn live
+▪ About 60 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 8,800 lines
+▪ Two files, 268 MB (a 43 MB download)
+
+Played on a real VZ300.
+
+⚠️ Flashing, and quick changes of colour.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Upshot
