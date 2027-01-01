@@ -54,9 +54,10 @@ s_tr    EQU 0x7D03        ; split line trim, 4 = none
 s_sp    EQU 0x7D04        ; 1: colour bands in the text
 s_jo    EQU 0x7D05        ; the SD loader's own pad socket: 0 leave it, 1 on (JOY), 2 off (NOJOY)
 s_jt    EQU 0x7D06        ; (the JOYSTICK TEST line)
-flines  EQU 0x7D07        ; 2: lines in a TV field, as measured
-newdos  EQU 0x7D09        ; 1: VZDOS 2.40 or later, safe to save with
-PEND    EQU 0x7D0A
+s_rt    EQU 0x7D07        ; (the RAM TEST line)
+flines  EQU 0x7D08        ; 2: lines in a TV field, as measured
+newdos  EQU 0x7D0A        ; 1: VZDOS 2.40 or later, safe to save with
+PEND    EQU 0x7D0B
 
 ; ---- working variables
 V0      EQU 0xF200
@@ -109,7 +110,25 @@ jflk    EQU 0xF308        ; 2: fields in which the signal flickered
 jtime   EQU 0xF30A
 jpad    EQU 0xF30B
 jkey    EQU 0xF30C
-SEND    EQU 0xF310
+rtab    EQU 0xF310        ; 2: RAM test: this machine's memory areas
+r_hi    EQU 0xF312        ; the area being tested: first page
+r_pg    EQU 0xF313        ; pages
+r_map   EQU 0xF314        ; port 0x37
+r_lay   EQU 0xF315        ; strip of the map, 0 or 1; 2 = not on it
+r_bits  EQU 0xF316        ; address lines to try
+r_base  EQU 0xF317        ; and the page to try them from
+r_idx   EQU 0xF318
+r_acc   EQU 0xF319
+r_cell  EQU 0xF31A
+r_cbad  EQU 0xF31B
+r_rbad  EQU 0xF31C
+r_pbad  EQU 0xF31D
+r_len   EQU 0xF31E
+r_pass  EQU 0xF31F
+r_flt   EQU 0xF320
+r_col   EQU 0xF321
+r_bit   EQU 0xF322        ; 2
+SEND    EQU 0xF330
 
 start:  DI
         LD SP,0xFFFF
@@ -140,7 +159,7 @@ start:  DI
         LDIR
         LD HL,defset
         LD DE,set
-        LD BC,10
+        LD BC,11
         LDIR
         CALL CLS
         DI
@@ -161,7 +180,7 @@ st_od:  CALL joyfind
         CALL cfgload
         LD HL,CFG+8
         LD DE,set
-        LD BC,10
+        LD BC,11
         LD A,(cfgok)
         OR A
         JR Z,st_ns
@@ -287,6 +306,8 @@ keytab: DB 1
         DW k_cli
         DB "J"
         DW jtest
+        DB "R"
+        DW ramtest
         DB "H"
         DW k_help
         DB 0
@@ -1312,7 +1333,7 @@ cs_no:  OR 1
         RET
 setchk: LD HL,set         ; settings from the card: nothing out of range
         LD DE,setmax
-        LD B,10
+        LD B,11
 sk_l:   LD A,(DE)
         CP (HL)
         JR NC,sk_1
@@ -1321,8 +1342,8 @@ sk_1:   INC HL
         INC DE
         DJNZ sk_l
         RET
-defset: DB 0,0,0,0,1,1,4,1,0,0
-setmax: DB 3,3,2,1,1,1,8,1,2,0
+defset: DB 0,0,0,0,1,1,4,1,0,0,0
+setmax: DB 3,3,2,1,1,1,8,1,2,0,0
 
 scrinit: CALL spoff
         CALL tcls
@@ -2081,7 +2102,7 @@ flushset: LD A,(setd)
         LD (setd),A
         LD HL,set
         LD DE,CFG+8
-        LD BC,10
+        LD BC,11
         LDIR
         XOR A
 cfgsave: LD (sidx),A      ; A = which 512 bytes (0-3) -> Z saved
@@ -2431,10 +2452,12 @@ se_y:   POP BC
         RET
 
 ; ---------------------------------------------------------------- setup
-NSET    EQU 10
+NSET    EQU 11
 setup:  LD A,(cur)
         CP 9
         JP Z,jtest
+        CP 10
+        JP Z,ramtest
         LD E,A
         LD D,0
         LD HL,setmax
@@ -2539,6 +2562,8 @@ t_set:  DB "COLOURS       "
         DB "SD PAD SOCKET "
         DW v_pads
         DB "JOYSTICK TEST "
+        DW v_go
+        DB "RAM TEST      "
         DW v_go
 v_pads: DB "AS IT WAS",0,0,0,0,0,0,0
         DB "ON (JOY)",0,0,0,0,0,0,0,0
@@ -3062,6 +3087,756 @@ t_jv:   DB "NOTHING PRESSED YET      ",0
         DB "GOOD SO FAR, KEEP GOING  ",0
         DB "ALL 6 CONTROLS WORK      ",0
 
+; ---------------------------------------------------------------- RAM test and memory map
+; Each piece of memory is put aside, tested and put back, so nothing is lost: not the DOS, not this
+; program, not the stack. The part that does it (kern) runs from a copy at KCOPY, and from here while
+; KCOPY itself is tested. Port 0x37: bit 0 DOS RAM (not the loader's ROM) at 4000, bit 1 which 10K of it,
+; bit 2 which bank of upper RAM (B800 up; 9000 up on a VZ200). VZ-DECK lives with 1.
+KCOPY   EQU 0x7D60        ; the music player's variables, unused here
+KBUF    EQU 0x7E80
+KBUF2   EQU 0x7F00
+kern:   OUT (0x37),A      ; HL = memory, DE = buffer, BC = IXH = length, IYL = first value, IYH = 2
+        LDIR              ; HL' = memory, C' = step, DE' = 0.  Back: E = bad bits, D = low byte of the first
+        EXX
+kn_1:   DB 0xDD
+        LD B,H            ; IXH
+        DB 0xFD
+        LD A,L            ; IYL
+kn_2:   LD (HL),A
+        ADD A,C
+        INC L
+        DJNZ kn_2
+        LD A,L
+        DB 0xDD
+        SUB H
+        LD L,A
+        DB 0xDD
+        LD B,H
+        DB 0xFD
+        LD A,L
+kn_3:   CP (HL)
+        JR NZ,kn_5
+kn_4:   ADD A,C
+        INC L
+        DJNZ kn_3
+        LD A,L
+        DB 0xDD
+        SUB H
+        LD L,A
+        LD A,C            ; again with every bit the other way round
+        NEG
+        LD C,A
+        DB 0xFD
+        LD A,L
+        CPL
+        DB 0xFD
+        LD L,A
+        DB 0xFD
+        DEC H
+        JR NZ,kn_1
+        EXX
+        DEC HL
+        DEC DE
+        EX DE,HL
+        LD B,0
+        DB 0xDD
+        LD C,H
+        LDDR
+        LD A,1
+        OUT (0x37),A
+        EXX
+        RET
+kn_5:   DB 0xDD
+        LD L,A            ; IXL
+        XOR (HL)
+        INC E
+        DEC E
+        JR NZ,kn_6
+        LD D,L
+kn_6:   OR E
+        LD E,A
+        DB 0xDD
+        LD A,L
+        JR kn_4
+; Z if (HL) with port value B and (DE) with port value C are the same byte of memory
+kalias: DI
+        LD A,B
+        OUT (0x37),A
+        LD A,(HL)
+        DB 0xDD
+        LD L,A
+        LD A,C
+        OUT (0x37),A
+        LD A,(DE)
+        DB 0xDD
+        LD H,A
+        LD A,B
+        OUT (0x37),A
+        LD (HL),0
+        LD A,C
+        OUT (0x37),A
+        LD A,0xFF
+        LD (DE),A
+        LD A,B
+        OUT (0x37),A
+        LD A,(HL)
+        DB 0xFD
+        LD L,A
+        LD A,C
+        OUT (0x37),A
+        DB 0xDD
+        LD A,H
+        LD (DE),A
+        LD A,B
+        OUT (0x37),A
+        DB 0xDD
+        LD A,L
+        LD (HL),A
+        LD A,1
+        OUT (0x37),A
+        DB 0xFD
+        LD A,L
+        INC A
+        RET
+kend:
+alias   EQU KCOPY+kalias-kern
+
+ramtest: LD SP,0xFFFF
+        LD A,(lastkey)
+        LD (jkey),A
+        CALL keepcur
+        CALL spoff
+        CALL tcls
+        LD HL,kern
+        LD DE,KCOPY
+        LD BC,kend-kern
+        LDIR
+        LD HL,0x9000      ; does the bank switch reach down to 9000? Only on a VZ200
+        LD D,H
+        LD E,L
+        LD BC,0x0105
+        CALL alias
+        LD HL,rt300
+        JR Z,rt_1
+        LD HL,rt200
+rt_1:   LD (rtab),HL
+        LD HL,(flines)    ; a field leaves time for 128 bytes, or 64 on a short one
+        LD DE,0-300
+        ADD HL,DE
+        LD A,128
+        JR C,rt_2
+        LD A,64
+rt_2:   LD (r_len),A
+        CALL canspl
+        JR NZ,rt_new
+        LD A,1
+        LD (split),A
+        CALL vsync
+rt_new: LD SP,0xFFFF      ; ---- from the start
+        XOR A
+        LD (r_pass),A
+        LD (r_flt),A
+        LD HL,t_rax
+        LD C,0x40
+        CALL rt_row
+        LD A,(split)
+        OR A
+        JR Z,rt_4
+        LD HL,VRAM
+        LD DE,VRAM+1
+        LD BC,511
+        LD (HL),0
+        LDIR
+        LD HL,VRAM+480    ; a mark every 4K
+        LD B,16
+rt_3:   LD (HL),0xC0
+        INC L
+        INC L
+        DJNZ rt_3
+rt_4:   XOR A             ; the areas: address, name, size; and where they are on the map
+rt_5:   CALL rt_load
+        LD A,(r_idx)
+        ADD A,2
+        CALL rowadr
+        LD C,0
+        LD A,(r_hi)
+        CALL prhex
+        XOR A
+        CALL prhex
+        LD A,' '
+        CALL putc
+        PUSH DE
+        LD A,(r_idx)      ; x 11
+        LD E,A
+        LD D,0
+        LD H,D
+        LD L,E
+        ADD HL,HL
+        ADD HL,HL
+        ADD HL,DE
+        ADD HL,HL
+        ADD HL,DE
+        LD DE,t_rnm
+        ADD HL,DE
+        POP DE
+        LD B,11
+        CALL putn
+        LD A,(r_pg)
+        RRCA
+        RRCA
+        AND 63
+        CALL pr3
+        LD A,'K'
+        CALL putc
+        LD A,' '
+        CALL putc
+        LD A,(r_bits)
+        LD HL,t_rno
+        OR A
+        LD B,11
+        CALL Z,putn
+        LD A,(r_lay)
+        CP 2
+        JR Z,rt_8
+        LD A,(r_bits)
+        OR A
+        LD A,0x55         ; RAM, not tested yet
+        JR NZ,rt_6
+        LD A,0x44         ; not RAM
+rt_6:   LD HL,(r_hi)      ; L = first page, H = how many
+        LD C,L
+        LD B,H
+rt_7:   PUSH BC
+        PUSH AF
+        CALL mpix
+        POP AF
+        POP BC
+        INC C
+        DJNZ rt_7
+rt_8:   LD A,(r_idx)
+        INC A
+        CP 9
+        JR NZ,rt_5
+
+rt_pass: LD HL,r_pass     ; ---- once through everything, for ever
+        INC (HL)
+        LD A,11
+        CALL rowadr
+        LD C,0x40
+        LD HL,t_rps
+        CALL puts
+        LD A,(r_pass)
+        CALL pr3
+        LD HL,t_rhl
+        CALL puts
+        LD A,(r_pass)
+        DEC A
+        LD HL,t_rgo
+        CALL Z,rt_msg
+        XOR A
+rt_9:   CALL rt_load
+        LD A,(r_bits)
+        OR A
+        JR NZ,rt_a
+        LD A,(r_pass)     ; a ROM: add it up, the first time
+        DEC A
+        JR NZ,rt_b
+        LD A,(r_idx)
+        CP 2
+        CALL C,rt_rom
+        JR rt_b
+rt_a:   CALL rt_ram
+rt_b:   LD A,(r_idx)
+        INC A
+        CP 9
+        JR NZ,rt_9
+        LD A,(r_flt)
+        OR A
+        JR NZ,rt_pass
+        LD HL,t_rbk       ; are the banks really different memory?
+        LD A,4
+rt_c:   PUSH AF
+        CALL rt_get4
+        PUSH HL
+        LD H,D
+        LD L,0
+        LD D,E
+        LD E,L
+        CALL alias
+        POP HL
+        JR Z,rt_d
+        POP AF
+        DEC A
+        JR NZ,rt_c
+        LD HL,(rtab)
+        LD DE,54          ; the verdict follows the table
+        ADD HL,DE
+        CALL rt_msg
+        JP rt_pass
+rt_d:   POP AF
+        LD A,1
+        LD (r_flt),A
+        LD HL,t_rsh
+        CALL rt_msg
+        JP rt_pass
+rt_get4: LD D,(HL)
+        INC HL
+        LD E,(HL)
+        INC HL
+        LD B,(HL)
+        INC HL
+        LD C,(HL)
+        INC HL
+        RET
+
+rt_row: XOR A             ; HL = text for the top line of text
+        CALL rt_ra
+        JP puts
+rt_ra:  PUSH HL
+        CALL rowadr
+        POP HL
+        RET
+rt_msg: LD A,1            ; HL = text for the message line
+        CALL rt_ra
+        CALL clrrow
+        LD C,0
+        JP puts
+rt_load: LD (r_idx),A
+        ADD A,A           ; x 6
+        LD E,A
+        ADD A,A
+        ADD A,E
+        LD E,A
+        LD D,0
+        LD HL,(rtab)
+        ADD HL,DE
+        LD DE,r_hi
+        LD BC,6
+        LDIR
+        XOR A
+        LD (r_acc),A
+        LD (r_cell),A
+        LD (r_cbad),A
+        LD (r_rbad),A
+        RET
+rt_tick: LD A,(split)     ; before each piece: the next field, and a look at the keys
+        OR A
+        CALL NZ,vsync
+rt_key: CALL sc_kb
+        LD HL,jkey
+        CP (HL)
+        LD (HL),A
+        RET Z
+        CP ' '
+        JP Z,rt_new
+        CP 'X'
+        RET NZ
+        LD SP,0xFFFF
+        JP jt_x
+rt_col: LD A,(r_idx)      ; A = column -> DE on this area's line
+        ADD A,2
+        PUSH BC
+        CALL rowadr
+        POP BC
+        LD L,B
+        LD H,0
+        ADD HL,DE
+        EX DE,HL
+        RET
+
+rt_rom: LD H,0xDF
+        CALL rt_wait
+        LD A,(r_hi)
+        LD H,A
+        LD L,0
+        LD D,L
+        LD E,L
+        LD A,(r_pg)
+        LD B,A
+rr_1:   PUSH BC
+        PUSH HL
+        PUSH DE
+        CALL rt_tick
+        POP DE
+        POP HL
+        DI
+        LD A,(r_map)
+        OUT (0x37),A
+rr_2:   LD A,(HL)
+        ADD A,E
+        LD E,A
+        JR NC,rr_3
+        INC D
+rr_3:   INC L
+        JR NZ,rr_2
+        INC H
+        LD A,1
+        OUT (0x37),A
+        PUSH HL
+        PUSH DE
+        CALL rt_bar
+        POP DE
+        POP HL
+        POP BC
+        DJNZ rr_1
+        PUSH DE
+        LD B,21
+        CALL rt_col
+        LD C,0
+        LD HL,t_rsm
+        LD A,(r_idx)
+        OR A
+        JR NZ,rr_5
+        LD A,(294)       ; "V2.1" in the ROM's sign-on message
+        AND 0x7F
+        CP 'V'
+        JR NZ,rr_5
+        LD HL,294
+        LD B,4
+rr_4:   LD A,(HL)
+        AND 0x7F
+        CALL putc
+        INC HL
+        DJNZ rr_4
+        POP HL            ; the sum
+        PUSH HL
+        LD BC,0-ROMSUM
+        ADD HL,BC
+        LD A,H
+        OR L
+        LD C,0
+        JR NZ,rr_6
+        POP HL
+        LD HL,t_rv2
+        JP puts
+rr_6:   LD A,' '
+        CALL putc
+        JR rr_7
+rr_5:   CALL puts
+rr_7:   POP HL
+        LD A,H
+        CALL prhex
+        LD A,L
+        CALL prhex
+        LD HL,t_rsp
+        JP puts
+rt_wait: LD A,H           ; the bar: 8 blocks
+        PUSH AF
+        LD B,21
+        CALL rt_col
+        POP AF
+        LD B,8
+rw_1:   LD (DE),A
+        INC DE
+        DJNZ rw_1
+        LD C,0
+        LD HL,t_rs3
+        JP puts
+rt_bar: LD HL,r_acc       ; one more page is done
+        LD A,(HL)
+        ADD A,8
+        LD (HL),A
+rb_1:   LD A,(r_pg)
+        LD B,A
+        LD A,(r_acc)
+        SUB B
+        RET C
+        LD (r_acc),A
+        LD A,(r_cell)
+        ADD A,21
+        LD B,A
+        CALL rt_col
+        LD HL,r_cell
+        INC (HL)
+        LD HL,r_cbad
+        LD A,(HL)
+        LD (HL),0
+        OR A
+        LD A,0xEF
+        JR Z,rb_2
+        LD A,0xFF
+rb_2:   LD (DE),A
+        JR rb_1
+
+rt_ram: LD H,0xDF
+        CALL rt_wait
+        LD A,(r_hi)
+        LD H,A
+        LD L,0
+        LD A,(r_pg)
+        LD B,A
+ra_1:   PUSH BC           ; ---- a page
+        LD C,H
+        LD A,0xFF
+        CALL mpix
+        PUSH BC           ; B = 1: it was bad before
+        XOR A
+        LD (r_pbad),A
+ra_2:   PUSH HL           ; ---- a piece of it
+        CALL rt_tick
+        POP HL
+        CALL rt_piece
+        LD A,E
+        OR A
+        CALL NZ,rt_bad
+        LD A,(r_len)
+        ADD A,L
+        LD L,A
+        JR NZ,ra_2
+        POP BC
+        LD C,H
+        LD A,(r_pbad)
+        OR B
+        LD A,0xAA
+        CALL Z,mpix
+        PUSH HL
+        CALL rt_bar
+        POP HL
+        INC H
+        POP BC
+        DJNZ ra_1
+        LD A,(r_rbad)
+        OR A
+        JR NZ,ra_no
+        CALL rt_tick      ; ---- the address lines: does any pair of addresses share a byte?
+        LD HL,1
+        LD (r_bit),HL
+        LD A,(r_bits)
+        LD B,A
+ra_3:   PUSH BC
+        LD A,(r_base)
+        LD H,A
+        LD L,0
+        LD DE,(r_bit)
+        LD A,D
+        OR H
+        LD D,A
+        LD A,(r_map)
+        LD B,A
+        LD C,A
+        CALL alias
+        POP BC
+        JR Z,ra_ln
+        LD HL,(r_bit)
+        ADD HL,HL
+        LD (r_bit),HL
+        DJNZ ra_3
+        LD HL,t_rok
+        JR ra_st
+ra_ln:  LD A,(r_bits)
+        SUB B
+        PUSH AF
+        LD HL,r_flt
+        LD A,(HL)
+        OR A
+        JR NZ,ra_l2
+        INC (HL)
+        LD HL,t_rln
+        CALL rt_msg
+        POP AF
+        CALL pr2
+        LD HL,t_rl2
+        CALL puts
+        LD A,(r_hi)
+        CALL prhex
+        XOR A
+        CALL prhex
+        JR ra_no
+ra_l2:  POP AF
+ra_no:  LD HL,t_rbd
+ra_st:  PUSH HL
+        LD B,30
+        CALL rt_col
+        POP HL
+        LD C,0
+        JP puts
+
+rt_piece: PUSH HL         ; test r_len bytes at HL -> E = bad bits, D = low byte of the first bad address
+        DI
+        PUSH HL
+        EXX
+        POP HL
+        LD DE,0
+        LD C,0x35
+        EXX
+        LD A,(r_len)
+        LD C,A
+        LD B,0
+        DB 0xDD
+        LD H,A
+        LD A,(r_pass)     ; other values every time
+        ADD A,H
+        ADD A,L
+        DB 0xFD
+        LD L,A
+        DB 0xFD
+        LD H,2
+        LD DE,KBUF2
+        LD A,H
+        CP KCOPY/256
+        JR Z,rp_1
+        CP KBUF/256
+        JR Z,rp_1
+        LD DE,KBUF
+        LD A,(r_map)
+        CALL KCOPY
+        POP HL
+        RET
+rp_1:   LD A,(r_map)
+        CALL kern
+        POP HL
+        RET
+rt_bad: PUSH HL           ; H = page, D = low byte, E = bad bits
+        LD A,1
+        LD (r_pbad),A
+        LD (r_cbad),A
+        LD (r_rbad),A
+        LD A,(r_flt)
+        OR A
+        JR NZ,rx_x
+        INC A
+        LD (r_flt),A
+        PUSH DE
+        PUSH HL
+        LD HL,t_rba
+        CALL rt_msg
+        POP HL
+        LD A,H
+        CALL prhex
+        POP HL            ; H = low byte, L = bits
+        LD A,H
+        PUSH HL
+        CALL prhex
+        LD A,(r_base)     ; 4000 and C000 have banks
+        AND 0x7F
+        CP 0x40
+        JR NZ,rx_1
+        LD HL,t_rbn
+        CALL puts
+        LD A,(r_lay)
+        ADD A,'0'
+        CALL putc
+rx_1:   LD HL,t_rbi
+        CALL puts
+        POP HL
+        LD B,8
+rx_2:   RLC L
+        LD A,'0'
+        JR NC,rx_3
+        INC A
+rx_3:   CALL putc
+        DJNZ rx_2
+rx_x:   POP HL
+        RET
+
+mpix:   LD (r_col),A      ; page C of the map in colour A (55, AA, FF) -> B = 1 if it was orange
+        LD B,0
+        LD A,(split)
+        OR A
+        RET Z
+        PUSH HL
+        PUSH DE
+        LD A,(r_lay)      ; a page is a bar 1 wide and 3 high: two to a column, 4K to 8 columns
+        ADD A,0x70
+        LD H,A
+        LD A,C
+        RRCA
+        RRCA
+        RRCA
+        AND 31
+        ADD A,32
+        BIT 0,C
+        JR Z,mx_1
+        ADD A,96
+mx_1:   LD L,A
+        LD A,C
+        RRCA
+        AND 3
+        LD B,A
+        INC B
+        LD A,3
+mx_2:   RRCA
+        RRCA
+        DJNZ mx_2
+        LD D,A
+        AND (HL)
+        CP D
+        LD E,0
+        JR NZ,mx_3
+        INC E
+mx_3:   PUSH BC
+        LD B,3
+mx_4:   LD A,(r_col)
+        AND D
+        LD C,A
+        LD A,D
+        CPL
+        AND (HL)
+        OR C
+        LD (HL),A
+        LD A,L
+        ADD A,32
+        LD L,A
+        DJNZ mx_4
+        POP BC
+        LD B,E
+        POP DE
+        POP HL
+        RET
+
+; first page, pages, port 0x37, strip of the map, address lines (0 = not RAM), where to try them
+rt300:  DB 0x00,64,1,0,0,0
+        DB 0x40,40,0,2,0,0
+        DB 0x40,40,1,0,14,0x40
+        DB 0x40,40,3,1,14,0x40
+        DB 0x68,8,1,0,0,0
+        DB 0x70,8,1,0,11,0x70
+        DB 0x78,64,1,0,14,0x80
+        DB 0xB8,72,1,0,14,0xC0
+        DB 0xB8,72,5,1,14,0xC0
+        DB "VZ300: ALL 74K OF RAM IS GOOD",0
+rt200:  DB 0x00,64,1,0,0,0
+        DB 0x40,40,0,2,0,0
+        DB 0x40,40,1,0,14,0x40
+        DB 0x40,40,3,1,14,0x40
+        DB 0x68,8,1,0,0,0
+        DB 0x70,8,1,0,11,0x70
+        DB 0x78,24,1,0,12,0x80
+        DB 0x90,112,1,0,14,0xC0
+        DB 0x90,112,5,1,14,0xC0
+        DB "VZ200: ALL 84K OF RAM IS GOOD",0
+t_rbk:  DB 0x40,0x40,1,3  ; page, page, port value, port value
+        DB 0xC0,0xC0,1,5
+        DB 0x40,0xC0,1,1
+        DB 0x40,0xC0,3,5
+t_rnm:  DB "BASIC ROM  "
+        DB "LOADER ROM "
+        DB "DOS RAM 0  "
+        DB "DOS RAM 1  "
+        DB "KEYS, SOUND"
+        DB "VIDEO RAM  "
+        DB "VZ RAM     "
+        DB "UPPER RAM 0"
+        DB "UPPER RAM 1"
+t_rax:  DB "0 1 2 3 4 5 6 7 8 9 A B C D E F ",0
+t_rno:  DB "NOT RAM    "
+t_rgo:  DB "TESTING...",0
+t_rps:  DB "PASS",0
+t_rhl:  DB "  SPACE:RESTART  X:BACK  ",0
+t_rv2:  DB "     OK",0
+t_rsm:  DB "SUM ",0
+t_rs3:  DB " "
+t_rsp:  DB "  ",0
+t_rok:  DB "OK",0
+t_rbd:  DB "NO",0
+t_rba:  DB "BAD ",0
+t_rbn:  DB " BANK ",0
+t_rbi:  DB " BITS ",0
+t_rln:  DB "ADDRESS LINE A",0
+t_rl2:  DB " FAULT AT ",0
+t_rsh:  DB "THE RAM BANKS ARE NOT SEPARATE",0
+ROMSUM  EQU 0x7633        ; BASIC V2.1
+
 ; ---------------------------------------------------------------- start-up screen
 bootscr: CALL tcls
         LD HL,stripes
@@ -3285,7 +4060,7 @@ helptx: DB "VZ-DECK 2.0 KEYS                ",0
         DB "O        SOUND OUTPUT",0
         DB "B        BASIC",0
         DB "C        DOS COMMAND LINE",0
-        DB "J        JOYSTICK TEST",0
+        DB "J R      JOYSTICK, RAM TEST",0
         DB "ANY KEY: BACK                   ",0
 
 ; ---------------------------------------------------------------- drawing

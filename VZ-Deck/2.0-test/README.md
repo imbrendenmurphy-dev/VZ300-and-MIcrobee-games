@@ -34,7 +34,7 @@ To go back to 1.0, put the old `VZDOS.VZ` and `SHELL.VZ` back.
 | S | sort by name, newest or biggest |
 | L | icon tabs or full list |
 | T O | colours, sound output |
-| J | joystick test |
+| J R | joystick test, RAM test and memory map |
 | B C H | BASIC, DOS command line, help |
 
 Left and right used to turn pages in 1.0. They now change tabs, and A and Z turn pages.
@@ -69,6 +69,24 @@ For a pad that misbehaves:
 
 Steps 3 to 6 are good places to start, not proof. Trying a second pad is the quickest way to rule the pad out.
 SETUP, SD PAD SOCKET sets it on or off at every power-on.
+
+## RAM test and memory map (R)
+
+![RAM test](screenshots/10-ram-test.png)
+
+The top is the whole 64K address space, 0000 to FFFF, one thin bar for each 256 bytes. The strip below it is the memory
+that hides behind the first: the second DOS bank and the second upper bank. Striped = not RAM, green = not tested yet,
+purple = good, orange = being tested. A page that stays orange is bad.
+
+Under it is every area with its address and size: 74K of RAM on a VZ300, 84K on a VZ200. That is all a program can reach
+of the loader's 128K, plus the VZ's own. The BASIC ROM's version is shown, with OK if it adds up like the V2.1 ROM it was
+tested with. The loader's ROM only gets a sum, to compare with another loader's.
+
+Nothing is lost: each piece is put aside, tested and put back, even where the DOS and VZ-DECK are. One pass takes about 15
+seconds, then it goes round again with other values, so leave it running to catch a fault that comes and goes. Numbers:
+`BAD C234 BANK 1 BITS 00100000` means address C234 in the second upper bank, bit 5 (bit 7 is on the left). It also finds
+dead address lines, and banks that are not really separate. A VZ with bad memory where the DOS or VZ-DECK itself
+lives may not get as far as this screen.
 
 ## Limits
 

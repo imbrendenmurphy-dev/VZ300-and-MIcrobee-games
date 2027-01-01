@@ -107,7 +107,7 @@ if __name__=='__main__':
     if not os.path.exists('out/PLAYMID.VZ') or os.path.getmtime('out/PLAYMID.VZ')<new or 'all' in sys.argv: player()
     if os.path.exists('shell.asm'):
         c,y=assemble(rd('shell.asm')+bar(),0x8000)
-        assert y['LOWEND']<=0x9FE8,hex(y['LOWEND']); assert y['PEND']<=PBASE,hex(y['PEND']); assert 0x8000+len(c)<=0xB000; assert y['SEND']<=0xF700
+        assert y['LOWEND']<=0x9FE8,hex(y['LOWEND']); assert y['PEND']<=PBASE,hex(y['PEND']); assert 0x8000+len(c)<=0xB000; assert y['SEND']<=0xF700; assert y['kend']-y['kern']<=0x120
         open('out/SHELL.VZ','wb').write(hdr('VZ-DECK',0x8000)+c); json.dump(y,open('out/syms.json','w'))
-        open('out/DECK.CFG','wb').write(b'VZDECK20'+bytes([0,0,0,0,1,1,4,1,0,0])+bytes(2048-18))
+        open('out/DECK.CFG','wb').write(b'VZDECK20'+bytes([0,0,0,0,1,1,4,1,0,0,0])+bytes(2048-19))
         print('shell %d bytes, end %04X; low part ends %04X; kept vars to %04X'%(len(c),0x8000+len(c),y['LOWEND'],y['PEND']))

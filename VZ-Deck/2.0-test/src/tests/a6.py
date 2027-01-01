@@ -32,7 +32,7 @@ if w=='t':
     import collections
     for t in ts:
         d=f'{S}/w/{t.a[0]}/'; m=open(d+'x.bin','rb').read(); c=collections.Counter(l.split('latch:')[1].strip() for l in open(d+'log.txt') if l.startswith('line '))
-        print(t.a[0],'measured',m[0x7D07]|m[0x7D08]<<8,'lines; split',dict(c),'text at %02X00'%m[0xF214])
+        print(t.a[0],'measured',m[0x7D08]|m[0x7D09]<<8,'lines; split',dict(c),'text at %02X00'%m[0xF214])
 if w=='m':
     ts=[T('many','vz300','sdspc 8|sdlfn on',many)]; ts[0].key('SPACE RETURN',160).see('240','/GAMES/','1/24').do('down A').do('frames 2').do('up A').key('F',14).key('Z 2 2 9',20).see('find','Z229').shot('f').key('RETURN',20).key('S',200).see('sort','Z229').do('down Z').do('frames 200').do('up Z').do('frames 30').see('end','242/242')
     j=T('joynav','vz200',C+'|joyif split'); 
