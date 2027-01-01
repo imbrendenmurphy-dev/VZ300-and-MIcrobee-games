@@ -1,7 +1,9 @@
 # VZDOS 2.40
 
 Ben Grimmett's (BennVenn) VZDOS 2.32 with its card bugs fixed. Tested in the VZonPC emulator as a VZ300 and a
-VZ200. **VZ-DECK 2.0 runs on it on a real VZ300**, and a program saved from BASIC there loaded back after a restart (2 January 2027).
+VZ200. **VZ-DECK 2.0 runs on it on a real VZ300**, and a program saved from BASIC there loaded back after a
+restart, with `chkdsk` finding no errors on the card. A game and a song stored past 8 GB on a 32 GB card ran there too
+(2 January 2027).
 
 `VZDOS.VZ` in `release/` is this version. It starts VZ-DECK at power-on.
 
