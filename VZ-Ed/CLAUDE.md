@@ -16,14 +16,27 @@ anything that writes to their SD card.
 
 | | |
 |---|---|
-| Version | **1.0** (4 Dec 2026): 0.9 + `*bold*` and `_underline_` (shown in every display style, PDF, Epson printers; section 13.12; the user chose visible marks), text buffer 10,240. 0.9 = 0.8 + light / dark green text (VIEW menu, light by default: the user wants it), a hi-res display style on VZs with the Australian or German 256x192 mod (found at start-up), Save As moved to overlay slot 10, marked-text redraw bug fixed. 0.8.1: big files opened from VZ-DECK. 0.8 = 0.7 + big text files (11K-64K) edited in 6K parts, saved by splicing the part into the whole file (overlay slot 9). 0.7 = 0.6 + undo (CTRL+-), bookmarks (CTRL+0 set, CTRL+1-9 go), go to line and word count (menus, overlay slot 7); quitting moved to overlay slot 8; start-up code moved out of the main program; text buffer 11,264 bytes (1K to undo, the user chose this). 0.6 = 0.5 + BASIC `.VZ` programs edited as text and a hex viewer (overlay slots 5 and 6). 0.5 = SAVE AS PDF and PRINT (FILE menu, overlay slots 3 and 4). 0.4 = menu bar (CTRL+I / joystick fire, overlay slot 2). 0.3 = overlays (`VZED.OVL`, help moved there) + sheet view (CTRL+V). Older versions in `release/0.9/` ... `release/0.1/`. |
+| Version | **1.1** (1 Jan 2027): 1.0 + the card folder `SYS` (section 0.1). **1.0** (4 Dec 2026): 0.9 + `*bold*` and `_underline_` (shown in every display style, PDF, Epson printers; section 13.12; the user chose visible marks), text buffer 10,240. 0.9 = 0.8 + light / dark green text (VIEW menu, light by default: the user wants it), a hi-res display style on VZs with the Australian or German 256x192 mod (found at start-up), Save As moved to overlay slot 10, marked-text redraw bug fixed. 0.8.1: big files opened from VZ-DECK. 0.8 = 0.7 + big text files (11K-64K) edited in 6K parts, saved by splicing the part into the whole file (overlay slot 9). 0.7 = 0.6 + undo (CTRL+-), bookmarks (CTRL+0 set, CTRL+1-9 go), go to line and word count (menus, overlay slot 7); quitting moved to overlay slot 8; start-up code moved out of the main program; text buffer 11,264 bytes (1K to undo, the user chose this). 0.6 = 0.5 + BASIC `.VZ` programs edited as text and a hex viewer (overlay slots 5 and 6). 0.5 = SAVE AS PDF and PRINT (FILE menu, overlay slots 3 and 4). 0.4 = menu bar (CTRL+I / joystick fire, overlay slot 2). 0.3 = overlays (`VZED.OVL`, help moved there) + sheet view (CTRL+V). Older versions in `release/0.9/` ... `release/0.1/`. |
 | Real hardware status | **NO VERSION HAS BEEN TESTED ON A REAL VZ YET** (the user tried 0.2 in VZonPC, which runs the real VZDOS). Everything below marked "verified" was verified in the emulators only. The user asked for 0.2 before reporting on 0.1. |
 | Outputs | `out/VZED.VZ` (standalone) and `out/PLAYTXT.VZ` (VZ-DECK plug-in), same code, byte `$A003` = 0 / 1; `out/VZED.OVL` (overlays, root of the card, section 13). |
-| Release copies | `release/` (1.0, identical to `out/`), `release/0.9/` ... `release/0.1/`, `dist/VZ-ED-1.0.zip` (`py tools\package.py`) |
+| Release copies | `release/` (1.1, identical to `out/`), `release/1.0/`, `release/0.9/` ... `release/0.1/`, `dist/VZ-ED-1.1.zip` (`py tools\package.py`) |
 | Build | `py src\build.py` (Windows) / `python3 src/build.py`. Python 3 only, no packages. |
 | Code size | code `$A000`-`$C9AD`; "tail" (tables, font, all messages, the overlay loader) `$9866`-`$9FF8`, stored after the code in the file and copied down at start-up; start-up code (`init.asm`) stored after the tail, copied to `INITRUN` `$F200` and run once (section 13.9); undo history `UBUF` = code end .. `UBEND` = `BUFS` `$CE00` (1,106 bytes, must stay >= 1K, asserted); text buffer `$CE00`-`$F5FF` (**10,240 bytes**; 0.7-0.9 11,264, 0.3-0.6 12,288). Room left: **82 bytes of code** before the history drops to 1K, 7 bytes of tail before `$A000`: anything new must be an overlay, or move resident code out first (careful: the messages before `tables.inc` must stay below KTAB `$9900`, see 12.6). New features go in overlays (section 13). |
-| Handover check | `py src\build.py` must reproduce `release/VZED.VZ` MD5 `ebcb103d8efc92615e65165b3ab6a3b9`, `release/PLAYTXT.VZ` `c1c973d01190d0bd37e2780b3ece3d4c` and `release/VZED.OVL` `ac497d9e78008568e145781bfa3eebde` (older versions are in `release/0.x/`) |
+| Handover check | `py src\build.py` must reproduce `release/VZED.VZ` MD5 `84dca421cfe8cab7187101cb2f7a6ae9`, `release/PLAYTXT.VZ` `4f13a0cf998979e23f40e0b244928e69` and `release/VZED.OVL` `30282adf3a3f953189da2b7a7cae8349` (older versions are in `release/0.x/`) |
 | Sister project | VZ-DECK (`../VZ-Deck`), the user's SD boot shell / file browser / music player. VZ-ED is its text plug-in. |
+
+
+### 0.1 New in 1.1: the folder SYS
+
+VZ-DECK 2.0 keeps its support files in `SYS`, and VZ-ED ships inside that package (`PLAYTXT.VZ`, `VZED.OVL`; no `VZED.VZ`).
+- `sys_init` (init.asm): `syscl` = the cluster of `SYS` (0 = none), `ovdir` = the same if `VZED.OVL` is in it, else 0 (root).
+- `VZED.CFG` is read from `SYS`, then the root, and rewritten where it was found; a new one goes to `SYS` if there is one.
+- `SHELL.VZ` is still looked for in the root only.
+- VZ-DECK's UTILS tab runs `PLAYTXT.VZ` with `HO` = 0 and `HO+11` = 0, `'N'`: `plugmode` = 2, a new file, and quitting reloads
+  `SHELL.VZ`. 1.0 does not know this and restarts instead.
+- `INITRUN` moved down to `$F1B8`: only 2 bytes of start-up code are left before `BUFE`, 5 of tail, and `CIBUF` `$C9B8` is 10
+  bytes above the code. Free some room before adding anything there.
+- Tests: `a12.py`, `a13.py` and `a10.py` in VZ-DECK's `vzdeck-2.0/src/tests` (vzemu), plus t2, t3, t11 and t13 here.
 
 ---
 

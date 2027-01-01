@@ -22,7 +22,7 @@ def build(fmt,tloop=190.6):
     code,sy=assemble(src,0xA000)
     code=code[:sy['vars']-0xA000]          # vars are cleared at run time: don't ship them
     hdr=b'  \x00\x00'+('PLAY'+fmt.upper()).encode().ljust(17,b'\x00')+b'\xf1'+b'\x00\xa0'
-    open('out/PLAY%s.VZ'%fmt.upper(),'wb').write(hdr+code)
+    open('out/SYS/PLAY%s.VZ'%fmt.upper(),'wb').write(hdr+code)
     json.dump(sy,open('out/play%s.json'%fmt,'w'))
     print(fmt,'code %d bytes, vars to %04X, file buffer %04X-F7FF (%d bytes)'%(len(code),sy['vars_end'],sy['fbuf'],0xF800-sy['fbuf']))
     return sy

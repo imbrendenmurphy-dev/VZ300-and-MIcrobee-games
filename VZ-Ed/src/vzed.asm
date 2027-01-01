@@ -103,7 +103,7 @@ K_MK1   equ 136             ; (0.7) CTRL+1..9: go to bookmark 1..9 (slot 7 too)
         org $A000
 entry:  jp start
 plugin: db 0                ; 1 = PLAYTXT.VZ (VZ-DECK plug-in), 0 = VZED.VZ
-        db "VZ-ED 1.0 VIBED BY BPM 2026",0
+        db "VZ-ED 1.1 VIBED BY BPM 2027",0
 
 ; ===========================================================================
 start:  di
@@ -118,8 +118,8 @@ start:  di
         ldir
         call init
         ld a,(plugmode)
-        or a
-        jr z,st_go
+        dec a               ; (1.1) 2 = a new file, but VZ-DECK to go back to
+        jr nz,st_go
         ld hl,HO+10         ; (0.8.1) as from the file list: HO+10 is laid out like a
         call open_file      ; record (type, name 8+3), so big files open in parts too
         jr c,st_go
@@ -1940,7 +1940,7 @@ tail_end:
 ; (0.7) start-up code: in the file after the tail; start copies it to INITRUN
 ; (the top of the still empty text buffer) and calls it once.  clip_init's 10K
 ; copy of $4000-$67FF goes just below it.
-INITRUN equ $F200
+INITRUN equ $F1B8
         org INITRUN
 init_s:
         include "init.asm"

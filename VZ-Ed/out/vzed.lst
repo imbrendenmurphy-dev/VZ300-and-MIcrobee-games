@@ -2,19 +2,19 @@ A000 C320A0       entry:  jp start
 A020 F3           start:  di
 A021 3100F8               ld sp,STACKTOP
 A024 21AEC9               ld hl,code_end      ; messages, tables, font: to the spare RAM below $A000
-A027 116698               ld de,tail
-A02A 019307               ld bc,tail_end-tail
+A027 116C98               ld de,tail
+A02A 018F07               ld bc,tail_end-tail
 A02D EDB0                 ldir
-A02F 2141D1               ld hl,code_end+tail_end-tail    ; (0.7) start-up code: to the top of the
-A032 1100F2               ld de,init_s                    ; empty text buffer, run once from there
-A035 01D303               ld bc,init_e-init_s
+A02F 213DD1               ld hl,code_end+tail_end-tail    ; (0.7) start-up code: to the top of the
+A032 11B8F1               ld de,init_s                    ; empty text buffer, run once from there
+A035 014704               ld bc,init_e-init_s
 A038 EDB0                 ldir
-A03A CD00F2               call init
+A03A CDB8F1               call init
 A03D 3AE897               ld a,(plugmode)
-A040 B7                   or a
-A041 2818                 jr z,st_go
+A040 3D                   dec a               ; (1.1) 2 = a new file, but VZ-DECK to go back to
+A041 2018                 jr nz,st_go
 A043 21CA7F               ld hl,HO+10         ; (0.8.1) as from the file list: HO+10 is laid out like a
-A046 CDA19F               call open_file      ; record (type, name 8+3), so big files open in parts too
+A046 CDA39F               call open_file      ; record (type, name 8+3), so big files open in parts too
 A049 3810                 jr c,st_go
 A04B 21CB7F               ld hl,HO+11
 A04E 114397               ld de,fname
@@ -45,11 +45,11 @@ A086 325C97               ld (edmode),a
 A089 CD1CA6               call render
 A08C 18D8                 jr ed_lp
 A08E 47                   ld b,a
-A08F 3AF197               ld a,(selon)        ; a find match is only shown until the next key
+A08F 3AF797               ld a,(selon)        ; a find match is only shown until the next key
 A092 FE02                 cp 2
 A094 2004                 jr nz,ds_0
 A096 AF                   xor a
-A097 32F197               ld (selon),a
+A097 32F797               ld (selon),a
 A09A 78           ds_0:   ld a,b
 A09B FE20                 cp 32
 A09D 380E                 jr c,ds_cmd
@@ -88,7 +88,7 @@ A113 CA27C5               jp z,c_undo
 A116 FE91                 cp K_COLR
 A118 281A                 jr z,c_colr
 A11A D233C9               jp nc,c_sty
-A11D 323F98               ld (ovkey),a
+A11D 324598               ld (ovkey),a
 A120 FE84                 cp K_BIG
 A122 280B                 jr z,co_big
 A124 FE85                 cp K_GOTO
@@ -98,29 +98,29 @@ A12A D67E         co_s:   sub 126             ; K_PDF -> slot 3, K_PRINT -> slot
 A12C C35D9E               jp ovl_run
 A12F 3E09         co_big: ld a,9
 A131 C35D9E               jp ovl_run
-A134 3A5298       c_colr: ld a,(tpol)         ; (0.9) light green text <-> dark green text
+A134 3A5898       c_colr: ld a,(tpol)         ; (0.9) light green text <-> dark green text
 A137 EE40                 xor $40
-A139 325298               ld (tpol),a
+A139 325898               ld (tpol),a
 A13C 21389E               ld hl,m_light
 A13F 2003                 jr nz,cc_1
 A141 214A9E               ld hl,m_dark
 A144 CDF1A8       cc_1:   call set_msg
 A147 C3A6A9               jp invalidate
-A14A 2A4798       big_dn: ld hl,(bws)
-A14D ED5B4998             ld de,(bwl)
+A14A 2A4D98       big_dn: ld hl,(bws)
+A14D ED5B4F98             ld de,(bwl)
 A151 19                   add hl,de
-A152 ED5B4598             ld de,(bsz)
+A152 ED5B4B98             ld de,(bsz)
 A156 B7                   or a
 A157 ED52                 sbc hl,de
 A159 0601                 ld b,1
 A15B 3809                 jr c,big_go
 A15D C9                   ret
-A15E 2A4798       big_up: ld hl,(bws)
+A15E 2A4D98       big_up: ld hl,(bws)
 A161 7C                   ld a,h
 A162 B5                   or l
 A163 C8                   ret z
 A164 0602                 ld b,2
-A166 3A4098       big_go: ld a,(bigmode)
+A166 3A4698       big_go: ld a,(bigmode)
 A169 B7                   or a
 A16A C8                   ret z
 A16B C5                   push bc
@@ -128,15 +128,15 @@ A16C CD63BF               call check_modified
 A16F C1                   pop bc
 A170 D8                   ret c
 A171 78                   ld a,b
-A172 324198       big_op: ld (bigop),a
+A172 324798       big_op: ld (bigop),a
 A175 3E09                 ld a,9
 A177 C35D9E               jp ovl_run
 A17A AF           big_save: xor a             ; (from save_doc) the part goes back into the file
-A17B 320398               ld (ovok),a
+A17B 320998               ld (ovok),a
 A17E 3E03                 ld a,3
-A180 324198               ld (bigop),a
+A180 324798               ld (bigop),a
 A183 3E09                 ld a,9
-A185 C3CF9F               jp of_run
+A185 C3D19F               jp of_run
 A188 CD81A3       c_left: call mv_left
 A18B C3A5A2               jp reset_goal
 A18E CD94A3       c_right: call mv_right
@@ -194,12 +194,12 @@ A1FC CDAEA4       c_home: call goto_ls
 A1FF C3A5A2               jp reset_goal
 A202 CDB6A4       c_end:  call goto_le
 A205 C3A5A2               jp reset_goal
-A208 3AF197       c_bs:   ld a,(selon)
+A208 3AF797       c_bs:   ld a,(selon)
 A20B B7                   or a
 A20C C227B2               jp nz,blk_del
 A20F CD31A3               call del_left
 A212 C3A5A2               jp reset_goal
-A215 3AF197       c_del:  ld a,(selon)
+A215 3AF797       c_del:  ld a,(selon)
 A218 B7                   or a
 A219 C227B2               jp nz,blk_del
 A21C CD56A3               call del_right
@@ -217,7 +217,7 @@ A237 3C                   inc a
 A238 FE03                 cp 3
 A23A 381B                 jr c,cd_1
 A23C 2018                 jr nz,cd_z          ; (0.9) from hi-res back to the first
-A23E 3A4F98               ld a,(hires)
+A23E 3A5598               ld a,(hires)
 A241 B7                   or a
 A242 2812                 jr z,cd_z
 A244 3E0B                 ld a,11             ; a hi-res mod: overlay slot 11 puts the font in its
@@ -242,7 +242,7 @@ A26C 21009C               ld hl,m_disp2
 A26F C3F1A8       cd_2:   jp set_msg
 A272 47                   ld b,a
 A273 AF                   xor a               ; typing ends marking (the block stays in the text)
-A274 32F197               ld (selon),a
+A274 32F797               ld (selon),a
 A277 3A3F97               ld a,(insmode)
 A27A B7                   or a
 A27B 2015                 jr nz,tc_ins
@@ -253,7 +253,7 @@ A282 380E                 jr c,tc_ins
 A284 FE0A                 cp 10
 A286 280A                 jr z,tc_ins
 A288 3E01                 ld a,1              ; (0.7) overtyping: one OVR undo record
-A28A 321C98               ld (uovr),a
+A28A 322298               ld (uovr),a
 A28D C5                   push bc
 A28E CD56A3               call del_right
 A291 C1                   pop bc
@@ -261,7 +261,7 @@ A292 78           tc_ins: ld a,b
 A293 CD02A3               call ins_char
 A296 C3A5A2               jp reset_goal
 A299 AF                   xor a
-A29A 32F197               ld (selon),a
+A29A 32F797               ld (selon),a
 A29D 3E0A                 ld a,10
 A29F CD02A3               call ins_char
 A2A2 C3A5A2               jp reset_goal
@@ -273,7 +273,7 @@ A2AF 7C                   ld a,h
 A2B0 A5                   and l
 A2B1 3C                   inc a
 A2B2 C0                   ret nz
-A2B3 3AF097               ld a,(wrap)
+A2B3 3AF697               ld a,(wrap)
 A2B6 B7                   or a
 A2B7 2811                 jr z,sg_n
 A2B9 CD2EAF               call wcur           ; wrap: the column on the screen row
@@ -297,10 +297,10 @@ A2E6 223497               ld (top),hl
 A2E9 223697               ld (hs),hl
 A2EC AF                   xor a
 A2ED 323E97               ld (modified),a
-A2F0 32F197               ld (selon),a
-A2F3 320498               ld (basmode),a      ; (0.6) a text again
-A2F6 324098               ld (bigmode),a      ; (0.8) not a part of a big file
-A2F9 224D98               ld (lnbase),hl
+A2F0 32F797               ld (selon),a
+A2F3 320A98               ld (basmode),a      ; (0.6) a text again
+A2F6 324698               ld (bigmode),a      ; (0.8) not a part of a big file
+A2F9 225398               ld (lnbase),hl
 A2FC CD2BC2               call un_clr         ; (0.7) no undo history, no bookmarks
 A2FF C3A5A2               jp reset_goal
 A302 4F                   ld c,a
@@ -323,7 +323,7 @@ A323 2A3897               ld hl,(curln)
 A326 23                   inc hl
 A327 223897               ld (curln),hl
 A32A C9                   ret
-A32B 21DA98       ic_full: ld hl,m_full
+A32B 21E098       ic_full: ld hl,m_full
 A32E C3F1A8               jp set_msg
 A331 2A3097               ld hl,(gs)
 A334 1100CE               ld de,BUFS
@@ -543,7 +543,7 @@ A4C6 09                   add hl,bc
 A4C7 44                   ld b,h
 A4C8 4D                   ld c,l
 A4C9 C3CFA3       gc_bc:  jp gap_right
-A4CC 3AF097       mv_up:  ld a,(wrap)         ; C if on the first line
+A4CC 3AF697       mv_up:  ld a,(wrap)         ; C if on the first line
 A4CF B7                   or a
 A4D0 C262AF               jp nz,wmv_up
 A4D3 CD54A4               call line_start
@@ -560,7 +560,7 @@ A4EA 2A3A97               ld hl,(goal)
 A4ED CDBCA4               call goto_col
 A4F0 B7                   or a
 A4F1 C9                   ret
-A4F2 3AF097               ld a,(wrap)
+A4F2 3AF697               ld a,(wrap)
 A4F5 B7                   or a
 A4F6 C29EAF               jp nz,wmv_down
 A4F9 CD7EA4               call dist_to_le
@@ -577,7 +577,7 @@ A50C 2A3A97               ld hl,(goal)
 A50F CDBCA4               call goto_col
 A512 B7                   or a
 A513 C9                   ret
-A514 3AF097               ld a,(wrap)
+A514 3AF697               ld a,(wrap)
 A517 B7                   or a
 A518 C0                   ret nz
 A519 2A3497               ld hl,(top)
@@ -611,7 +611,7 @@ A544 C9                   ret
 A545 210000       tu_zero: ld hl,0
 A548 223497               ld (top),hl
 A54B C9                   ret
-A54C 3AF097               ld a,(wrap)
+A54C 3AF697               ld a,(wrap)
 A54F B7                   or a
 A550 C0                   ret nz
 A551 2A3497               ld hl,(top)
@@ -744,18 +744,18 @@ A636 2806                 jr z,rn_f
 A638 110080               ld de,SCR
 A63B 19                   add hl,de
 A63C CBFE                 set 7,(hl)
-A63E 2A5398       rn_f:   ld hl,(lastcc)      ; (0.9) the cursor and marked text have the same SCR
+A63E 2A5998       rn_f:   ld hl,(lastcc)      ; (0.9) the cursor and marked text have the same SCR
 A641 ED5B3C97             ld de,(curcell)     ; byte, so the cells the cursor left and reached are
-A645 ED535398             ld (lastcc),de      ; drawn again (they kept the old look before 0.9)
+A645 ED535998             ld (lastcc),de      ; drawn again (they kept the old look before 0.9)
 A649 CD6FA6               call rn_inv
 A64C EB                   ex de,hl
 A64D CD6FA6               call rn_inv
 A650 3E0C                 ld a,12             ; (1.0) bold / underline: found while no key is down;
-A652 326298               ld (stdirty),a
+A652 326898               ld (stdirty),a
 A655 3A4E97               ld a,(dstyle)       ; hi-res and graphics: with the text if there are any
 A658 FE02                 cp 2
 A65A DAB4A9               jp c,flush
-A65D 3A6198               ld a,(stany)
+A65D 3A6798               ld a,(stany)
 A660 B7                   or a
 A661 CAB4A9               jp z,flush
 A664 3E01                 ld a,1
@@ -786,7 +786,7 @@ A690 01FF01               ld bc,511
 A693 3620                 ld (hl),' '
 A695 EDB0                 ldir
 A697 C9                   ret
-A698 3AF097               ld a,(wrap)
+A698 3AF697               ld a,(wrap)
 A69B B7                   or a
 A69C C2C4AF               jp nz,render_wrap
 A69F CD85A5               call ensure_vis
@@ -928,7 +928,7 @@ A789 2A6097               ld hl,(msgp)
 A78C 110080               ld de,SCR
 A78F C335A8               jp puts
 A792 110080       bs_n:   ld de,SCR
-A795 3AF197               ld a,(selon)
+A795 3AF797               ld a,(selon)
 A798 3D                   dec a
 A799 2008                 jr nz,bs_nm
 A79B 210B9E               ld hl,s_mark
@@ -945,7 +945,7 @@ A7B2 3E4C                 ld a,'L'
 A7B4 12                   ld (de),a
 A7B5 13                   inc de
 A7B6 2A3897               ld hl,(curln)
-A7B9 ED4B4D98             ld bc,(lnbase)      ; (0.8) lines in the parts before
+A7B9 ED4B5398             ld bc,(lnbase)      ; (0.8) lines in the parts before
 A7BD 09                   add hl,bc
 A7BE CD3DA8               call putdec16
 A7C1 CD73A4               call curcol
@@ -962,7 +962,7 @@ A7D8 B7                   or a
 A7D9 2003                 jr nz,bs_2
 A7DB 21169E               ld hl,s_ovr
 A7DE CD35A8       bs_2:   call puts
-A7E1 3AF097               ld a,(wrap)
+A7E1 3AF697               ld a,(wrap)
 A7E4 B7                   or a
 A7E5 2805                 jr z,bs_3
 A7E7 3E57                 ld a,'W'
@@ -1108,8 +1108,8 @@ A8FA CDF1A8               call set_msg
 A8FD CD80A7               call build_status
 A900 C3B4A9               jp flush
 A903 AF                   xor a               ; (1.0) ovl_split's code in the video RAM is gone
-A904 326598               ld (splld),a
-A907 3A4F98               ld a,(hires)        ; (0.9) Australian hi-res mod: normal modes, page 0
+A904 326B98               ld (splld),a
+A907 3A5598               ld a,(hires)        ; (0.9) Australian hi-res mod: normal modes, page 0
 A90A 3D                   dec a
 A90B 2004                 jr nz,sd_0
 A90D 3E08                 ld a,8
@@ -1134,7 +1134,7 @@ A935 320068               ld (LATCH),a
 A938 210070               ld hl,VRAM
 A93B 110170               ld de,VRAM+1
 A93E 01FF01               ld bc,511
-A941 3A5298               ld a,(tpol)         ; (0.9) light or dark green
+A941 3A5898               ld a,(tpol)         ; (0.9) light or dark green
 A944 F620                 or $20
 A946 77                   ld (hl),a
 A947 EDB0                 ldir
@@ -1155,7 +1155,7 @@ A96A 3E10         sd_h:   ld a,16             ; (0.9) hi-res: 32 x 16 cells of 8
 A96C 324F97               ld (nrows),a
 A96F 210200               ld hl,0*256+2
 A972 225197               ld (ncells),hl
-A975 3A4F98               ld a,(hires)
+A975 3A5598               ld a,(hires)
 A978 3D                   dec a
 A979 3E08                 ld a,$08            ; Australian: AG, the mode is in OUT 32
 A97B 2802                 jr z,sd_h1
@@ -1210,7 +1210,7 @@ A9D8 E1                   pop hl
 A9D9 18E7                 jr fl_n
 A9DB 5F                   ld e,a
 A9DC AF                   xor a
-A9DD 32F497               ld (dsel),a
+A9DD 32FA97               ld (dsel),a
 A9E0 CB7B                 bit 7,e
 A9E2 280D                 jr z,dc_go
 A9E4 2A3C97               ld hl,(curcell)
@@ -1218,7 +1218,7 @@ A9E7 B7                   or a
 A9E8 ED42                 sbc hl,bc
 A9EA 2805                 jr z,dc_go
 A9EC 3E01                 ld a,1              ; highlighted but not the cursor: selected text
-A9EE 32F497               ld (dsel),a
+A9EE 32FA97               ld (dsel),a
 A9F1 79           dc_go:  ld a,c
 A9F2 07                   rlca
 A9F3 07                   rlca
@@ -1254,7 +1254,7 @@ AA20 E63F                 and $3F
 AA22 CB7B                 bit 7,e
 AA24 2829                 jr z,tc_nh
 AA26 47                   ld b,a
-AA27 3AF497               ld a,(dsel)
+AA27 3AFA97               ld a,(dsel)
 AA2A B7                   or a
 AA2B 78                   ld a,b
 AA2C 280D                 jr z,tc_hl
@@ -1288,7 +1288,7 @@ AA5F F640         tc_inv: or $40
 AA61 CB7F         tc_st:  bit 7,a             ; (0.9) light green: every letter the other way round
 AA63 2005                 jr nz,tc_s2         ; (not the semigraphics cursor block)
 AA65 47                   ld b,a
-AA66 3A5298               ld a,(tpol)
+AA66 3A5898               ld a,(tpol)
 AA69 A8                   xor b
 AA6A 77           tc_s2:  ld (hl),a
 AA6B C9                   ret
@@ -1297,7 +1297,7 @@ AA6E 281A                 jr z,gc_nh
 AA70 3EA0                 ld a,$A0
 AA72 CB42                 bit 0,d
 AA74 281C                 jr z,gc_p
-AA76 3AF497               ld a,(dsel)
+AA76 3AFA97               ld a,(dsel)
 AA79 B7                   or a
 AA7A 3EC0                 ld a,$C0            ; selected text
 AA7C 2014                 jr nz,gc_p
@@ -1316,7 +1316,7 @@ AA95 79                   ld a,c
 AA96 E61F                 and 31
 AA98 325597               ld (ccol),a
 AA9B CD8DC8               call st_at          ; (1.0) bold: red; underline: the last line
-AA9E 326498               ld (gsty),a
+AA9E 326A98               ld (gsty),a
 AAA1 1F                   rra
 AAA2 300A                 jr nc,gc_s
 AAA4 215697               ld hl,gpair
@@ -1368,7 +1368,7 @@ AAEC 1A                   ld a,(de)
 AAED 13                   inc de
 AAEE CDFFAA               call gc_row
 AAF1 10F1                 djnz gc_l
-AAF3 3A6498               ld a,(gsty)
+AAF3 3A6A98               ld a,(gsty)
 AAF6 E602                 and 2
 AAF8 C8                   ret z
 AAF9 11E0FF               ld de,-32
@@ -1390,7 +1390,7 @@ AB0E 24                   inc h
 AB0F C9                   ret
 AB10 C5           hr_page: push bc
 AB11 47                   ld b,a
-AB12 3A4F98               ld a,(hires)
+AB12 3A5598               ld a,(hires)
 AB15 3D                   dec a
 AB16 0ED0                 ld c,$D0
 AB18 2006                 jr nz,hp_g
@@ -1405,13 +1405,13 @@ AB24 79                   ld a,c
 AB25 E61F                 and 31
 AB27 325597               ld (ccol),a
 AB2A CD8DC8               call st_at
-AB2D 326498               ld (gsty),a
+AB2D 326A98               ld (gsty),a
 AB30 210000               ld hl,0             ; H = $FF inverse, L = $FF underline
 AB33 CB7B                 bit 7,e
 AB35 2819                 jr z,hr_nh
 AB37 CB42                 bit 0,d
 AB39 280F                 jr z,hr_pl
-AB3B 3AF497               ld a,(dsel)         ; selected text, or the cursor (insert) inverse;
+AB3B 3AFA97               ld a,(dsel)         ; selected text, or the cursor (insert) inverse;
 AB3E B7                   or a                ; the overtype cursor underlined
 AB3F 2013                 jr nz,hr_iv
 AB41 3A3F97               ld a,(insmode)
@@ -1425,13 +1425,13 @@ AB4E 1804                 jr hr_iv
 AB50 CB4A         hr_nh:  bit 1,d
 AB52 2801                 jr z,hr_m           ; the title bar: inverse
 AB54 25           hr_iv:  dec h
-AB55 3A5298       hr_m:   ld a,(tpol)         ; light green: green paper, black letters
+AB55 3A5898       hr_m:   ld a,(tpol)         ; light green: green paper, black letters
 AB58 B7                   or a
 AB59 2803                 jr z,hr_m2
 AB5B 7C                   ld a,h
 AB5C 2F                   cpl
 AB5D 67                   ld h,a
-AB5E 225098       hr_m2:  ld (hrm),hl
+AB5E 225698       hr_m2:  ld (hrm),hl
 AB61 7B                   ld a,e
 AB62 E67F                 and $7F
 AB64 D620                 sub 32
@@ -1446,18 +1446,18 @@ AB6F 110070               ld de,VRAM          ; the glyph (page 3) to rows 2-9 o
 AB72 19                   add hl,de
 AB73 3E03                 ld a,3
 AB75 CD10AB               call hr_page
-AB78 115798               ld de,hrb+2
+AB78 115D98               ld de,hrb+2
 AB7B 010800               ld bc,8
 AB7E EDB0                 ldir
-AB80 2A5098               ld hl,(hrm)
+AB80 2A5698               ld hl,(hrm)
 AB83 4C                   ld c,h              ; C = inverse
 AB84 65                   ld h,l
-AB85 225F98               ld (hrb+10),hl      ; rows 10-11: the underline (rows 0-1 stay 0)
-AB88 3A6498               ld a,(gsty)         ; (1.0) bold: every dot twice as wide; underline: row 10
+AB85 226598               ld (hrb+10),hl      ; rows 10-11: the underline (rows 0-1 stay 0)
+AB88 3A6A98               ld a,(gsty)         ; (1.0) bold: every dot twice as wide; underline: row 10
 AB8B 1F                   rra
 AB8C F5                   push af
 AB8D 300D                 jr nc,hr_u
-AB8F 215798               ld hl,hrb+2
+AB8F 215D98               ld hl,hrb+2
 AB92 0608                 ld b,8
 AB94 7E           hr_b:   ld a,(hl)
 AB95 CB3F                 srl a
@@ -1468,9 +1468,9 @@ AB9A 10F8                 djnz hr_b
 AB9C F1           hr_u:   pop af
 AB9D 1F                   rra
 AB9E 3007                 jr nc,hr_u2
-ABA0 3A5F98               ld a,(hrb+10)
+ABA0 3A6598               ld a,(hrb+10)
 ABA3 2F                   cpl
-ABA4 325F98               ld (hrb+10),a
+ABA4 326598               ld (hrb+10),a
 ABA7 3A5497               ld a,(crow)         ; 12 lines of 32 bytes a row = crow * 384
 ABAA 67                   ld h,a
 ABAB 2E00                 ld l,0
@@ -1484,7 +1484,7 @@ ABB5 0F                   rrca
 ABB6 0F                   rrca
 ABB7 0F                   rrca
 ABB8 E603                 and 3               ; its 2K page
-ABBA 325098               ld (hrm),a
+ABBA 325698               ld (hrm),a
 ABBD CD10AB               call hr_page
 ABC0 7C                   ld a,h
 ABC1 E607                 and 7
@@ -1493,7 +1493,7 @@ ABC5 67                   ld h,a
 ABC6 3A5597               ld a,(ccol)
 ABC9 B5                   or l
 ABCA 6F                   ld l,a
-ABCB 115598               ld de,hrb
+ABCB 115B98               ld de,hrb
 ABCE 060C                 ld b,12
 ABD0 1A           hr_r:   ld a,(de)
 ABD1 13                   inc de
@@ -1507,7 +1507,7 @@ ABDA 24                   inc h
 ABDB CB5C                 bit 3,h             ; past $77FF: the next page
 ABDD 2809                 jr z,hr_n
 ABDF 2670                 ld h,VRAM/256
-ABE1 3A5098               ld a,(hrm)
+ABE1 3A5698               ld a,(hrm)
 ABE4 3C                   inc a
 ABE5 CD10AB               call hr_page
 ABE8 10E6         hr_n:   djnz hr_r
@@ -2295,22 +2295,22 @@ B1AA CDF1AE               call wline
 B1AD AF                   xor a
 B1AE 32C688               ld (wk),a
 B1B1 18CA                 jr wb_tk
-B1B3 3AF097       c_wrap: ld a,(wrap)         ; CTRL+W
+B1B3 3AF697       c_wrap: ld a,(wrap)         ; CTRL+W
 B1B6 EE01                 xor 1
-B1B8 32F097               ld (wrap),a
+B1B8 32F697               ld (wrap),a
 B1BB 2A3497               ld hl,(top)
 B1BE CD72AD               call ls_of
 B1C1 223497               ld (top),hl
 B1C4 210000               ld hl,0
 B1C7 223697               ld (hs),hl
-B1CA 3AF097               ld a,(wrap)
+B1CA 3AF697               ld a,(wrap)
 B1CD B7                   or a
 B1CE 21799D               ld hl,m_wrapoff
 B1D1 2803                 jr z,cw_1
 B1D3 21879D               ld hl,m_wrapon
 B1D6 C3F1A8       cw_1:   jp set_msg
 B1D9 CD20AD               call curpos
-B1DC ED5BF297             ld de,(anchor)
+B1DC ED5BF897             ld de,(anchor)
 B1E0 B7                   or a
 B1E1 ED52                 sbc hl,de
 B1E3 C8                   ret z
@@ -2320,23 +2320,23 @@ B1E7 EB                   ex de,hl
 B1E8 C9                   ret
 B1E9 19           sr_1:   add hl,de
 B1EA C9                   ret
-B1EB 3AF197       c_mark: ld a,(selon)        ; CTRL+K
+B1EB 3AF797       c_mark: ld a,(selon)        ; CTRL+K
 B1EE B7                   or a
 B1EF 280A                 jr z,cm_on
 B1F1 AF                   xor a
-B1F2 32F197               ld (selon),a
+B1F2 32F797               ld (selon),a
 B1F5 21EF9D               ld hl,m_markoff
 B1F8 C3F1A8               jp set_msg
 B1FB CD20AD       cm_on:  call curpos
-B1FE 22F297               ld (anchor),hl
+B1FE 22F897               ld (anchor),hl
 B201 3E01                 ld a,1
-B203 32F197               ld (selon),a
-B206 216698               ld hl,m_markon
+B203 32F797               ld (selon),a
+B206 216C98               ld hl,m_markon
 B209 C3F1A8               jp set_msg
 B20C CD67B2       c_copy: call blk_get        ; CTRL+J
 B20F D8                   ret c
 B210 AF                   xor a
-B211 32F197               ld (selon),a
+B211 32F797               ld (selon),a
 B214 21FA9C               ld hl,m_copied
 B217 C3F1A8               jp set_msg
 B21A CD67B2       c_cut:  call blk_get        ; CTRL+Y
@@ -2347,7 +2347,7 @@ B224 C3F1A8               jp set_msg
 B227 CDD9B1       blk_del: call sel_range     ; delete key with a block marked
 B22A C432B2               call nz,blk_rm
 B22D AF                   xor a
-B22E 32F197               ld (selon),a
+B22E 32F797               ld (selon),a
 B231 C9                   ret
 B232 CDD9B1       blk_rm: call sel_range      ; remove the block from the text
 B235 E5                   push hl
@@ -2373,11 +2373,11 @@ B255 223897               ld (curln),hl
 B258 E1                   pop hl
 B259 223097               ld (gs),hl
 B25C AF                   xor a
-B25D 32F197               ld (selon),a
+B25D 32F797               ld (selon),a
 B260 3C                   inc a
 B261 323E97               ld (modified),a
 B264 C3A5A2               jp reset_goal
-B267 3AF197       blk_get: ld a,(selon)       ; copy the block to the clipboard; C = not done
+B267 3AF797       blk_get: ld a,(selon)       ; copy the block to the clipboard; C = not done
 B26A 3D                   dec a
 B26B 2041                 jr nz,bg_no
 B26D CDD9B1               call sel_range
@@ -2389,7 +2389,7 @@ B275 B7                   or a
 B276 ED52                 sbc hl,de
 B278 44                   ld b,h
 B279 4D                   ld c,l
-B27A 2AF897               ld hl,(clipmax)
+B27A 2AFE97               ld hl,(clipmax)
 B27D B7                   or a
 B27E ED42                 sbc hl,bc
 B280 D1                   pop de
@@ -2406,8 +2406,8 @@ B290 2804                 jr z,bg_src
 B292 2100CE               ld hl,BUFS          ; cursor at the end: before the gap
 B295 19                   add hl,de
 B296 C1           bg_src: pop bc
-B297 ED43FA97             ld (cliplen),bc
-B29B ED5BF697             ld de,(clipbase)
+B297 ED430098             ld (cliplen),bc
+B29B ED5BFC97             ld de,(clipbase)
 B29F CD05B3               call clip_on
 B2A2 EDB0                 ldir
 B2A4 CD0FB3               call clip_off
@@ -2420,8 +2420,8 @@ B2B1 CDF1A8       bg_m:   call set_msg
 B2B4 37                   scf
 B2B5 C9                   ret
 B2B6 AF           c_paste: xor a              ; CTRL+P
-B2B7 32F197               ld (selon),a
-B2BA ED4BFA97             ld bc,(cliplen)
+B2B7 32F797               ld (selon),a
+B2BA ED4B0098             ld bc,(cliplen)
 B2BE 78                   ld a,b
 B2BF B1                   or c
 B2C0 21289E               ld hl,m_clipempty
@@ -2432,9 +2432,9 @@ B2CD B7                   or a
 B2CE ED52                 sbc hl,de
 B2D0 B7                   or a
 B2D1 ED42                 sbc hl,bc
-B2D3 21DA98               ld hl,m_full
+B2D3 21E098               ld hl,m_full
 B2D6 DAF1A8               jp c,set_msg
-B2D9 2AF697               ld hl,(clipbase)
+B2D9 2AFC97               ld hl,(clipbase)
 B2DC ED5B3097             ld de,(gs)
 B2E0 D5                   push de
 B2E1 C5                   push bc
@@ -2452,23 +2452,23 @@ B2FA 223897               ld (curln),hl
 B2FD 3E01                 ld a,1
 B2FF 323E97               ld (modified),a
 B302 C3A5A2               jp reset_goal
-B305 3AF597       clip_on: ld a,(clipbank)
+B305 3AFB97       clip_on: ld a,(clipbank)
 B308 B7                   or a
 B309 C8                   ret z
 B30A 3E03                 ld a,3
 B30C D337                 out ($37),a
 B30E C9                   ret
-B30F 3AFD97       clip_off: ld a,(clhome)       ; back to what the DOS uses
+B30F 3A0398       clip_off: ld a,(clhome)       ; back to what the DOS uses
 B312 D337                 out ($37),a
 B314 C9                   ret
-B315 3AF197               ld a,(selon)
+B315 3AF797               ld a,(selon)
 B318 B7                   or a
 B319 C8                   ret z
 B31A CDD9B1               call sel_range
 B31D C8                   ret z
 B31E 22B488               ld (ss0),hl
 B321 ED53B688             ld (ss1),de
-B325 3AF097               ld a,(wrap)
+B325 3AF697               ld a,(wrap)
 B328 B7                   or a
 B329 2005                 jr nz,ss_w
 B32B CDD9B3               call srows_nw
@@ -2798,9 +2798,9 @@ B573 3ADB85               ld a,(fbuf)
 B576 5F                   ld e,a
 B577 1600                 ld d,0
 B579 19                   add hl,de
-B57A 22F297               ld (anchor),hl      ; show the match until the next key
+B57A 22F897               ld (anchor),hl      ; show the match until the next key
 B57D 3E02                 ld a,2
-B57F 32F197               ld (selon),a
+B57F 32F797               ld (selon),a
 B582 C3A5A2               jp reset_goal
 B585 CDB3B4       c_repl: call ask_find        ; CTRL+E: replace, from the cursor to the end
 B588 D8                   ret c
@@ -2814,7 +2814,7 @@ B598 210000               ld hl,0
 B59B 22BC88               ld (rcount),hl
 B59E AF                   xor a
 B59F 32CA88               ld (rall),a
-B5A2 32F197               ld (selon),a
+B5A2 32F797               ld (selon),a
 B5A5 2A3297       rp_l:   ld hl,(ge)
 B5A8 1100F6               ld de,BUFE
 B5AB CDD8B4               call search
@@ -2830,19 +2830,19 @@ B5BF 3ADB85               ld a,(fbuf)
 B5C2 5F                   ld e,a
 B5C3 1600                 ld d,0
 B5C5 19                   add hl,de
-B5C6 22F297               ld (anchor),hl
+B5C6 22F897               ld (anchor),hl
 B5C9 3E02                 ld a,2
-B5CB 32F197               ld (selon),a
+B5CB 32F797               ld (selon),a
 B5CE CDA5A2               call reset_goal
 B5D1 CD1CA6               call render
 B5D4 3E01                 ld a,1
-B5D6 32FC97               ld (askall),a
+B5D6 320298               ld (askall),a
 B5D9 21489C               ld hl,m_replq
 B5DC CDE4C1               call ask_yn
 B5DF 47                   ld b,a
 B5E0 AF                   xor a
-B5E1 32FC97               ld (askall),a
-B5E4 32F197               ld (selon),a
+B5E1 320298               ld (askall),a
+B5E4 32F797               ld (selon),a
 B5E7 78                   ld a,b
 B5E8 B7                   or a
 B5E9 2862                 jr z,rp_done
@@ -2885,7 +2885,7 @@ B63B 010100       rp_skip: ld bc,1
 B63E CDCFA3               call gap_right
 B641 C3A5B5               jp rp_l
 B644 CD43C2       rp_full: call un_endg
-B647 21DA98               ld hl,m_full
+B647 21E098               ld hl,m_full
 B64A C3F1A8               jp set_msg
 B64D CD43C2       rp_done: call un_endg
 B650 CDA5A2               call reset_goal
@@ -3660,12 +3660,12 @@ BC23 219B9C               ld hl,m_nofs
 BC26 CDF1A8               call set_msg
 BC29 37                   scf
 BC2A C9                   ret
-BC2B 3A4098       sv_ok:  ld a,(bigmode)       ; (0.8) a part of a big file: spliced into it
+BC2B 3A4698       sv_ok:  ld a,(bigmode)       ; (0.8) a part of a big file: spliced into it
 BC2E B7                   or a
 BC2F C27AA1               jp nz,big_save
-BC32 3A0498               ld a,(basmode)       ; (0.6) a BASIC program: tokenised again
+BC32 3A0A98               ld a,(basmode)       ; (0.6) a BASIC program: tokenised again
 BC35 B7                   or a
-BC36 C2DA9F               jp nz,bas_save
+BC36 C2DC9F               jp nz,bas_save
 BC39 21B59D       sv_txt: ld hl,m_saving
 BC3C CDFAA8               call show_status
 BC3F 21949D               ld hl,s_tmpname     ; 1. clear away an old temp file
@@ -3744,7 +3744,7 @@ BCFB 21059E               ld hl,m_saved
 BCFE CDF1A8               call set_msg
 BD01 B7                   or a
 BD02 C9                   ret
-BD03 21BE98       sv_err: ld hl,m_saveerr
+BD03 21C498       sv_err: ld hl,m_saveerr
 BD06 CDF1A8               call set_msg
 BD09 37                   scf
 BD0A C9                   ret
@@ -3892,7 +3892,7 @@ BE41 CDA5A2               call reset_goal
 BE44 3AE797               ld a,(trunc)
 BE47 B7                   or a
 BE48 C8                   ret z
-BE49 218598               ld hl,m_trunc
+BE49 218B98               ld hl,m_trunc
 BE4C CDF1A8               call set_msg
 BE4F B7                   or a
 BE50 C9                   ret
@@ -4080,9 +4080,9 @@ BF77 3A4297       c_save: ld a,(named)
 BF7A B7                   or a
 BF7B C21DBC               jp nz,save_doc
 BF7E AF                   xor a
-BF7F 320398               ld (ovok),a
+BF7F 320998               ld (ovok),a
 BF82 3E0A                 ld a,10
-BF84 CDCF9F               call of_run         ; NC: fname / named set
+BF84 CDD19F               call of_run         ; NC: fname / named set
 BF87 D8                   ret c
 BF88 C31DBC               jp save_doc
 BF8B CD63BF       c_new:  call check_modified
@@ -4097,14 +4097,14 @@ BF9D C3F1A8               jp set_msg
 BFA0 CD63BF       c_open: call check_modified
 BFA3 D8                   ret c
 BFA4 AF                   xor a
-BFA5 32F197               ld (selon),a
+BFA5 32F797               ld (selon),a
 BFA8 32D888               ld (rbuf),a         ; so do the replacement text
-BFAB 3AF597               ld a,(clipbank)     ; the fallback clipboard shares RAM with the file list
+BFAB 3AFB97               ld a,(clipbank)     ; the fallback clipboard shares RAM with the file list
 BFAE B7                   or a
 BFAF 2005                 jr nz,co_1
 BFB1 67                   ld h,a
 BFB2 6F                   ld l,a
-BFB3 22FA97               ld (cliplen),hl
+BFB3 220098               ld (cliplen),hl
 BFB6 CDD1BF       co_1:   call filelist
 BFB9 CD66C6               call st_clr         ; (1.0: the list uses the same RAM)
 BFBC 3E01                 ld a,1
@@ -4249,7 +4249,7 @@ C0D1 3EFF                 ld a,$FF
 C0D3 32DE97               ld (ldsz+2),a
 C0D6 E1           fl_f2:  pop hl               ; (0.6: .VZ files and big files go to an overlay)
 C0D7 E5                   push hl
-C0D8 CDA19F               call open_file
+C0D8 CDA39F               call open_file
 C0DB E1                   pop hl
 C0DC D8                   ret c
 C0DD 23                   inc hl
@@ -4274,7 +4274,7 @@ C0FC C9                   ret
 C0FD CD8AA6               call cls_scr
 C100 AF                   xor a
 C101 CD7BA6               call set_rows
-C104 21A298               ld hl,s_listhdr
+C104 21A898               ld hl,s_listhdr
 C107 110080               ld de,SCR
 C10A CD35A8               call puts
 C10D 3A8197               ld a,(fs_ok)
@@ -4403,7 +4403,7 @@ C202 2815                 jr z,ay_r
 C204 FE41                 cp 'A'              ; 'A' (all) only where asked for
 C206 2008                 jr nz,ay_q
 C208 47                   ld b,a
-C209 3AFC97               ld a,(askall)
+C209 3A0298               ld a,(askall)
 C20C B7                   or a
 C20D 78                   ld a,b
 C20E 2009                 jr nz,ay_r
@@ -4422,27 +4422,27 @@ C226 327197               ld (waitrel),a
 C229 F1                   pop af
 C22A C9                   ret
 C22B 21AEC9               ld hl,UBUF
-C22E 221898               ld (utop),hl
-C231 212D98               ld hl,marks
+C22E 221E98               ld (utop),hl
+C231 213398               ld hl,marks
 C234 0612                 ld b,18
 C236 36FF         uc_l:   ld (hl),$FF
 C238 23                   inc hl
 C239 10FB                 djnz uc_l
 C23B AF                   xor a
-C23C 321B98               ld (ujoin),a
-C23F 321C98               ld (uovr),a
+C23C 322198               ld (ujoin),a
+C23F 322298               ld (uovr),a
 C242 C9                   ret
 C243 AF           un_endg: xor a              ; end of a group (replace): sealed
-C244 321B98               ld (ujoin),a
+C244 322198               ld (ujoin),a
 C247 3E01         un_seal: ld a,1
-C249 321A98               ld (useal),a
+C249 322098               ld (useal),a
 C24C C9                   ret
-C24D 2A1898               ld hl,(utop)
+C24D 2A1E98               ld hl,(utop)
 C250 11AEC9               ld de,UBUF
 C253 AF                   xor a
 C254 ED52                 sbc hl,de
 C256 C8                   ret z
-C257 2A1898               ld hl,(utop)
+C257 2A1E98               ld hl,(utop)
 C25A 2B                   dec hl
 C25B 7E                   ld a,(hl)
 C25C 2B                   dec hl
@@ -4454,8 +4454,8 @@ C261 56                   ld d,(hl)
 C262 2B                   dec hl
 C263 5E                   ld e,(hl)
 C264 C9                   ret
-C265 3A1A98               ld a,(useal)
-C268 211B98               ld hl,ujoin
+C265 3A2098               ld a,(useal)
+C268 212198               ld hl,ujoin
 C26B B6                   or (hl)
 C26C 3E00                 ld a,0
 C26E C0                   ret nz
@@ -4475,43 +4475,43 @@ C27E B7                   or a
 C27F ED42                 sbc hl,bc
 C281 C9                   ret
 C282 21AEC9               ld hl,UBUF
-C285 221898               ld (utop),hl
+C285 221E98               ld (utop),hl
 C288 C9                   ret
-C289 2A1898               ld hl,(utop)
-C28C 222798       ud_l:   ld (uend),hl
+C289 2A1E98               ld hl,(utop)
+C28C 222D98       ud_l:   ld (uend),hl
 C28F CD72C2               call un_start
 C292 11AEC9               ld de,UBUF
 C295 B7                   or a
 C296 ED52                 sbc hl,de
 C298 19                   add hl,de           ; (keeps Z)
 C299 20F1                 jr nz,ud_l
-C29B 2A1898               ld hl,(utop)
-C29E ED5B2798             ld de,(uend)
+C29B 2A1E98               ld hl,(utop)
+C29E ED5B2D98             ld de,(uend)
 C2A2 B7                   or a
 C2A3 ED52                 sbc hl,de
 C2A5 44                   ld b,h
 C2A6 4D                   ld c,l
-C2A7 2A2798               ld hl,(uend)
+C2A7 2A2D98               ld hl,(uend)
 C2AA 11AEC9               ld de,UBUF
 C2AD 78                   ld a,b
 C2AE B1                   or c
 C2AF 2802                 jr z,ud_e
 C2B1 EDB0                 ldir
-C2B3 ED531898     ud_e:   ld (utop),de
+C2B3 ED531E98     ud_e:   ld (utop),de
 C2B7 C9                   ret
-C2B8 ED531F98             ld (upos),de
-C2BC ED432198             ld (ulen),bc
-C2C0 222398               ld (usrc),hl
-C2C3 211B98               ld hl,ujoin
+C2B8 ED532598             ld (upos),de
+C2BC ED432798             ld (ulen),bc
+C2C0 222998               ld (usrc),hl
+C2C3 212198               ld hl,ujoin
 C2C6 B6                   or (hl)
-C2C7 321D98               ld (uty),a
+C2C7 322398               ld (uty),a
 C2CA E607                 and 7
 C2CC 3D                   dec a
 C2CD 210000               ld hl,0
 C2D0 2802                 jr z,up_n           ; INS: no data
 C2D2 60                   ld h,b
 C2D3 69                   ld l,c
-C2D4 222598       up_n:   ld (udsz),hl
+C2D4 222B98       up_n:   ld (udsz),hl
 C2D7 110500               ld de,5
 C2DA 19                   add hl,de
 C2DB EB                   ex de,hl            ; DE = room needed
@@ -4519,7 +4519,7 @@ C2DC 215204               ld hl,UBEND-UBUF
 C2DF B7                   or a
 C2E0 ED52                 sbc hl,de
 C2E2 389E                 jr c,un_forget      ; bigger than the whole history
-C2E4 2A1898       up_rm:  ld hl,(utop)
+C2E4 2A1E98       up_rm:  ld hl,(utop)
 C2E7 19                   add hl,de
 C2E8 0101CE               ld bc,UBEND+1
 C2EB B7                   or a
@@ -4529,36 +4529,36 @@ C2F0 D5                   push de
 C2F1 CD89C2               call un_drop
 C2F4 D1                   pop de
 C2F5 18ED                 jr up_rm
-C2F7 ED5B1898     up_put: ld de,(utop)
-C2FB ED4B2598             ld bc,(udsz)
+C2F7 ED5B1E98     up_put: ld de,(utop)
+C2FB ED4B2B98             ld bc,(udsz)
 C2FF 78                   ld a,b
 C300 B1                   or c
 C301 2805                 jr z,up_t
-C303 2A2398               ld hl,(usrc)
+C303 2A2998               ld hl,(usrc)
 C306 EDB0                 ldir
 C308 EB           up_t:   ex de,hl
-C309 ED5B1F98             ld de,(upos)
+C309 ED5B2598             ld de,(upos)
 C30D 73                   ld (hl),e
 C30E 23                   inc hl
 C30F 72                   ld (hl),d
 C310 23                   inc hl
-C311 ED4B2198             ld bc,(ulen)
+C311 ED4B2798             ld bc,(ulen)
 C315 71                   ld (hl),c
 C316 23                   inc hl
 C317 70                   ld (hl),b
 C318 23                   inc hl
-C319 3A1D98               ld a,(uty)
+C319 3A2398               ld a,(uty)
 C31C 77                   ld (hl),a
 C31D 23                   inc hl
-C31E 221898               ld (utop),hl
+C31E 221E98               ld (utop),hl
 C321 AF                   xor a
-C322 321A98               ld (useal),a
+C322 322098               ld (useal),a
 C325 C9                   ret
-C326 2A1898               ld hl,(utop)        ; DE = its new pos, BC = its new len
+C326 2A1E98               ld hl,(utop)        ; DE = its new pos, BC = its new len
 C329 2B                   dec hl
 C32A F5                   push af
 C32B 7E                   ld a,(hl)
-C32C 321D98               ld (uty),a
+C32C 322398               ld (uty),a
 C32F 2B                   dec hl
 C330 2B                   dec hl
 C331 2B                   dec hl
@@ -4574,13 +4574,13 @@ C33A 71                   ld (hl),c
 C33B 23                   inc hl
 C33C 70                   ld (hl),b
 C33D 23                   inc hl
-C33E 3A1D98               ld a,(uty)
+C33E 3A2398               ld a,(uty)
 C341 77                   ld (hl),a
 C342 23                   inc hl
-C343 221898               ld (utop),hl
+C343 221E98               ld (utop),hl
 C346 C9                   ret
 C347 D5                   push de
-C348 2A1898               ld hl,(utop)
+C348 2A1E98               ld hl,(utop)
 C34B 1100CE               ld de,UBEND
 C34E B7                   or a
 C34F ED52                 sbc hl,de
@@ -4592,10 +4592,10 @@ C357 2B                   dec hl
 C358 1100CE               ld de,BUFS
 C35B B7                   or a
 C35C ED52                 sbc hl,de
-C35E 221F98               ld (upos),hl
+C35E 222598               ld (upos),hl
 C361 010100               ld bc,1
 C364 CDBBC4               call mk_ins
-C367 3A1C98               ld a,(uovr)
+C367 3A2298               ld a,(uovr)
 C36A B7                   or a
 C36B 201E                 jr nz,uic_o
 C36D CD65C2               call un_cango
@@ -4603,11 +4603,11 @@ C370 FE01                 cp 1
 C372 201D                 jr nz,uic_n
 C374 EB                   ex de,hl            ; top.pos + top.len = here?
 C375 09                   add hl,bc
-C376 ED5B1F98             ld de,(upos)
+C376 ED5B2598             ld de,(upos)
 C37A B7                   or a
 C37B ED52                 sbc hl,de
 C37D 2012                 jr nz,uic_n
-C37F 2A1898               ld hl,(utop)        ; yes: one longer
+C37F 2A1E98               ld hl,(utop)        ; yes: one longer
 C382 2B                   dec hl
 C383 2B                   dec hl
 C384 2B                   dec hl
@@ -4617,9 +4617,9 @@ C387 23                   inc hl
 C388 70                   ld (hl),b
 C389 1812                 jr uic_x
 C38B AF           uic_o:  xor a               ; overtyping: the OVR record has it
-C38C 321C98               ld (uovr),a
+C38C 322298               ld (uovr),a
 C38F 180C                 jr uic_x
-C391 ED5B1F98     uic_n:  ld de,(upos)
+C391 ED5B2598     uic_n:  ld de,(upos)
 C395 010100               ld bc,1
 C398 3E01                 ld a,1
 C39A CDB8C2               call un_push
@@ -4629,13 +4629,13 @@ C39F E5                   push hl
 C3A0 1100CE               ld de,BUFS
 C3A3 B7                   or a
 C3A4 ED52                 sbc hl,de
-C3A6 221F98               ld (upos),hl
+C3A6 222598               ld (upos),hl
 C3A9 010100               ld bc,1
 C3AC CDE8C4               call mk_del
 C3AF CD65C2               call un_cango
 C3B2 FE03                 cp 3
 C3B4 201B                 jr nz,ubs_n
-C3B6 2A1F98               ld hl,(upos)        ; the last BS left the cursor at top.pos?
+C3B6 2A2598               ld hl,(upos)        ; the last BS left the cursor at top.pos?
 C3B9 23                   inc hl
 C3BA B7                   or a
 C3BB ED52                 sbc hl,de
@@ -4643,7 +4643,7 @@ C3BD 2012                 jr nz,ubs_n
 C3BF CD47C3               call un_room
 C3C2 280D                 jr z,ubs_n
 C3C4 03                   inc bc
-C3C5 ED5B1F98             ld de,(upos)
+C3C5 ED5B2598             ld de,(upos)
 C3C9 E1                   pop hl
 C3CA E5                   push hl
 C3CB 7E                   ld a,(hl)
@@ -4652,7 +4652,7 @@ C3CF E1                   pop hl
 C3D0 C9                   ret
 C3D1 E1           ubs_n:  pop hl
 C3D2 E5                   push hl
-C3D3 ED5B1F98             ld de,(upos)
+C3D3 ED5B2598             ld de,(upos)
 C3D7 010100               ld bc,1
 C3DA 3E03                 ld a,3
 C3DC CDB8C2               call un_push
@@ -4664,20 +4664,20 @@ C3E3 2A3097               ld hl,(gs)
 C3E6 1100CE               ld de,BUFS
 C3E9 B7                   or a
 C3EA ED52                 sbc hl,de
-C3EC 221F98               ld (upos),hl
+C3EC 222598               ld (upos),hl
 C3EF 010100               ld bc,1
 C3F2 CDE8C4               call mk_del
-C3F5 3A1C98               ld a,(uovr)
+C3F5 3A2298               ld a,(uovr)
 C3F8 B7                   or a
 C3F9 3E02                 ld a,2
 C3FB 2802                 jr z,udl_k
 C3FD 3E04                 ld a,4
-C3FF 321E98       udl_k:  ld (ukind),a
+C3FF 322498       udl_k:  ld (ukind),a
 C402 CD65C2               call un_cango
-C405 211E98               ld hl,ukind
+C405 212498               ld hl,ukind
 C408 BE                   cp (hl)
 C409 201A                 jr nz,udl_n
-C40B 2A1F98               ld hl,(upos)        ; DEL: same pos.  OVR: top.pos + top.len = here
+C40B 2A2598               ld hl,(upos)        ; DEL: same pos.  OVR: top.pos + top.len = here
 C40E FE04                 cp 4
 C410 2003                 jr nz,udl_c
 C412 B7                   or a
@@ -4692,20 +4692,20 @@ C420 E1                   pop hl
 C421 7E                   ld a,(hl)
 C422 C326C3               jp un_app
 C425 E1           udl_n:  pop hl
-C426 ED5B1F98             ld de,(upos)
+C426 ED5B2598             ld de,(upos)
 C42A 010100               ld bc,1
-C42D 3A1E98               ld a,(ukind)
+C42D 3A2498               ld a,(ukind)
 C430 C3B8C2               jp un_push
 C433 E5                   push hl
 C434 C5                   push bc
 C435 1100CE               ld de,BUFS
 C438 B7                   or a
 C439 ED52                 sbc hl,de
-C43B 221F98               ld (upos),hl
+C43B 222598               ld (upos),hl
 C43E CDBBC4               call mk_ins
 C441 C1                   pop bc
 C442 C5                   push bc
-C443 ED5B1F98             ld de,(upos)
+C443 ED5B2598             ld de,(upos)
 C447 3E01                 ld a,1
 C449 CDB8C2               call un_push
 C44C CD47C2               call un_seal
@@ -4717,13 +4717,13 @@ C453 C5                   push bc
 C454 1100CE               ld de,BUFS
 C457 B7                   or a
 C458 ED52                 sbc hl,de
-C45A 221F98               ld (upos),hl
+C45A 222598               ld (upos),hl
 C45D CDE8C4               call mk_del
 C460 C1                   pop bc
 C461 E1                   pop hl
 C462 E5                   push hl
 C463 C5                   push bc
-C464 ED5B1F98             ld de,(upos)
+C464 ED5B2598             ld de,(upos)
 C468 3E02                 ld a,2
 C46A CDB8C2               call un_push
 C46D CD47C2               call un_seal
@@ -4739,16 +4739,16 @@ C479 2A3097               ld hl,(gs)
 C47C 1100CE               ld de,BUFS
 C47F B7                   or a
 C480 ED52                 sbc hl,de
-C482 221F98               ld (upos),hl
+C482 222598               ld (upos),hl
 C485 CDE8C4               call mk_del
 C488 E1                   pop hl
 C489 C1                   pop bc
 C48A C5                   push bc
-C48B ED5B1F98             ld de,(upos)
+C48B ED5B2598             ld de,(upos)
 C48F 3E02                 ld a,2
 C491 CDB8C2               call un_push
 C494 3E80                 ld a,$80
-C496 321B98               ld (ujoin),a
+C496 322198               ld (ujoin),a
 C499 C1                   pop bc
 C49A E1                   pop hl
 C49B C9                   ret
@@ -4769,9 +4769,9 @@ C4B4 C1                   pop bc
 C4B5 D1                   pop de
 C4B6 3E01                 ld a,1
 C4B8 C3B8C2               jp un_push
-C4BB 222998               ld (mkp),hl
-C4BE ED432B98             ld (mkn),bc
-C4C2 212D98               ld hl,marks
+C4BB 222F98               ld (mkp),hl
+C4BE ED433198             ld (mkn),bc
+C4C2 213398               ld hl,marks
 C4C5 0609                 ld b,9
 C4C7 5E           mi_l:   ld e,(hl)
 C4C8 23                   inc hl
@@ -4781,11 +4781,11 @@ C4CB 7A                   ld a,d
 C4CC A3                   and e
 C4CD 3C                   inc a
 C4CE 2813                 jr z,mi_n
-C4D0 2A2998               ld hl,(mkp)
+C4D0 2A2F98               ld hl,(mkp)
 C4D3 B7                   or a
 C4D4 ED52                 sbc hl,de
 C4D6 300B                 jr nc,mi_n          ; mark <= pos: stays
-C4D8 2A2B98               ld hl,(mkn)
+C4D8 2A3198               ld hl,(mkn)
 C4DB 19                   add hl,de
 C4DC EB                   ex de,hl
 C4DD E1                   pop hl
@@ -4798,9 +4798,9 @@ C4E3 E1           mi_n:   pop hl
 C4E4 23                   inc hl
 C4E5 10E0                 djnz mi_l
 C4E7 C9                   ret
-C4E8 222998               ld (mkp),hl
-C4EB ED432B98             ld (mkn),bc
-C4EF 212D98               ld hl,marks
+C4E8 222F98               ld (mkp),hl
+C4EB ED433198             ld (mkn),bc
+C4EF 213398               ld hl,marks
 C4F2 0609                 ld b,9
 C4F4 5E           md_l:   ld e,(hl)
 C4F5 23                   inc hl
@@ -4810,15 +4810,15 @@ C4F8 7A                   ld a,d
 C4F9 A3                   and e
 C4FA 3C                   inc a
 C4FB 2825                 jr z,md_n
-C4FD 2A2998               ld hl,(mkp)
+C4FD 2A2F98               ld hl,(mkp)
 C500 B7                   or a
 C501 ED52                 sbc hl,de
 C503 301D                 jr nc,md_n          ; mark <= pos: stays
 C505 EB                   ex de,hl
-C506 ED5B2B98             ld de,(mkn)
+C506 ED5B3198             ld de,(mkn)
 C50A B7                   or a
 C50B ED52                 sbc hl,de           ; mark - n
-C50D ED5B2998             ld de,(mkp)
+C50D ED5B2F98             ld de,(mkp)
 C511 3807                 jr c,md_p
 C513 E5                   push hl
 C514 B7                   or a
@@ -4838,66 +4838,66 @@ C523 23                   inc hl
 C524 10CE                 djnz md_l
 C526 C9                   ret
 C527 AF           c_undo: xor a
-C528 32F197               ld (selon),a
-C52B 321B98               ld (ujoin),a
+C528 32F797               ld (selon),a
+C52B 322198               ld (ujoin),a
 C52E CD4DC2               call un_top
 C531 214FC6               ld hl,m_noundo
 C534 CAF1A8               jp z,set_msg
-C537 321D98       cu_l:   ld (uty),a
-C53A ED531F98             ld (upos),de
-C53E ED432198             ld (ulen),bc
-C542 2A1898               ld hl,(utop)
+C537 322398       cu_l:   ld (uty),a
+C53A ED532598             ld (upos),de
+C53E ED432798             ld (ulen),bc
+C542 2A1E98               ld hl,(utop)
 C545 CD72C2               call un_start
-C548 221898               ld (utop),hl        ; taken off; its data is still at HL
-C54B 222398               ld (usrc),hl
+C548 221E98               ld (utop),hl        ; taken off; its data is still at HL
+C54B 222998               ld (usrc),hl
 C54E CD2CAD               call textlen        ; check it fits the text (it always should)
-C551 ED5B1F98             ld de,(upos)
+C551 ED5B2598             ld de,(upos)
 C555 B7                   or a
 C556 ED52                 sbc hl,de
 C558 DA46C6               jp c,cu_bad
-C55B 3A1D98               ld a,(uty)
+C55B 3A2398               ld a,(uty)
 C55E E607                 and 7
 C560 FE02                 cp 2
 C562 2828                 jr z,cu_room
 C564 FE03                 cp 3
 C566 2824                 jr z,cu_room
-C568 ED5B2198             ld de,(ulen)        ; INS / OVR: pos + len <= length
+C568 ED5B2798             ld de,(ulen)        ; INS / OVR: pos + len <= length
 C56C B7                   or a
 C56D ED52                 sbc hl,de
 C56F DA46C6               jp c,cu_bad
 C572 3D                   dec a
 C573 CAF9C5               jp z,cu_ins
-C576 2A1F98               ld hl,(upos)        ; OVR: the old characters back over the new
+C576 2A2598               ld hl,(upos)        ; OVR: the old characters back over the new
 C579 CD90AD               call gap_to
-C57C 2A2398               ld hl,(usrc)
+C57C 2A2998               ld hl,(usrc)
 C57F ED5B3297             ld de,(ge)
-C583 ED4B2198             ld bc,(ulen)
+C583 ED4B2798             ld bc,(ulen)
 C587 EDB0                 ldir
 C589 C329C6               jp cu_nx
 C58C 2A3297       cu_room: ld hl,(ge)         ; DEL / BS: the gap must have room
 C58F ED5B3097             ld de,(gs)
 C593 B7                   or a
 C594 ED52                 sbc hl,de
-C596 ED5B2198             ld de,(ulen)
+C596 ED5B2798             ld de,(ulen)
 C59A ED52                 sbc hl,de
 C59C DA46C6               jp c,cu_bad
 C59F FE03                 cp 3
 C5A1 281B                 jr z,cu_bs
-C5A3 2A1F98               ld hl,(upos)        ; DEL: back after the cursor
+C5A3 2A2598               ld hl,(upos)        ; DEL: back after the cursor
 C5A6 CD90AD               call gap_to
-C5A9 ED4B2198             ld bc,(ulen)
+C5A9 ED4B2798             ld bc,(ulen)
 C5AD 2A3297               ld hl,(ge)
 C5B0 B7                   or a
 C5B1 ED42                 sbc hl,bc
 C5B3 223297               ld (ge),hl
 C5B6 EB                   ex de,hl
-C5B7 2A2398               ld hl,(usrc)
+C5B7 2A2998               ld hl,(usrc)
 C5BA EDB0                 ldir
 C5BC 182F                 jr cu_mk
-C5BE 2A1F98       cu_bs:  ld hl,(upos)        ; BS: back before the cursor, reversed
+C5BE 2A2598       cu_bs:  ld hl,(upos)        ; BS: back before the cursor, reversed
 C5C1 CD90AD               call gap_to
-C5C4 2A2398               ld hl,(usrc)
-C5C7 ED4B2198             ld bc,(ulen)
+C5C4 2A2998               ld hl,(usrc)
+C5C7 ED4B2798             ld bc,(ulen)
 C5CB 09                   add hl,bc
 C5CC ED5B3097             ld de,(gs)
 C5D0 D5                   push de
@@ -4911,20 +4911,20 @@ C5D7 B1                   or c
 C5D8 20F7                 jr nz,cb_l
 C5DA ED533097             ld (gs),de
 C5DE E1                   pop hl
-C5DF ED4B2198             ld bc,(ulen)
+C5DF ED4B2798             ld bc,(ulen)
 C5E3 CD75A5               call count_lf
 C5E6 2A3897               ld hl,(curln)
 C5E9 19                   add hl,de
 C5EA 223897               ld (curln),hl
-C5ED 2A1F98       cu_mk:  ld hl,(upos)
-C5F0 ED4B2198             ld bc,(ulen)
+C5ED 2A2598       cu_mk:  ld hl,(upos)
+C5F0 ED4B2798             ld bc,(ulen)
 C5F4 CDBBC4               call mk_ins
 C5F7 1830                 jr cu_nx
-C5F9 2A1F98       cu_ins: ld hl,(upos)        ; INS: take it out again
-C5FC ED4B2198             ld bc,(ulen)
+C5F9 2A2598       cu_ins: ld hl,(upos)        ; INS: take it out again
+C5FC ED4B2798             ld bc,(ulen)
 C600 09                   add hl,bc
 C601 CD90AD               call gap_to
-C604 ED4B2198             ld bc,(ulen)
+C604 ED4B2798             ld bc,(ulen)
 C608 2A3097               ld hl,(gs)
 C60B B7                   or a
 C60C ED42                 sbc hl,bc
@@ -4936,17 +4936,17 @@ C616 ED52                 sbc hl,de
 C618 223897               ld (curln),hl
 C61B E1                   pop hl
 C61C 223097               ld (gs),hl
-C61F 2A1F98               ld hl,(upos)
-C622 ED4B2198             ld bc,(ulen)
+C61F 2A2598               ld hl,(upos)
+C622 ED4B2798             ld bc,(ulen)
 C626 CDE8C4               call mk_del
-C629 3A1D98       cu_nx:  ld a,(uty)
+C629 3A2398       cu_nx:  ld a,(uty)
 C62C 17                   rla                 ; joined to the one below?
 C62D 3006                 jr nc,cu_end
 C62F CD4DC2               call un_top
 C632 C237C5               jp nz,cu_l
 C635 3E01         cu_end: ld a,1
 C637 323E97               ld (modified),a
-C63A 321A98               ld (useal),a
+C63A 322098               ld (useal),a
 C63D 215FC6               ld hl,m_undone
 C640 CDF1A8               call set_msg
 C643 C3A5A2               jp reset_goal
@@ -4959,7 +4959,7 @@ C66B AF                   xor a
 C66C 77           sc_l:   ld (hl),a
 C66D 23                   inc hl
 C66E 10FC                 djnz sc_l
-C670 326198               ld (stany),a
+C670 326798               ld (stany),a
 C673 C9                   ret
 C674 3A3097       st_ini: ld a,(gs)           ; start of a walk
 C677 3282C6               ld (st_gl+1),a
@@ -5093,10 +5093,10 @@ C741 0680                 ld b,128
 C743 3600         sp_0:   ld (hl),0
 C745 23                   inc hl
 C746 10FB                 djnz sp_0
-C748 3A0498               ld a,(basmode)
+C748 3A0A98               ld a,(basmode)
 C74B B7                   or a
 C74C C23FC8               jp nz,sp_dif
-C74F 3AF097               ld a,(wrap)
+C74F 3AF697               ld a,(wrap)
 C752 B7                   or a
 C753 2805                 jr z,sp_1
 C755 CDA6B3               call srows_w
@@ -5140,7 +5140,7 @@ C7AD 282C                 jr z,sp_go          ; it goes on from the row above
 C7AF C5                   push bc             ; else from the start of its line
 C7B0 60                   ld h,b
 C7B1 69                   ld l,c
-C7B2 3AF097               ld a,(wrap)
+C7B2 3AF697               ld a,(wrap)
 C7B5 B7                   or a
 C7B6 2805                 jr z,sp_nw
 C7B8 CD72AD               call ls_of
@@ -5227,7 +5227,7 @@ C854 23           sd_n:   inc hl
 C855 13                   inc de
 C856 10F0                 djnz sd_l
 C858 79                   ld a,c
-C859 326198               ld (stany),a
+C859 326798               ld (stany),a
 C85C B7                   or a
 C85D C9                   ret
 C85E E5           sd_ch:  push hl
@@ -5263,7 +5263,7 @@ C886 3A0068               ld a,(LATCH)
 C889 F6C0                 or $C0
 C88B 3C                   inc a
 C88C C9                   ret
-C88D 3A6198       st_at:  ld a,(stany)        ; style of the cell crow / ccol, D = row flags: A, Z = none
+C88D 3A6798       st_at:  ld a,(stany)        ; style of the cell crow / ccol, D = row flags: A, Z = none
 C890 A7                   and a
 C891 C8                   ret z
 C892 7A                   ld a,d
@@ -5306,7 +5306,7 @@ C8C4 C9                   ret
 C8C5 3A6E97       st_idle: ld a,(lastidx)
 C8C8 3C                   inc a
 C8C9 C0                   ret nz
-C8CA 3A6298               ld a,(stdirty)
+C8CA 3A6898               ld a,(stdirty)
 C8CD B7                   or a
 C8CE 281F                 jr z,si_s
 C8D0 3D                   dec a               ; text styles: a pause first (12 frames), so the orange
@@ -5316,41 +5316,41 @@ C8D4 3A4E97               ld a,(dstyle)
 C8D7 FE02                 cp 2
 C8D9 3005                 jr nc,si_0
 C8DB 78                   ld a,b
-C8DC 326298               ld (stdirty),a
+C8DC 326898               ld (stdirty),a
 C8DF C9                   ret
 C8E0 AF           si_0:   xor a
 C8E1 324387               ld (spF),a
 C8E4 CD3EC7               call st_pass
 C8E7 D8                   ret c
 C8E8 AF                   xor a
-C8E9 326298               ld (stdirty),a
+C8E9 326898               ld (stdirty),a
 C8EC CDB4A9               call flush
 C8EF 3A4E97       si_s:   ld a,(dstyle)
 C8F2 FE02                 cp 2
 C8F4 D0                   ret nc
-C8F5 3A6198               ld a,(stany)
+C8F5 3A6798               ld a,(stany)
 C8F8 B7                   or a
 C8F9 C8                   ret z
-C8FA 3A6398               ld a,(splon)
+C8FA 3A6998               ld a,(splon)
 C8FD B7                   or a
 C8FE C8                   ret z
-C8FF 3A6598               ld a,(splld)        ; the code for it (ovl_split.asm): kept in the part of
+C8FF 3A6B98               ld a,(splld)        ; the code for it (ovl_split.asm): kept in the part of
 C902 B7                   or a                ; the video RAM the text modes don't show, from the card
 C903 2012                 jr nz,si_go         ; once after the display was set
 C905 3C                   inc a
-C906 326598               ld (splld),a
+C906 326B98               ld (splld),a
 C909 3E0C                 ld a,12
 C90B CD5D9E               call ovl_run
 C90E 3E01                 ld a,1
 C910 325C97               ld (edmode),a
-C913 326298               ld (stdirty),a
+C913 326898               ld (stdirty),a
 C916 C9                   ret
 C917 3D           si_go:  dec a
 C918 C8                   ret z               ; (it couldn't be loaded)
-C919 3AF597               ld a,(clipbank)     ; a big small clipboard is in the way
+C919 3AFB97               ld a,(clipbank)     ; a big small clipboard is in the way
 C91C B7                   or a
 C91D 2006                 jr nz,si_1
-C91F 3AFB97               ld a,(cliplen+1)
+C91F 3A0198               ld a,(cliplen+1)
 C922 FE09                 cp (SPLA-CLIPF)/256
 C924 D0                   ret nc
 C925 210072       si_1:   ld hl,VRAM+512      ; (in the top border: no snow)
@@ -5364,7 +5364,7 @@ C937 0E2A                 ld c,'*'
 C939 FE92                 cp K_BOLD
 C93B 2802                 jr z,cs_b
 C93D 0E5F                 ld c,'_'
-C93F 3AF197       cs_b:   ld a,(selon)
+C93F 3AF797       cs_b:   ld a,(selon)
 C942 3D                   dec a
 C943 21809C               ld hl,m_nomark
 C946 C2F1A8               jp nz,set_msg
@@ -5382,7 +5382,7 @@ C959 C5                   push bc
 C95A 79                   ld a,c
 C95B CD02A3               call ins_char
 C95E 3E80                 ld a,$80            ; one undo step
-C960 321B98               ld (ujoin),a
+C960 322198               ld (ujoin),a
 C963 C1                   pop bc
 C964 E1                   pop hl
 C965 C5                   push bc
@@ -5392,665 +5392,711 @@ C96A 79                   ld a,c
 C96B CD02A3               call ins_char
 C96E CD43C2               call un_endg
 C971 AF                   xor a
-C972 32F197               ld (selon),a
+C972 32F797               ld (selon),a
 C975 C3A5A2               jp reset_goal
-C978 3A6398       cs_spl: ld a,(splon)
+C978 3A6998       cs_spl: ld a,(splon)
 C97B EE01                 xor 1
-C97D 326398               ld (splon),a
+C97D 326998               ld (splon),a
 C980 218BC9               ld hl,m_spon
 C983 2003                 jr nz,cs_m
 C985 219CC9               ld hl,m_spoff
 C988 C3F1A8       cs_m:   jp set_msg
-9E5D 32FE97               ld (ovslot),a
+9E5D 320498               ld (ovslot),a
 9E60 AF                   xor a
 9E61 325C97               ld (edmode),a
-9E64 320198               ld (ovst),a
+9E64 320798               ld (ovst),a
 9E67 3A8197               ld a,(fs_ok)
 9E6A B7                   or a
-9E6B CA4B9F               jp z,ov_bad
+9E6B CA4D9F               jp z,ov_bad
 9E6E 21319D               ld hl,s_ovlname
 9E71 CD7EBA               call setname
-9E74 210000               ld hl,0
-9E77 5D                   ld e,l
-9E78 CD8CB9               call dir_find       ; root folder
-9E7B DA4B9F               jp c,ov_bad
-9E7E 2ABE97               ld hl,(dwptr)       ; first cluster
-9E81 011A00               ld bc,26
-9E84 09                   add hl,bc
-9E85 5E                   ld e,(hl)
-9E86 23                   inc hl
-9E87 56                   ld d,(hl)
-9E88 2ABE97               ld hl,(dwptr)
-9E8B 011400               ld bc,20
-9E8E 09                   add hl,bc
-9E8F 7E                   ld a,(hl)
-9E90 EB                   ex de,hl
-9E91 5F                   ld e,a
-9E92 01E397               ld bc,ldcur
-9E95 CD72B6               call st24
-9E98 CD549F               call ov_stash
-9E9B 3AFE97               ld a,(ovslot)       ; skip slot*6 sectors, then read 6
-9E9E 47                   ld b,a
-9E9F 87                   add a,a
-9EA0 80                   add a,b
+9E74 21EC97               ld hl,ovdir         ; (1.1) SYS, or 0 = the root folder
+9E77 CD6AB6               call ld24
+9E7A CD8CB9               call dir_find
+9E7D DA4D9F               jp c,ov_bad
+9E80 2ABE97               ld hl,(dwptr)       ; first cluster
+9E83 011A00               ld bc,26
+9E86 09                   add hl,bc
+9E87 5E                   ld e,(hl)
+9E88 23                   inc hl
+9E89 56                   ld d,(hl)
+9E8A 2ABE97               ld hl,(dwptr)
+9E8D 011400               ld bc,20
+9E90 09                   add hl,bc
+9E91 7E                   ld a,(hl)
+9E92 EB                   ex de,hl
+9E93 5F                   ld e,a
+9E94 01E397               ld bc,ldcur
+9E97 CD72B6               call st24
+9E9A CD569F               call ov_stash
+9E9D 3A0498               ld a,(ovslot)       ; skip slot*6 sectors, then read 6
+9EA0 47                   ld b,a
 9EA1 87                   add a,a
-9EA2 32FF97               ld (ovskip),a
-9EA5 3E06                 ld a,OVLSEC
-9EA7 320098               ld (ovcnt),a
-9EAA 210089               ld hl,OVLA
-9EAD 22DF97               ld (lddst),hl
-9EB0 AF                   xor a
-9EB1 32E697               ld (lsec),a
-9EB4 21E397       ov_sec: ld hl,ldcur
-9EB7 CD6AB6               call ld24
-9EBA CDAAB6               call clvalid
-9EBD DA489F               jp c,ov_bad2        ; the file is too short
-9EC0 CD3AB7               call fat_sync
-9EC3 21E397               ld hl,ldcur
-9EC6 CD6AB6               call ld24
-9EC9 3AE697               ld a,(lsec)
-9ECC CDB4B7               call clus_lba
-9ECF CDBAB6               call rd_sec
-9ED2 21FF97               ld hl,ovskip
-9ED5 7E                   ld a,(hl)
-9ED6 B7                   or a
-9ED7 2803                 jr z,ov_cp
-9ED9 35                   dec (hl)
-9EDA 1816                 jr ov_nx
-9EDC 2100F8       ov_cp:  ld hl,SECBUF
-9EDF ED5BDF97             ld de,(lddst)
-9EE3 010002               ld bc,512
-9EE6 EDB0                 ldir
-9EE8 ED53DF97             ld (lddst),de
-9EEC 210098               ld hl,ovcnt
-9EEF 35                   dec (hl)
-9EF0 2827                 jr z,ov_go
-9EF2 3AE697       ov_nx:  ld a,(lsec)
-9EF5 3C                   inc a
-9EF6 32E697               ld (lsec),a
-9EF9 47                   ld b,a
-9EFA 3A8597               ld a,(spc)
-9EFD B8                   cp b
-9EFE 20B4                 jr nz,ov_sec
-9F00 AF                   xor a
-9F01 32E697               ld (lsec),a
-9F04 21E397               ld hl,ldcur
-9F07 CD6AB6               call ld24
-9F0A CD65B7               call fat_get
-9F0D B7                   or a
-9F0E C2489F               jp nz,ov_bad2
-9F11 01E397               ld bc,ldcur
-9F14 CD72B6               call st24
-9F17 189B                 jr ov_sec
-9F19 CD3AB7       ov_go:  call fat_sync
-9F1C 2A0089               ld hl,(OVLA)        ; built with this VZ-ED?
-9F1F ED5B5B9E             ld de,(ovl_id)
-9F23 B7                   or a
-9F24 ED52                 sbc hl,de
-9F26 C2489F               jp nz,ov_bad2
-9F29 CD0289               call OVLA+2
-9F2C F5                   push af
-9F2D E5                   push hl
-9F2E CD66C6               call st_clr         ; (1.0: overlays use the same RAM)
-9F31 CD859F               call ov_unstash
-9F34 3E01                 ld a,1
-9F36 327197               ld (waitrel),a
-9F39 E1                   pop hl
-9F3A F1                   pop af
-9F3B 3805                 jr c,ov_mv
-9F3D B7                   or a                ; NC: A = a key to act on (0 = none)
-9F3E C8                   ret z
-9F3F C38EA0               jp dispatch
-9F42 CD90AD       ov_mv:  call gap_to
-9F45 C3A5A2               jp reset_goal
-9F48 CD859F       ov_bad2: call ov_unstash
-9F4B CD3AB7       ov_bad: call fat_sync
-9F4E 21019D               ld hl,m_noovl
-9F51 C3F1A8               jp set_msg
-9F54 3AF597               ld a,(clipbank)
-9F57 B7                   or a
-9F58 C0                   ret nz
-9F59 ED4BFA97             ld bc,(cliplen)
-9F5D 78                   ld a,b
-9F5E B1                   or c
-9F5F C8                   ret z
-9F60 2A3297               ld hl,(ge)
-9F63 ED5B3097             ld de,(gs)
-9F67 B7                   or a
-9F68 ED52                 sbc hl,de
-9F6A ED42                 sbc hl,bc           ; (no borrow from the line above)
-9F6C 380B                 jr c,ovs_x
-9F6E 2AF697               ld hl,(clipbase)
-9F71 EDB0                 ldir
-9F73 3E01                 ld a,1
-9F75 320198               ld (ovst),a
-9F78 C9                   ret
-9F79 210000       ovs_x:  ld hl,0             ; no room: it is lost (and the editor says so)
-9F7C 22FA97               ld (cliplen),hl
-9F7F 3E02                 ld a,2
-9F81 320198               ld (ovst),a
-9F84 C9                   ret
-9F85 3A0198               ld a,(ovst)
-9F88 B7                   or a
-9F89 C8                   ret z
-9F8A 3D                   dec a
-9F8B 200E                 jr nz,ovu_m
-9F8D 2A3097               ld hl,(gs)
-9F90 ED5BF697             ld de,(clipbase)
-9F94 ED4BFA97             ld bc,(cliplen)
-9F98 EDB0                 ldir
-9F9A C9                   ret
-9F9B 21199D       ovu_m:  ld hl,m_clipgone
-9F9E C3F1A8               jp set_msg
-9FA1 AF                   xor a
-9FA2 320398               ld (ovok),a
-9FA5 010900               ld bc,9
-9FA8 09                   add hl,bc
-9FA9 7E                   ld a,(hl)
-9FAA FE56                 cp 'V'
-9FAC 200C                 jr nz,of_2
-9FAE 23                   inc hl
-9FAF 7E                   ld a,(hl)
-9FB0 FE5A                 cp 'Z'
-9FB2 2006                 jr nz,of_2
-9FB4 23                   inc hl
-9FB5 7E                   ld a,(hl)
-9FB6 FE20                 cp ' '
-9FB8 2813                 jr z,of_ovl
-9FBA 3ADE97       of_2:   ld a,(ldsz+2)
-9FBD B7                   or a
-9FBE 200D                 jr nz,of_ovl
-9FC0 210028               ld hl,BUFE-BUFS
-9FC3 ED5BDC97             ld de,(ldsz)
-9FC7 B7                   or a
-9FC8 ED52                 sbc hl,de
-9FCA D20BBD               jp nc,load_file
-9FCD 3E05         of_ovl: ld a,5
-9FCF CD5D9E       of_run: call ovl_run
-9FD2 3A0398               ld a,(ovok)         ; 1 = done (Z, NC)
-9FD5 FE01                 cp 1
-9FD7 C8                   ret z
-9FD8 37                   scf
-9FD9 C9                   ret
-9FDA 214B97               ld hl,fname+8
-9FDD 7E                   ld a,(hl)
-9FDE FE56                 cp 'V'
-9FE0 C239BC               jp nz,sv_txt
-9FE3 23                   inc hl
-9FE4 7E                   ld a,(hl)
-9FE5 FE5A                 cp 'Z'
-9FE7 C239BC               jp nz,sv_txt
-9FEA 23                   inc hl
-9FEB 7E                   ld a,(hl)
-9FEC FE20                 cp ' '
-9FEE C239BC               jp nz,sv_txt
-9FF1 AF                   xor a
-9FF2 320398               ld (ovok),a
-9FF5 3E06                 ld a,6
-9FF7 18D6                 jr of_run
-F200 AF                   xor a
-F201 320068               ld (LATCH),a
-F204 213097               ld hl,VARS
-F207 113197               ld de,VARS+1
-F20A 013501               ld bc,VARS_END-VARS-1
-F20D 3600                 ld (hl),0
-F20F EDB0                 ldir
-F211 2100F8               ld hl,SECBUF
-F214 2280FB               ld ($FB80),hl
-F217 3EFF                 ld a,$FF
-F219 32A397               ld (fatcache),a
-F21C 32A497               ld (fatcache+1),a
-F21F 32A597               ld (fatcache+2),a
-F222 326E97               ld (lastidx),a
-F225 21FFFF               ld hl,$FFFF
-F228 223A97               ld (goal),hl
-F22B 223C97               ld (curcell),hl
-F22E 3E01                 ld a,1
-F230 323F97               ld (insmode),a
-F233 324197               ld (crlf),a
-F236 327197               ld (waitrel),a
-F239 32EF97               ld (cfg_ins),a
-F23C 326398               ld (splon),a        ; (1.0) orange styles on
-F23F 3E40                 ld a,$40            ; (0.9) light green text unless VZED.CFG says dark
-F241 325298               ld (tpol),a
-F244 CDF2F2               call clip_init
-F247 2A45FB               ld hl,($FB45)       ; the folder VZ-DECK / the DOS is in
-F24A 22A097               ld (cwd),hl
-F24D 3A47FB               ld a,($FB47)
-F250 32A297               ld (cwd+2),a
-F253 CD75F3               call fs_init
-F256 CDFAF4               call cfg_load
-F259 CDE0F2               call joy_detect
-F25C CD94F5               call hr_detect      ; (0.9) a hi-res mod?
-F25F CD66C6               call st_clr
-F262 CD03A9               call set_display
-F265 CDD1A2               call buf_clear
-F268 3A03A0               ld a,(plugin)
-F26B B7                   or a
-F26C C8                   ret z
-F26D CD8FF2               call verify_ho      ; really opened from VZ-DECK with a file?
-F270 D8                   ret c
-F271 3E01                 ld a,1
-F273 32E897               ld (plugmode),a
-F276 2AC37F               ld hl,(HO+3)
-F279 22D997               ld (ldcl),hl
-F27C 3AC57F               ld a,(HO+5)
-F27F 32DB97               ld (ldcl+2),a
-F282 2AC77F               ld hl,(HO+7)
-F285 22DC97               ld (ldsz),hl
-F288 3AC97F               ld a,(HO+9)
-F28B 32DE97               ld (ldsz+2),a
-F28E C9                   ret
-F28F 2AC07F               ld hl,(HO)
-F292 7C                   ld a,h
-F293 B5                   or l
-F294 37                   scf
-F295 C0                   ret nz
-F296 3AC67F               ld a,(HO+6)
-F299 B7                   or a
-F29A 37                   scf
-F29B C0                   ret nz
-F29C 3A8197               ld a,(fs_ok)
-F29F B7                   or a
-F2A0 37                   scf
-F2A1 C8                   ret z
-F2A2 21CB7F               ld hl,HO+11
-F2A5 CD87BA               call cwd_find
-F2A8 D8                   ret c
-F2A9 2ABE97               ld hl,(dwptr)
-F2AC 111A00               ld de,26
-F2AF 19                   add hl,de
-F2B0 ED5BC37F             ld de,(HO+3)
-F2B4 7E                   ld a,(hl)
-F2B5 BB                   cp e
-F2B6 37                   scf
-F2B7 C0                   ret nz
-F2B8 23                   inc hl
-F2B9 7E                   ld a,(hl)
-F2BA BA                   cp d
-F2BB 37                   scf
-F2BC C0                   ret nz
-F2BD 2ABE97               ld hl,(dwptr)
-F2C0 111400               ld de,20
-F2C3 19                   add hl,de
-F2C4 3AC57F               ld a,(HO+5)
-F2C7 BE                   cp (hl)
-F2C8 37                   scf
-F2C9 C0                   ret nz
-F2CA 2ABE97               ld hl,(dwptr)
-F2CD 111C00               ld de,28
-F2D0 19                   add hl,de
-F2D1 11C77F               ld de,HO+7
-F2D4 0603                 ld b,3
-F2D6 1A           vh_s:   ld a,(de)
-F2D7 BE                   cp (hl)
-F2D8 37                   scf
-F2D9 C0                   ret nz
-F2DA 23                   inc hl
-F2DB 13                   inc de
-F2DC 10F8                 djnz vh_s
-F2DE B7                   or a
-F2DF C9                   ret
-F2E0 DB2C                 in a,($2C)
-F2E2 E60F                 and $0F
-F2E4 FE0F                 cp $0F
-F2E6 C0                   ret nz
-F2E7 DB2E                 in a,($2E)
-F2E9 CB67                 bit 4,a
-F2EB C8                   ret z
-F2EC 3E01                 ld a,1
-F2EE 327297               ld (joyon),a
-F2F1 C9                   ret
-F2F2 AF                   xor a               ; (start-up) no find / replace text yet
-F2F3 32DB85               ld (fbuf),a
-F2F6 32D888               ld (rbuf),a
-F2F9 210089               ld hl,CLIPF
-F2FC 22F697               ld (clipbase),hl
-F2FF 21000D               ld hl,$9600-CLIPF
-F302 22F897               ld (clipmax),hl
-F305 210040               ld hl,$4000
-F308 1100CA               ld de,CIBUF
-F30B 010028               ld bc,$2800
-F30E EDB0                 ldir
-F310 3E01                 ld a,1
-F312 CD5AF3               call ci_cmp
-F315 2807                 jr z,ci_home
-F317 AF                   xor a
-F318 CD5AF3               call ci_cmp
-F31B 2801                 jr z,ci_home
-F31D 3C                   inc a               ; neither (not expected): the loader's usual 1, no bank
-F31E 32FD97       ci_home: ld (clhome),a
-F321 3E03                 ld a,3
-F323 CD5AF3               call ci_cmp
-F326 CA0FB3               jp z,clip_off       ; looks the same: no separate bank
-F329 214040               ld hl,$4040
-F32C 5E                   ld e,(hl)           ; the bank's byte
-F32D 7B                   ld a,e
-F32E 2F                   cpl
-F32F 77                   ld (hl),a
-F330 46                   ld b,(hl)           ; read back
-F331 CD0FB3               call clip_off
-F334 3A40CA               ld a,(CIBUF+$40)     ; the home byte, as it was
-F337 BE                   cp (hl)
-F338 201E                 jr nz,ci_bad
-F33A 3E03                 ld a,3
-F33C D337                 out ($37),a
-F33E 73                   ld (hl),e
-F33F CD0FB3               call clip_off
-F342 7B                   ld a,e
-F343 2F                   cpl
-F344 B8                   cp b
-F345 C0                   ret nz              ; the bank doesn't keep what is written
-F346 3E01                 ld a,1
-F348 32F597               ld (clipbank),a
-F34B 210040               ld hl,CLIPB
-F34E 22F697               ld (clipbase),hl
-F351 210028               ld hl,$2800
-F354 22F897               ld (clipmax),hl
-F357 C9                   ret
-F358 77           ci_bad: ld (hl),a           ; the write reached the home view: put it back
-F359 C9                   ret
-F35A 32C688       ci_cmp: ld (wk),a            ; A = setting to try.  Z if $4000-$67FF then
-F35D D337                 out ($37),a         ; matches the copy.  Returns with A = that setting.
-F35F 210040               ld hl,$4000
-F362 1100CA               ld de,CIBUF
-F365 010028               ld bc,$2800
-F368 1A           cc_l:   ld a,(de)
-F369 EDA1                 cpi
-F36B 2004                 jr nz,cc_x
-F36D 13                   inc de
-F36E EA68F3               jp pe,cc_l
-F371 3AC688       cc_x:   ld a,(wk)
-F374 C9                   ret
-F375 AF                   xor a
-F376 328197               ld (fs_ok),a
-F379 3A0DFB               ld a,($FB0D)
-F37C B7                   or a
-F37D C0                   ret nz
-F37E 2A0AFB               ld hl,($FB0A)
-F381 3A0CFB               ld a,($FB0C)
-F384 228297               ld (part),hl
-F387 328497               ld (part+2),a
-F38A 5F                   ld e,a
-F38B CDBAB6               call rd_sec
-F38E 2A0BF8               ld hl,(SECBUF+11)   ; 512 bytes a sector
-F391 110002               ld de,512
+9EA2 80                   add a,b
+9EA3 87                   add a,a
+9EA4 320598               ld (ovskip),a
+9EA7 3E06                 ld a,OVLSEC
+9EA9 320698               ld (ovcnt),a
+9EAC 210089               ld hl,OVLA
+9EAF 22DF97               ld (lddst),hl
+9EB2 AF                   xor a
+9EB3 32E697               ld (lsec),a
+9EB6 21E397       ov_sec: ld hl,ldcur
+9EB9 CD6AB6               call ld24
+9EBC CDAAB6               call clvalid
+9EBF DA4A9F               jp c,ov_bad2        ; the file is too short
+9EC2 CD3AB7               call fat_sync
+9EC5 21E397               ld hl,ldcur
+9EC8 CD6AB6               call ld24
+9ECB 3AE697               ld a,(lsec)
+9ECE CDB4B7               call clus_lba
+9ED1 CDBAB6               call rd_sec
+9ED4 210598               ld hl,ovskip
+9ED7 7E                   ld a,(hl)
+9ED8 B7                   or a
+9ED9 2803                 jr z,ov_cp
+9EDB 35                   dec (hl)
+9EDC 1816                 jr ov_nx
+9EDE 2100F8       ov_cp:  ld hl,SECBUF
+9EE1 ED5BDF97             ld de,(lddst)
+9EE5 010002               ld bc,512
+9EE8 EDB0                 ldir
+9EEA ED53DF97             ld (lddst),de
+9EEE 210698               ld hl,ovcnt
+9EF1 35                   dec (hl)
+9EF2 2827                 jr z,ov_go
+9EF4 3AE697       ov_nx:  ld a,(lsec)
+9EF7 3C                   inc a
+9EF8 32E697               ld (lsec),a
+9EFB 47                   ld b,a
+9EFC 3A8597               ld a,(spc)
+9EFF B8                   cp b
+9F00 20B4                 jr nz,ov_sec
+9F02 AF                   xor a
+9F03 32E697               ld (lsec),a
+9F06 21E397               ld hl,ldcur
+9F09 CD6AB6               call ld24
+9F0C CD65B7               call fat_get
+9F0F B7                   or a
+9F10 C24A9F               jp nz,ov_bad2
+9F13 01E397               ld bc,ldcur
+9F16 CD72B6               call st24
+9F19 189B                 jr ov_sec
+9F1B CD3AB7       ov_go:  call fat_sync
+9F1E 2A0089               ld hl,(OVLA)        ; built with this VZ-ED?
+9F21 ED5B5B9E             ld de,(ovl_id)
+9F25 B7                   or a
+9F26 ED52                 sbc hl,de
+9F28 C24A9F               jp nz,ov_bad2
+9F2B CD0289               call OVLA+2
+9F2E F5                   push af
+9F2F E5                   push hl
+9F30 CD66C6               call st_clr         ; (1.0: overlays use the same RAM)
+9F33 CD879F               call ov_unstash
+9F36 3E01                 ld a,1
+9F38 327197               ld (waitrel),a
+9F3B E1                   pop hl
+9F3C F1                   pop af
+9F3D 3805                 jr c,ov_mv
+9F3F B7                   or a                ; NC: A = a key to act on (0 = none)
+9F40 C8                   ret z
+9F41 C38EA0               jp dispatch
+9F44 CD90AD       ov_mv:  call gap_to
+9F47 C3A5A2               jp reset_goal
+9F4A CD879F       ov_bad2: call ov_unstash
+9F4D CD3AB7       ov_bad: call fat_sync
+9F50 21019D               ld hl,m_noovl
+9F53 C3F1A8               jp set_msg
+9F56 3AFB97               ld a,(clipbank)
+9F59 B7                   or a
+9F5A C0                   ret nz
+9F5B ED4B0098             ld bc,(cliplen)
+9F5F 78                   ld a,b
+9F60 B1                   or c
+9F61 C8                   ret z
+9F62 2A3297               ld hl,(ge)
+9F65 ED5B3097             ld de,(gs)
+9F69 B7                   or a
+9F6A ED52                 sbc hl,de
+9F6C ED42                 sbc hl,bc           ; (no borrow from the line above)
+9F6E 380B                 jr c,ovs_x
+9F70 2AFC97               ld hl,(clipbase)
+9F73 EDB0                 ldir
+9F75 3E01                 ld a,1
+9F77 320798               ld (ovst),a
+9F7A C9                   ret
+9F7B 210000       ovs_x:  ld hl,0             ; no room: it is lost (and the editor says so)
+9F7E 220098               ld (cliplen),hl
+9F81 3E02                 ld a,2
+9F83 320798               ld (ovst),a
+9F86 C9                   ret
+9F87 3A0798               ld a,(ovst)
+9F8A B7                   or a
+9F8B C8                   ret z
+9F8C 3D                   dec a
+9F8D 200E                 jr nz,ovu_m
+9F8F 2A3097               ld hl,(gs)
+9F92 ED5BFC97             ld de,(clipbase)
+9F96 ED4B0098             ld bc,(cliplen)
+9F9A EDB0                 ldir
+9F9C C9                   ret
+9F9D 21199D       ovu_m:  ld hl,m_clipgone
+9FA0 C3F1A8               jp set_msg
+9FA3 AF                   xor a
+9FA4 320998               ld (ovok),a
+9FA7 010900               ld bc,9
+9FAA 09                   add hl,bc
+9FAB 7E                   ld a,(hl)
+9FAC FE56                 cp 'V'
+9FAE 200C                 jr nz,of_2
+9FB0 23                   inc hl
+9FB1 7E                   ld a,(hl)
+9FB2 FE5A                 cp 'Z'
+9FB4 2006                 jr nz,of_2
+9FB6 23                   inc hl
+9FB7 7E                   ld a,(hl)
+9FB8 FE20                 cp ' '
+9FBA 2813                 jr z,of_ovl
+9FBC 3ADE97       of_2:   ld a,(ldsz+2)
+9FBF B7                   or a
+9FC0 200D                 jr nz,of_ovl
+9FC2 210028               ld hl,BUFE-BUFS
+9FC5 ED5BDC97             ld de,(ldsz)
+9FC9 B7                   or a
+9FCA ED52                 sbc hl,de
+9FCC D20BBD               jp nc,load_file
+9FCF 3E05         of_ovl: ld a,5
+9FD1 CD5D9E       of_run: call ovl_run
+9FD4 3A0998               ld a,(ovok)         ; 1 = done (Z, NC)
+9FD7 FE01                 cp 1
+9FD9 C8                   ret z
+9FDA 37                   scf
+9FDB C9                   ret
+9FDC 214B97               ld hl,fname+8
+9FDF 7E                   ld a,(hl)
+9FE0 FE56                 cp 'V'
+9FE2 C239BC               jp nz,sv_txt
+9FE5 23                   inc hl
+9FE6 7E                   ld a,(hl)
+9FE7 FE5A                 cp 'Z'
+9FE9 C239BC               jp nz,sv_txt
+9FEC 23                   inc hl
+9FED 7E                   ld a,(hl)
+9FEE FE20                 cp ' '
+9FF0 C239BC               jp nz,sv_txt
+9FF3 AF                   xor a
+9FF4 320998               ld (ovok),a
+9FF7 3E06                 ld a,6
+9FF9 18D6                 jr of_run
+F1B8 AF                   xor a
+F1B9 320068               ld (LATCH),a
+F1BC 213097               ld hl,VARS
+F1BF 113197               ld de,VARS+1
+F1C2 013B01               ld bc,VARS_END-VARS-1
+F1C5 3600                 ld (hl),0
+F1C7 EDB0                 ldir
+F1C9 2100F8               ld hl,SECBUF
+F1CC 2280FB               ld ($FB80),hl
+F1CF 3EFF                 ld a,$FF
+F1D1 32A397               ld (fatcache),a
+F1D4 32A497               ld (fatcache+1),a
+F1D7 32A597               ld (fatcache+2),a
+F1DA 326E97               ld (lastidx),a
+F1DD 21FFFF               ld hl,$FFFF
+F1E0 223A97               ld (goal),hl
+F1E3 223C97               ld (curcell),hl
+F1E6 3E01                 ld a,1
+F1E8 323F97               ld (insmode),a
+F1EB 324197               ld (crlf),a
+F1EE 327197               ld (waitrel),a
+F1F1 32F597               ld (cfg_ins),a
+F1F4 326998               ld (splon),a        ; (1.0) orange styles on
+F1F7 3E40                 ld a,$40            ; (0.9) light green text unless VZED.CFG says dark
+F1F9 325898               ld (tpol),a
+F1FC CDC1F2               call clip_init
+F1FF 2A45FB               ld hl,($FB45)       ; the folder VZ-DECK / the DOS is in
+F202 22A097               ld (cwd),hl
+F205 3A47FB               ld a,($FB47)
+F208 32A297               ld (cwd+2),a
+F20B CD44F3               call fs_init
+F20E CDC9F4               call sys_init
+F211 CD2CF5               call cfg_load
+F214 CDAFF2               call joy_detect
+F217 CDC0F5               call hr_detect      ; (0.9) a hi-res mod?
+F21A CD66C6               call st_clr
+F21D CD03A9               call set_display
+F220 CDD1A2               call buf_clear
+F223 3A03A0               ld a,(plugin)
+F226 B7                   or a
+F227 C8                   ret z
+F228 CD4AF2               call verify_ho      ; really opened from VZ-DECK with a file?
+F22B D8                   ret c
+F22C 3E01                 ld a,1
+F22E 32E897               ld (plugmode),a
+F231 2AC37F               ld hl,(HO+3)
+F234 22D997               ld (ldcl),hl
+F237 3AC57F               ld a,(HO+5)
+F23A 32DB97               ld (ldcl+2),a
+F23D 2AC77F               ld hl,(HO+7)
+F240 22DC97               ld (ldsz),hl
+F243 3AC97F               ld a,(HO+9)
+F246 32DE97               ld (ldsz+2),a
+F249 C9                   ret
+F24A 2AC07F               ld hl,(HO)
+F24D 7C                   ld a,h
+F24E B5                   or l
+F24F 37                   scf
+F250 C0                   ret nz
+F251 2ACB7F               ld hl,(HO+11)       ; (1.1) no name but 0,"N": VZ-DECK's UTILS tab. A new file,
+F254 11004E               ld de,$4E00         ; and back to VZ-DECK afterwards
+F257 ED52                 sbc hl,de           ; (C is set)
+F259 23                   inc hl
+F25A 7C                   ld a,h
+F25B B5                   or l
+F25C 2007                 jr nz,vh_f
+F25E 3E02                 ld a,2
+F260 32E897               ld (plugmode),a
+F263 37                   scf
+F264 C9                   ret
+F265 3AC67F       vh_f:   ld a,(HO+6)
+F268 B7                   or a
+F269 37                   scf
+F26A C0                   ret nz
+F26B 3A8197               ld a,(fs_ok)
+F26E B7                   or a
+F26F 37                   scf
+F270 C8                   ret z
+F271 21CB7F               ld hl,HO+11
+F274 CD87BA               call cwd_find
+F277 D8                   ret c
+F278 2ABE97               ld hl,(dwptr)
+F27B 111A00               ld de,26
+F27E 19                   add hl,de
+F27F ED5BC37F             ld de,(HO+3)
+F283 7E                   ld a,(hl)
+F284 BB                   cp e
+F285 37                   scf
+F286 C0                   ret nz
+F287 23                   inc hl
+F288 7E                   ld a,(hl)
+F289 BA                   cp d
+F28A 37                   scf
+F28B C0                   ret nz
+F28C 2ABE97               ld hl,(dwptr)
+F28F 111400               ld de,20
+F292 19                   add hl,de
+F293 3AC57F               ld a,(HO+5)
+F296 BE                   cp (hl)
+F297 37                   scf
+F298 C0                   ret nz
+F299 2ABE97               ld hl,(dwptr)
+F29C 111C00               ld de,28
+F29F 19                   add hl,de
+F2A0 11C77F               ld de,HO+7
+F2A3 0603                 ld b,3
+F2A5 1A           vh_s:   ld a,(de)
+F2A6 BE                   cp (hl)
+F2A7 37                   scf
+F2A8 C0                   ret nz
+F2A9 23                   inc hl
+F2AA 13                   inc de
+F2AB 10F8                 djnz vh_s
+F2AD B7                   or a
+F2AE C9                   ret
+F2AF DB2C                 in a,($2C)
+F2B1 E60F                 and $0F
+F2B3 FE0F                 cp $0F
+F2B5 C0                   ret nz
+F2B6 DB2E                 in a,($2E)
+F2B8 CB67                 bit 4,a
+F2BA C8                   ret z
+F2BB 3E01                 ld a,1
+F2BD 327297               ld (joyon),a
+F2C0 C9                   ret
+F2C1 AF                   xor a               ; (start-up) no find / replace text yet
+F2C2 32DB85               ld (fbuf),a
+F2C5 32D888               ld (rbuf),a
+F2C8 210089               ld hl,CLIPF
+F2CB 22FC97               ld (clipbase),hl
+F2CE 21000D               ld hl,$9600-CLIPF
+F2D1 22FE97               ld (clipmax),hl
+F2D4 210040               ld hl,$4000
+F2D7 11B8C9               ld de,CIBUF
+F2DA 010028               ld bc,$2800
+F2DD EDB0                 ldir
+F2DF 3E01                 ld a,1
+F2E1 CD29F3               call ci_cmp
+F2E4 2807                 jr z,ci_home
+F2E6 AF                   xor a
+F2E7 CD29F3               call ci_cmp
+F2EA 2801                 jr z,ci_home
+F2EC 3C                   inc a               ; neither (not expected): the loader's usual 1, no bank
+F2ED 320398       ci_home: ld (clhome),a
+F2F0 3E03                 ld a,3
+F2F2 CD29F3               call ci_cmp
+F2F5 CA0FB3               jp z,clip_off       ; looks the same: no separate bank
+F2F8 214040               ld hl,$4040
+F2FB 5E                   ld e,(hl)           ; the bank's byte
+F2FC 7B                   ld a,e
+F2FD 2F                   cpl
+F2FE 77                   ld (hl),a
+F2FF 46                   ld b,(hl)           ; read back
+F300 CD0FB3               call clip_off
+F303 3AF8C9               ld a,(CIBUF+$40)     ; the home byte, as it was
+F306 BE                   cp (hl)
+F307 201E                 jr nz,ci_bad
+F309 3E03                 ld a,3
+F30B D337                 out ($37),a
+F30D 73                   ld (hl),e
+F30E CD0FB3               call clip_off
+F311 7B                   ld a,e
+F312 2F                   cpl
+F313 B8                   cp b
+F314 C0                   ret nz              ; the bank doesn't keep what is written
+F315 3E01                 ld a,1
+F317 32FB97               ld (clipbank),a
+F31A 210040               ld hl,CLIPB
+F31D 22FC97               ld (clipbase),hl
+F320 210028               ld hl,$2800
+F323 22FE97               ld (clipmax),hl
+F326 C9                   ret
+F327 77           ci_bad: ld (hl),a           ; the write reached the home view: put it back
+F328 C9                   ret
+F329 32C688       ci_cmp: ld (wk),a            ; A = setting to try.  Z if $4000-$67FF then
+F32C D337                 out ($37),a         ; matches the copy.  Returns with A = that setting.
+F32E 210040               ld hl,$4000
+F331 11B8C9               ld de,CIBUF
+F334 010028               ld bc,$2800
+F337 1A           cc_l:   ld a,(de)
+F338 EDA1                 cpi
+F33A 2004                 jr nz,cc_x
+F33C 13                   inc de
+F33D EA37F3               jp pe,cc_l
+F340 3AC688       cc_x:   ld a,(wk)
+F343 C9                   ret
+F344 AF                   xor a
+F345 328197               ld (fs_ok),a
+F348 3A0DFB               ld a,($FB0D)
+F34B B7                   or a
+F34C C0                   ret nz
+F34D 2A0AFB               ld hl,($FB0A)
+F350 3A0CFB               ld a,($FB0C)
+F353 228297               ld (part),hl
+F356 328497               ld (part+2),a
+F359 5F                   ld e,a
+F35A CDBAB6               call rd_sec
+F35D 2A0BF8               ld hl,(SECBUF+11)   ; 512 bytes a sector
+F360 110002               ld de,512
+F363 B7                   or a
+F364 ED52                 sbc hl,de
+F366 C0                   ret nz
+F367 2A16F8               ld hl,(SECBUF+$16)  ; FAT16 sizes are zero on FAT32
+F36A 7C                   ld a,h
+F36B B5                   or l
+F36C C0                   ret nz
+F36D 3A27F8               ld a,(SECBUF+$27)
+F370 B7                   or a
+F371 C0                   ret nz
+F372 3A2FF8               ld a,(SECBUF+$2F)
+F375 B7                   or a
+F376 C0                   ret nz
+F377 3A10F8               ld a,(SECBUF+$10)
+F37A 328797               ld (nfats),a
+F37D 3D                   dec a
+F37E FE02                 cp 2
+F380 D0                   ret nc
+F381 3A0DF8               ld a,(SECBUF+13)
+F384 328597               ld (spc),a
+F387 B7                   or a
+F388 C8                   ret z
+F389 4F                   ld c,a
+F38A 0600                 ld b,0
+F38C CB39         fi_sh:  srl c
+F38E 3803                 jr c,fi_shd
+F390 04                   inc b
+F391 18F9                 jr fi_sh
+F393 79           fi_shd: ld a,c
 F394 B7                   or a
-F395 ED52                 sbc hl,de
-F397 C0                   ret nz
-F398 2A16F8               ld hl,(SECBUF+$16)  ; FAT16 sizes are zero on FAT32
-F39B 7C                   ld a,h
-F39C B5                   or l
-F39D C0                   ret nz
-F39E 3A27F8               ld a,(SECBUF+$27)
-F3A1 B7                   or a
-F3A2 C0                   ret nz
-F3A3 3A2FF8               ld a,(SECBUF+$2F)
-F3A6 B7                   or a
-F3A7 C0                   ret nz
-F3A8 3A10F8               ld a,(SECBUF+$10)
-F3AB 328797               ld (nfats),a
-F3AE 3D                   dec a
-F3AF FE02                 cp 2
-F3B1 D0                   ret nc
-F3B2 3A0DF8               ld a,(SECBUF+13)
-F3B5 328597               ld (spc),a
-F3B8 B7                   or a
-F3B9 C8                   ret z
-F3BA 4F                   ld c,a
-F3BB 0600                 ld b,0
-F3BD CB39         fi_sh:  srl c
-F3BF 3803                 jr c,fi_shd
-F3C1 04                   inc b
-F3C2 18F9                 jr fi_sh
-F3C4 79           fi_shd: ld a,c
-F3C5 B7                   or a
-F3C6 C0                   ret nz              ; not a power of two
-F3C7 78                   ld a,b
-F3C8 328697               ld (sh),a
-F3CB 210002               ld hl,512           ; bytes per cluster
-F3CE 1E00                 ld e,0
-F3D0 B7                   or a
-F3D1 2805                 jr z,fi_b
-F3D3 29           fi_bl:  add hl,hl
-F3D4 CB13                 rl e
-F3D6 10FB                 djnz fi_bl
-F3D8 018897       fi_b:   ld bc,bpc
-F3DB CD72B6               call st24
-F3DE 2A8297               ld hl,(part)
-F3E1 3A8497               ld a,(part+2)
-F3E4 5F                   ld e,a
-F3E5 ED4B0EF8             ld bc,(SECBUF+14)   ; reserved sectors
-F3E9 09                   add hl,bc
-F3EA 7B                   ld a,e
-F3EB CE00                 adc a,0
-F3ED 5F                   ld e,a
-F3EE 018B97               ld bc,fat1
-F3F1 CD72B6               call st24
-F3F4 2A24F8               ld hl,(SECBUF+$24)
-F3F7 3A26F8               ld a,(SECBUF+$26)
-F3FA 228E97               ld (fatsz),hl
-F3FD 329097               ld (fatsz+2),a
-F400 218B97               ld hl,fat1
-F403 CD6AB6               call ld24
-F406 3A8797               ld a,(nfats)
-F409 47                   ld b,a
-F40A C5           fi_df:  push bc
-F40B 018E97               ld bc,fatsz
-F40E CD7BB6               call addm24
-F411 C1                   pop bc
-F412 10F6                 djnz fi_df
-F414 019197               ld bc,data
-F417 CD72B6               call st24
-F41A 3A0DFA               ld a,($FA0D)        ; must agree with where the DOS reads files
-F41D B7                   or a
-F41E C0                   ret nz
-F41F 3A0AFA               ld a,($FA0A)
-F422 BD                   cp l
-F423 C0                   ret nz
-F424 3A0BFA               ld a,($FA0B)
-F427 BC                   cp h
-F428 C0                   ret nz
-F429 3A0CFA               ld a,($FA0C)
-F42C BB                   cp e
-F42D C0                   ret nz
-F42E 2A2CF8               ld hl,(SECBUF+$2C)
-F431 3A2EF8               ld a,(SECBUF+$2E)
-F434 229497               ld (rootcl),hl
-F437 329697               ld (rootcl+2),a
-F43A 2A8297               ld hl,(part)
-F43D 3A8497               ld a,(part+2)
-F440 5F                   ld e,a
-F441 ED4B30F8             ld bc,(SECBUF+$30)
-F445 09                   add hl,bc
-F446 7B                   ld a,e
-F447 CE00                 adc a,0
-F449 5F                   ld e,a
-F44A 019797               ld bc,fsinfo
-F44D CD72B6               call st24
-F450 2A20F8               ld hl,(SECBUF+$20)
-F453 3A22F8               ld a,(SECBUF+$22)
-F456 5F                   ld e,a
-F457 3A23F8               ld a,(SECBUF+$23)
-F45A B7                   or a
-F45B 2804                 jr z,fi_t1
-F45D 21FFFF               ld hl,$FFFF
-F460 5C                   ld e,h
-F461 018297       fi_t1:  ld bc,part
-F464 CD7BB6               call addm24
-F467 3004                 jr nc,fi_t2
-F469 21FFFF               ld hl,$FFFF
-F46C 5C                   ld e,h
-F46D 019197       fi_t2:  ld bc,data
-F470 CD87B6               call subm24
-F473 D8                   ret c
-F474 3A8697               ld a,(sh)
-F477 B7                   or a
-F478 2809                 jr z,fi_t3
-F47A 47                   ld b,a
-F47B CB3B         fi_sr:  srl e
-F47D CB1C                 rr h
-F47F CB1D                 rr l
-F481 10F8                 djnz fi_sr
-F483 010200       fi_t3:  ld bc,2
-F486 09                   add hl,bc
-F487 7B                   ld a,e
-F488 CE00                 adc a,0
-F48A 5F                   ld e,a
-F48B 019A97               ld bc,clend
-F48E CD72B6               call st24
-F491 3A9097               ld a,(fatsz+2)      ; and never past the end of the FAT
-F494 FE02                 cp 2
-F496 301B                 jr nc,fi_nc
-F498 218E97               ld hl,fatsz
-F49B CD6AB6               call ld24
-F49E 0607                 ld b,7
-F4A0 29           fi_c7:  add hl,hl
-F4A1 CB13                 rl e
-F4A3 10FB                 djnz fi_c7
-F4A5 019A97               ld bc,clend
-F4A8 CD99B6               call cmpm24
-F4AB 3006                 jr nc,fi_nc
-F4AD 019A97               ld bc,clend
-F4B0 CD72B6               call st24
-F4B3 210200       fi_nc:  ld hl,2             ; where to start looking for free space
-F4B6 229D97               ld (hint),hl
-F4B9 AF                   xor a
-F4BA 329F97               ld (hint+2),a
-F4BD 219797               ld hl,fsinfo
-F4C0 CD6AB6               call ld24
-F4C3 CDBAB6               call rd_sec
-F4C6 2A00F8               ld hl,(SECBUF)
-F4C9 115252               ld de,$5252
+F395 C0                   ret nz              ; not a power of two
+F396 78                   ld a,b
+F397 328697               ld (sh),a
+F39A 210002               ld hl,512           ; bytes per cluster
+F39D 1E00                 ld e,0
+F39F B7                   or a
+F3A0 2805                 jr z,fi_b
+F3A2 29           fi_bl:  add hl,hl
+F3A3 CB13                 rl e
+F3A5 10FB                 djnz fi_bl
+F3A7 018897       fi_b:   ld bc,bpc
+F3AA CD72B6               call st24
+F3AD 2A8297               ld hl,(part)
+F3B0 3A8497               ld a,(part+2)
+F3B3 5F                   ld e,a
+F3B4 ED4B0EF8             ld bc,(SECBUF+14)   ; reserved sectors
+F3B8 09                   add hl,bc
+F3B9 7B                   ld a,e
+F3BA CE00                 adc a,0
+F3BC 5F                   ld e,a
+F3BD 018B97               ld bc,fat1
+F3C0 CD72B6               call st24
+F3C3 2A24F8               ld hl,(SECBUF+$24)
+F3C6 3A26F8               ld a,(SECBUF+$26)
+F3C9 228E97               ld (fatsz),hl
+F3CC 329097               ld (fatsz+2),a
+F3CF 218B97               ld hl,fat1
+F3D2 CD6AB6               call ld24
+F3D5 3A8797               ld a,(nfats)
+F3D8 47                   ld b,a
+F3D9 C5           fi_df:  push bc
+F3DA 018E97               ld bc,fatsz
+F3DD CD7BB6               call addm24
+F3E0 C1                   pop bc
+F3E1 10F6                 djnz fi_df
+F3E3 019197               ld bc,data
+F3E6 CD72B6               call st24
+F3E9 3A0DFA               ld a,($FA0D)        ; must agree with where the DOS reads files
+F3EC B7                   or a
+F3ED C0                   ret nz
+F3EE 3A0AFA               ld a,($FA0A)
+F3F1 BD                   cp l
+F3F2 C0                   ret nz
+F3F3 3A0BFA               ld a,($FA0B)
+F3F6 BC                   cp h
+F3F7 C0                   ret nz
+F3F8 3A0CFA               ld a,($FA0C)
+F3FB BB                   cp e
+F3FC C0                   ret nz
+F3FD 2A2CF8               ld hl,(SECBUF+$2C)
+F400 3A2EF8               ld a,(SECBUF+$2E)
+F403 229497               ld (rootcl),hl
+F406 329697               ld (rootcl+2),a
+F409 2A8297               ld hl,(part)
+F40C 3A8497               ld a,(part+2)
+F40F 5F                   ld e,a
+F410 ED4B30F8             ld bc,(SECBUF+$30)
+F414 09                   add hl,bc
+F415 7B                   ld a,e
+F416 CE00                 adc a,0
+F418 5F                   ld e,a
+F419 019797               ld bc,fsinfo
+F41C CD72B6               call st24
+F41F 2A20F8               ld hl,(SECBUF+$20)
+F422 3A22F8               ld a,(SECBUF+$22)
+F425 5F                   ld e,a
+F426 3A23F8               ld a,(SECBUF+$23)
+F429 B7                   or a
+F42A 2804                 jr z,fi_t1
+F42C 21FFFF               ld hl,$FFFF
+F42F 5C                   ld e,h
+F430 018297       fi_t1:  ld bc,part
+F433 CD7BB6               call addm24
+F436 3004                 jr nc,fi_t2
+F438 21FFFF               ld hl,$FFFF
+F43B 5C                   ld e,h
+F43C 019197       fi_t2:  ld bc,data
+F43F CD87B6               call subm24
+F442 D8                   ret c
+F443 3A8697               ld a,(sh)
+F446 B7                   or a
+F447 2809                 jr z,fi_t3
+F449 47                   ld b,a
+F44A CB3B         fi_sr:  srl e
+F44C CB1C                 rr h
+F44E CB1D                 rr l
+F450 10F8                 djnz fi_sr
+F452 010200       fi_t3:  ld bc,2
+F455 09                   add hl,bc
+F456 7B                   ld a,e
+F457 CE00                 adc a,0
+F459 5F                   ld e,a
+F45A 019A97               ld bc,clend
+F45D CD72B6               call st24
+F460 3A9097               ld a,(fatsz+2)      ; and never past the end of the FAT
+F463 FE02                 cp 2
+F465 301B                 jr nc,fi_nc
+F467 218E97               ld hl,fatsz
+F46A CD6AB6               call ld24
+F46D 0607                 ld b,7
+F46F 29           fi_c7:  add hl,hl
+F470 CB13                 rl e
+F472 10FB                 djnz fi_c7
+F474 019A97               ld bc,clend
+F477 CD99B6               call cmpm24
+F47A 3006                 jr nc,fi_nc
+F47C 019A97               ld bc,clend
+F47F CD72B6               call st24
+F482 210200       fi_nc:  ld hl,2             ; where to start looking for free space
+F485 229D97               ld (hint),hl
+F488 AF                   xor a
+F489 329F97               ld (hint+2),a
+F48C 219797               ld hl,fsinfo
+F48F CD6AB6               call ld24
+F492 CDBAB6               call rd_sec
+F495 2A00F8               ld hl,(SECBUF)
+F498 115252               ld de,$5252
+F49B B7                   or a
+F49C ED52                 sbc hl,de
+F49E 2023                 jr nz,fi_ok
+F4A0 2A02F8               ld hl,(SECBUF+2)
+F4A3 116141               ld de,$4161
+F4A6 B7                   or a
+F4A7 ED52                 sbc hl,de
+F4A9 2018                 jr nz,fi_ok
+F4AB 3AEFF9               ld a,(SECBUF+$1EF)
+F4AE B7                   or a
+F4AF 2012                 jr nz,fi_ok
+F4B1 2AECF9               ld hl,(SECBUF+$1EC)
+F4B4 3AEEF9               ld a,(SECBUF+$1EE)
+F4B7 5F                   ld e,a
+F4B8 CDAAB6               call clvalid
+F4BB 3806                 jr c,fi_ok
+F4BD 019D97               ld bc,hint
+F4C0 CD72B6               call st24
+F4C3 3E01         fi_ok:  ld a,1
+F4C5 328197               ld (fs_ok),a
+F4C8 C9                   ret
+F4C9 3A8197               ld a,(fs_ok)
 F4CC B7                   or a
-F4CD ED52                 sbc hl,de
-F4CF 2023                 jr nz,fi_ok
-F4D1 2A02F8               ld hl,(SECBUF+2)
-F4D4 116141               ld de,$4161
-F4D7 B7                   or a
-F4D8 ED52                 sbc hl,de
-F4DA 2018                 jr nz,fi_ok
-F4DC 3AEFF9               ld a,(SECBUF+$1EF)
-F4DF B7                   or a
-F4E0 2012                 jr nz,fi_ok
-F4E2 2AECF9               ld hl,(SECBUF+$1EC)
-F4E5 3AEEF9               ld a,(SECBUF+$1EE)
-F4E8 5F                   ld e,a
-F4E9 CDAAB6               call clvalid
-F4EC 3806                 jr c,fi_ok
-F4EE 019D97               ld bc,hint
-F4F1 CD72B6               call st24
-F4F4 3E01         fi_ok:  ld a,1
-F4F6 328197               ld (fs_ok),a
-F4F9 C9                   ret
-F4FA 3A8197               ld a,(fs_ok)
-F4FD B7                   or a
-F4FE C8                   ret z
-F4FF 219F9D               ld hl,s_cfgname
-F502 CD7EBA               call setname
-F505 210000               ld hl,0
-F508 5D                   ld e,l
-F509 CD8CB9               call dir_find
-F50C D8                   ret c
-F50D 2ABE97               ld hl,(dwptr)
-F510 011A00               ld bc,26
-F513 09                   add hl,bc
-F514 5E                   ld e,(hl)
-F515 23                   inc hl
-F516 56                   ld d,(hl)
-F517 2ABE97               ld hl,(dwptr)
-F51A 011400               ld bc,20
+F4CD C8                   ret z
+F4CE 210CF5               ld hl,s_sysname
+F4D1 CD7EBA               call setname
+F4D4 210000               ld hl,0
+F4D7 5D                   ld e,l
+F4D8 CD8CB9               call dir_find
+F4DB D8                   ret c
+F4DC 2ABE97               ld hl,(dwptr)
+F4DF 010B00               ld bc,11
+F4E2 09                   add hl,bc
+F4E3 CB66                 bit 4,(hl)          ; a folder?
+F4E5 C8                   ret z
+F4E6 CD17F5               call ent_cl
+F4E9 01E997               ld bc,syscl
+F4EC CD72B6               call st24
+F4EF 21319D               ld hl,s_ovlname
+F4F2 CD7EBA               call setname
+F4F5 21E997               ld hl,syscl
+F4F8 CD6AB6               call ld24
+F4FB CD8CB9               call dir_find
+F4FE D8                   ret c
+F4FF 2AE997               ld hl,(syscl)
+F502 22EC97               ld (ovdir),hl
+F505 3AEB97               ld a,(syscl+2)
+F508 32EE97               ld (ovdir+2),a
+F50B C9                   ret
+F517 2ABE97       ent_cl: ld hl,(dwptr)       ; the entry dir_find found -> E:HL = its first cluster
+F51A 011A00               ld bc,26
 F51D 09                   add hl,bc
-F51E 7E                   ld a,(hl)
-F51F EB                   ex de,hl
-F520 5F                   ld e,a
-F521 01E997               ld bc,cfgcl
-F524 CD72B6               call st24
-F527 21E997               ld hl,cfgcl
-F52A CD6AB6               call ld24
-F52D CDAAB6               call clvalid
-F530 D8                   ret c
-F531 AF                   xor a
-F532 CDB4B7               call clus_lba
-F535 CDBAB6               call rd_sec
-F538 2A00F8               ld hl,(SECBUF)
-F53B 11565A               ld de,'V'+256*'Z'
-F53E B7                   or a
-F53F ED52                 sbc hl,de
-F541 C0                   ret nz
-F542 2A02F8               ld hl,(SECBUF+2)
-F545 114544               ld de,'E'+256*'D'
-F548 B7                   or a
-F549 ED52                 sbc hl,de
-F54B C0                   ret nz
-F54C 3E01                 ld a,1
-F54E 32EC97               ld (cfghave),a
-F551 3A05F8               ld a,(SECBUF+5)
-F554 FE03                 cp 3
-F556 3006                 jr nc,cl_1
-F558 324E97               ld (dstyle),a
-F55B 32ED97               ld (cfg_ds),a
-F55E 3A06F8       cl_1:   ld a,(SECBUF+6)
-F561 E601                 and 1
-F563 324097               ld (caps),a
-F566 32EE97               ld (cfg_caps),a
-F569 3A07F8               ld a,(SECBUF+7)     ; bit 0 insert mode, bit 1 word wrap (0.2), bit 2 dark (0.9),
-F56C E60F                 and 15              ; bit 3 orange styles off (1.0)
-F56E 32EF97               ld (cfg_ins),a
-F571 47                   ld b,a
-F572 E604                 and 4
-F574 3E40                 ld a,$40
-F576 2801                 jr z,cl_lt
-F578 AF                   xor a
-F579 325298       cl_lt:  ld (tpol),a
-F57C 78                   ld a,b
-F57D 2F                   cpl
-F57E 0F                   rrca
-F57F 0F                   rrca
-F580 0F                   rrca
-F581 E601                 and 1
-F583 326398               ld (splon),a
-F586 78                   ld a,b
-F587 E601                 and 1
-F589 323F97               ld (insmode),a
-F58C 78                   ld a,b
-F58D 0F                   rrca
-F58E E601                 and 1
-F590 32F097               ld (wrap),a
-F593 C9                   ret
-F594 3E01                 ld a,1
-F596 324F98               ld (hires),a
-F599 CDAFF5               call hd_try
-F59C C8                   ret z
-F59D 3E08                 ld a,8              ; not usable: back to its normal mode in case there is one
-F59F D320                 out (32),a
-F5A1 3E02                 ld a,2
-F5A3 324F98               ld (hires),a
-F5A6 CDAFF5               call hd_try
-F5A9 C8                   ret z
-F5AA AF                   xor a
-F5AB 324F98               ld (hires),a
-F5AE C9                   ret
-F5AF 210070       hd_try: ld hl,VRAM
-F5B2 46                   ld b,(hl)           ; page 0's byte
-F5B3 3E03                 ld a,3
-F5B5 CD10AB               call hr_page
+F51E 5E                   ld e,(hl)
+F51F 23                   inc hl
+F520 56                   ld d,(hl)
+F521 2ABE97               ld hl,(dwptr)
+F524 011400               ld bc,20
+F527 09                   add hl,bc
+F528 7E                   ld a,(hl)
+F529 EB                   ex de,hl
+F52A 5F                   ld e,a
+F52B C9                   ret
+F52C 3A8197               ld a,(fs_ok)
+F52F B7                   or a
+F530 C8                   ret z
+F531 219F9D               ld hl,s_cfgname
+F534 CD7EBA               call setname
+F537 21E997               ld hl,syscl
+F53A CD6AB6               call ld24
+F53D CD8CB9               call dir_find
+F540 3008                 jr nc,cl_0
+F542 210000               ld hl,0
+F545 5D                   ld e,l
+F546 CD8CB9               call dir_find
+F549 D8                   ret c
+F54A CD17F5       cl_0:   call ent_cl
+F54D 01EF97               ld bc,cfgcl
+F550 CD72B6               call st24
+F553 21EF97               ld hl,cfgcl
+F556 CD6AB6               call ld24
+F559 CDAAB6               call clvalid
+F55C D8                   ret c
+F55D AF                   xor a
+F55E CDB4B7               call clus_lba
+F561 CDBAB6               call rd_sec
+F564 2A00F8               ld hl,(SECBUF)
+F567 11565A               ld de,'V'+256*'Z'
+F56A B7                   or a
+F56B ED52                 sbc hl,de
+F56D C0                   ret nz
+F56E 2A02F8               ld hl,(SECBUF+2)
+F571 114544               ld de,'E'+256*'D'
+F574 B7                   or a
+F575 ED52                 sbc hl,de
+F577 C0                   ret nz
+F578 3E01                 ld a,1
+F57A 32F297               ld (cfghave),a
+F57D 3A05F8               ld a,(SECBUF+5)
+F580 FE03                 cp 3
+F582 3006                 jr nc,cl_1
+F584 324E97               ld (dstyle),a
+F587 32F397               ld (cfg_ds),a
+F58A 3A06F8       cl_1:   ld a,(SECBUF+6)
+F58D E601                 and 1
+F58F 324097               ld (caps),a
+F592 32F497               ld (cfg_caps),a
+F595 3A07F8               ld a,(SECBUF+7)     ; bit 0 insert mode, bit 1 word wrap (0.2), bit 2 dark (0.9),
+F598 E60F                 and 15              ; bit 3 orange styles off (1.0)
+F59A 32F597               ld (cfg_ins),a
+F59D 47                   ld b,a
+F59E E604                 and 4
+F5A0 3E40                 ld a,$40
+F5A2 2801                 jr z,cl_lt
+F5A4 AF                   xor a
+F5A5 325898       cl_lt:  ld (tpol),a
+F5A8 78                   ld a,b
+F5A9 2F                   cpl
+F5AA 0F                   rrca
+F5AB 0F                   rrca
+F5AC 0F                   rrca
+F5AD E601                 and 1
+F5AF 326998               ld (splon),a
+F5B2 78                   ld a,b
+F5B3 E601                 and 1
+F5B5 323F97               ld (insmode),a
 F5B8 78                   ld a,b
-F5B9 2F                   cpl
-F5BA 77                   ld (hl),a
-F5BB AF                   xor a
-F5BC CD10AB               call hr_page
-F5BF 7E                   ld a,(hl)
-F5C0 B8                   cp b
-F5C1 200E                 jr nz,hd_no         ; it went to page 0: no paging
-F5C3 3E03                 ld a,3
-F5C5 CD10AB               call hr_page
-F5C8 4E                   ld c,(hl)
-F5C9 AF                   xor a
-F5CA CD10AB               call hr_page
-F5CD 78                   ld a,b
-F5CE 2F                   cpl
-F5CF B9                   cp c                ; Z: page 3 kept it
-F5D0 C9                   ret
-F5D1 70           hd_no:  ld (hl),b
-F5D2 C9                   ret
+F5B9 0F                   rrca
+F5BA E601                 and 1
+F5BC 32F697               ld (wrap),a
+F5BF C9                   ret
+F5C0 3E01                 ld a,1
+F5C2 325598               ld (hires),a
+F5C5 CDDBF5               call hd_try
+F5C8 C8                   ret z
+F5C9 3E08                 ld a,8              ; not usable: back to its normal mode in case there is one
+F5CB D320                 out (32),a
+F5CD 3E02                 ld a,2
+F5CF 325598               ld (hires),a
+F5D2 CDDBF5               call hd_try
+F5D5 C8                   ret z
+F5D6 AF                   xor a
+F5D7 325598               ld (hires),a
+F5DA C9                   ret
+F5DB 210070       hd_try: ld hl,VRAM
+F5DE 46                   ld b,(hl)           ; page 0's byte
+F5DF 3E03                 ld a,3
+F5E1 CD10AB               call hr_page
+F5E4 78                   ld a,b
+F5E5 2F                   cpl
+F5E6 77                   ld (hl),a
+F5E7 AF                   xor a
+F5E8 CD10AB               call hr_page
+F5EB 7E                   ld a,(hl)
+F5EC B8                   cp b
+F5ED 200E                 jr nz,hd_no         ; it went to page 0: no paging
+F5EF 3E03                 ld a,3
+F5F1 CD10AB               call hr_page
+F5F4 4E                   ld c,(hl)
+F5F5 AF                   xor a
+F5F6 CD10AB               call hr_page
+F5F9 78                   ld a,b
+F5FA 2F                   cpl
+F5FB B9                   cp c                ; Z: page 3 kept it
+F5FC C9                   ret
+F5FD 70           hd_no:  ld (hl),b
+F5FE C9                   ret

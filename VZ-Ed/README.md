@@ -1,19 +1,24 @@
-# VZ-ED 1.0
+# VZ-ED 1.1
 
 A full-screen text editor for the Dick Smith VZ300 / VZ200 with the BennVenn SD loader and 128K.
 It reads and writes text files straight on the SD card and works hand in hand with VZ-DECK.
 
-VIBED BY BPM 2026
+VIBED BY BPM 2026-27
+
+**New in 1.1:** its files can live in the `SYS` folder, and VZ-DECK 2.0 can start it. Nothing else has changed.
 
 ## Installing
 
-Copy the three files to the **root** of the SD card:
+VZ-ED now comes with VZ-DECK 2.0, in the card's `SYS` folder, and nothing else is needed. In VZ-DECK, press E (or use the
+UTILS tab) for a new file, or RETURN on any `.TXT` file to open it. To add it to a card yourself:
 
 | File | What it does |
 |---|---|
-| `VZED.VZ` | Run it from VZ-DECK (or the DOS) to start a new document. Quitting restarts into VZ-DECK. |
-| `VZED.OVL` | Help, the sheet view, the menu bar, PDF export, printing, BASIC programs, the hex viewer, bookmarks, go to line, word count, big files and quitting (see "Overlays" below). Without it you can still type and save a file that has a name, but Save As (so also saving a new, untitled file) and those say `VZED.OVL MISSING OR OLD` (CTRL+Q then just restarts, without saving the settings). |
-| `PLAYTXT.VZ` | VZ-DECK plug-in. Press RETURN on any `.TXT` file in VZ-DECK and it opens in VZ-ED. Quitting goes straight back to VZ-DECK, in the same folder. |
+| `SYS/PLAYTXT.VZ` | The editor, as a VZ-DECK plug-in. Quitting goes straight back to VZ-DECK, where you were. |
+| `SYS/VZED.OVL` | Help, the sheet view, the menu bar, PDF export, printing, BASIC programs, the hex viewer, bookmarks, go to line, word count, big files and quitting (see "Overlays" below). Without it you can still type and save a file that has a name, but Save As (so also saving a new, untitled file) and those say `VZED.OVL MISSING OR OLD` (CTRL+Q then just restarts, without saving the settings). |
+| `VZED.VZ` | Only for starting VZ-ED without VZ-DECK 2.0, from any folder. It starts a new document, and quitting restarts the VZ. |
+
+Without a `SYS` folder, `PLAYTXT.VZ` and `VZED.OVL` go in the root, as before 1.1. Both are looked for in `SYS` first.
 
 `VZED.VZ` and `PLAYTXT.VZ` are the same program; one byte tells them apart. Always copy all three
 from the same release: an old `VZED.OVL` is refused rather than run. **Back up your card before you first save
@@ -39,7 +44,7 @@ CTRL+D gets a fourth style. The 8x8 font is kept in the mod's fourth video page,
 memory. **Tried only in VZonPC**, whose German mod follows MAME and is not verified; the hi-res
 style is not remembered in `VZED.CFG` (VZ-ED starts in the first style).
 
-The style and light / dark are remembered in `VZED.CFG` in the root folder (written only when you
+The style and light / dark are remembered in `VZED.CFG` in `SYS` (or the root folder, if it is already there or there is no `SYS`) (written only when you
 quit after changing a setting).
 
 The cursor is a blinking block: blue in insert mode, red in overtype mode.
@@ -305,7 +310,7 @@ Other details:
   layout against the DOS first and refuses to save (`CARD FORMAT NOT SUPPORTED`) if anything doesn't
   match, rather than guess.
 
-## Limits in 1.0
+## Limits
 
 * Text files up to 10,240 bytes are edited whole (1.0 gave 1K of the text buffer to bold and underline;
   0.7-0.9: 11,264, 0.3-0.6: 12,288); text files up to 65,535 bytes in parts (see "Big files"); anything bigger only in

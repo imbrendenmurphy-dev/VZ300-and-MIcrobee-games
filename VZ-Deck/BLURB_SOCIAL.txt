@@ -1,0 +1,47 @@
+🌈 VZ-DECK 2.0 🌈
+A new home screen for the Dick Smith VZ300 and VZ200
+VIBED BY BPM 2027
+
+Switch on your VZ, and instead of READY you get this: picture tabs, favourites, music, a text editor and a RAM test. On a 3.5 MHz Z80 from the 80s.
+
+The VZ can show graphics or text, not both. VZ-DECK shows both, by switching the video chip part-way down the screen, 50 times a second.
+
+🆕 WHAT'S NEW
+▪ Split-screen look: picture tabs over a text list, with colour bands
+▪ Favourites, recent files, find and sort, all remembered on the card
+▪ Joystick, NES and SNES pad tester that spots bad wiring
+▪ RAM test and memory map, down to the faulty bit
+▪ VZ-ED, a full text editor, built in: menus, word wrap, undo, PDF export
+▪ A Commodore 65 style start screen
+▪ A tidy card: two files in the root, the rest in one folder
+
+💾 SAFER CARDS
+It comes with VZDOS 2.40, a repaired version of Ben Grimmett's (BennVenn) VZDOS. The old SAVE could damage SD cards. That's fixed, files past 8 GB now load, and your games run as before.
+
+🎵 STILL IN THERE
+MIDI, MOD, XM, S3M, PT3, PSG and VGM music through the VZ's own speaker
+
+🔧 YOU NEED
+▪ A VZ300 or VZ200 with a BennVenn SD loader + 128K
+▪ A FAT32 SD card. Unzip it to the root and switch on
+
+Running on a real VZ300. If you have a VZ200, I'd love to hear how it goes!
+
+Thanks to Ben Grimmett for the SD loader and VZDOS.
+
+Free download, with source:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/VZ-Deck
+
+--------------------------------------------------
+SHORT VERSION (one post, under 280 characters)
+
+VZ-DECK 2.0 is out for the Dick Smith VZ300/VZ200! 🌈 Split-screen picture tabs, favourites, joystick + RAM tests, a built-in text editor, and a repaired DOS that's safer for your SD card. All on a 3.5 MHz Z80. Free: [link]
+
+--------------------------------------------------
+PICTURES (in showcase/)
+1. showcase.gif (61 seconds)
+2. sheet-1-whats-new.png
+3. sheet-3-tests.png
+4. sheet-4-vz-ed-and-music.png
+5. sheet-2-browser.png
+6. sheet-5-colours.png

@@ -342,7 +342,11 @@ public sealed class VzMachine
     // vzemu `ramstick`: a stuck bit; `ramline`: a dead address line to the DOS RAM
     public int StickAt = -1, StickBit, StickVal, StickBank = -1, DeadLine;
     int Stick(int a, int v, int bank) { return a != StickAt || (StickBank >= 0 && bank != StickBank) ? v : StickVal != 0 ? v | (1 << StickBit) : v & ~(1 << StickBit); }
-    int DosOff(int a) { return ~DeadLine & (((Mapper & 2) != 0 ? 0x8000 : 0) + (a - 0x4000)); }
+    // vzemu `bankbit PORT BIT KIND`: a loader with one more bank switch at the DOS window, for testing bank probes.
+    // hidden: RAM nothing else reaches; moved: the same bank, its halves swapped over; open: nothing there
+    public int XPort = -1, XBit, XKind, Port3A;
+    bool XOn { get { return XPort >= 0 && (((XPort == 0x37 ? Mapper : Port3A) >> XBit) & 1) != 0; } }
+    int DosOff(int a) { int o = a - 0x4000; if (XOn && XKind == 1) o += 0x2800; else if (XOn && XKind == 2) o = (o + 0x1400) % 0x2800; return ~DeadLine & (((Mapper & 2) != 0 ? 0x8000 : 0) + o); }
     int ExpOff(int a) { return ((Mapper & 4) != 0 ? 0x18000 : 0x10000) + (a & 0x7FFF); }
 
     public int Line { get { return (int)((Cpu.Cyc - FrameStart) / LINET); } }
@@ -383,6 +387,7 @@ public sealed class VzMachine
                     return a < 0x6000 ? (Fdc.Rom != null ? Fdc.Rom[a - 0x4000] : 0xFF) : (WordProRom != null ? WordProRom[a - 0x6000] : 0xFF);
                 return 0xFF;
             }
+            if ((Mapper & 1) != 0 && XOn && XKind == 3) return 0xFF;
             if ((Mapper & 1) != 0) return Stick(a, Bv[DosOff(a)], (Mapper >> 1) & 1);
             return DosRom[a - 0x4000];
         }
@@ -409,7 +414,7 @@ public sealed class VzMachine
         if (a < 0x4000) return;
         if (a < 0x6800)
         {
-            if (Exp == MemExp.BennVenn) Bv[DosOff(a)] = (byte)v;
+            if (Exp == MemExp.BennVenn) { if (!(XOn && XKind == 3)) Bv[DosOff(a)] = (byte)v; }
             else if (Cartridge == Cart.Rtty) Rtty.Write(a, v);
             else if (Cartridge == Cart.Rs232) Ser.Write(a, v, Cpu.Cyc - 2);
             return;
@@ -494,7 +499,7 @@ public sealed class VzMachine
         if (Exp == MemExp.BennVenn)
         {
             if (lo == 0x37) Mapper = v;
-            else if (lo == 0x3A) Vz300Mode = (v & 1) != 0;
+            else if (lo == 0x3A) { Vz300Mode = (v & 1) != 0; Port3A = v; }
             else if (lo == 0x38) { if ((v & 2) == 0) GetCard().Deselect(); }
             else if (lo == 0x39)
             {

@@ -130,9 +130,10 @@ cs_new: ld hl,CFGBUF
         ld (seg2p),hl
         xor a
         ld (wcrlf),a
-        ld hl,0
-        ld (wdir),hl
-        ld (wdir+2),a
+        ld hl,syscl         ; (1.1) in SYS if there is one, else the root
+        call ld24
+        ld bc,wdir
+        call st24
         ld hl,s_cfgname
         call setname
         jp write_new

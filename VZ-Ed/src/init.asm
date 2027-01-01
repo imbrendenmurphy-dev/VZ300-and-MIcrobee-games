@@ -36,6 +36,7 @@ init:
         ld a,($FB47)
         ld (cwd+2),a
         call fs_init
+        call sys_init
         call cfg_load
         call joy_detect
         call hr_detect      ; (0.9) a hi-res mod?
@@ -67,7 +68,18 @@ verify_ho:
         or l
         scf
         ret nz
-        ld a,(HO+6)
+        ld hl,(HO+11)       ; (1.1) no name but 0,"N": VZ-DECK's UTILS tab. A new file,
+        ld de,$4E00         ; and back to VZ-DECK afterwards
+        sbc hl,de           ; (C is set)
+        inc hl
+        ld a,h
+        or l
+        jr nz,vh_f
+        ld a,2
+        ld (plugmode),a
+        scf
+        ret
+vh_f:   ld a,(HO+6)
         or a
         scf
         ret nz
@@ -383,18 +395,39 @@ fi_ok:  ld a,1
         ret
 
 
-; ---- settings file VZED.CFG in the root folder
-cfg_load:
+; ---- (1.1) the folder SYS: syscl = its cluster, ovdir = the same if VZED.OVL is in
+; there (0 = not there: the root folder, as before 1.1)
+sys_init:
         ld a,(fs_ok)
         or a
         ret z
-        ld hl,s_cfgname
+        ld hl,s_sysname
         call setname
         ld hl,0
         ld e,l
         call dir_find
         ret c
         ld hl,(dwptr)
+        ld bc,11
+        add hl,bc
+        bit 4,(hl)          ; a folder?
+        ret z
+        call ent_cl
+        ld bc,syscl
+        call st24
+        ld hl,s_ovlname
+        call setname
+        ld hl,syscl
+        call ld24
+        call dir_find
+        ret c
+        ld hl,(syscl)
+        ld (ovdir),hl
+        ld a,(syscl+2)
+        ld (ovdir+2),a
+        ret
+s_sysname: db "SYS        "
+ent_cl: ld hl,(dwptr)       ; the entry dir_find found -> E:HL = its first cluster
         ld bc,26
         add hl,bc
         ld e,(hl)
@@ -406,6 +439,24 @@ cfg_load:
         ld a,(hl)
         ex de,hl
         ld e,a
+        ret
+
+; ---- settings file VZED.CFG in SYS, or in the root folder
+cfg_load:
+        ld a,(fs_ok)
+        or a
+        ret z
+        ld hl,s_cfgname
+        call setname
+        ld hl,syscl
+        call ld24
+        call dir_find
+        jr nc,cl_0
+        ld hl,0
+        ld e,l
+        call dir_find
+        ret c
+cl_0:   call ent_cl
         ld bc,cfgcl
         call st24
         ld hl,cfgcl

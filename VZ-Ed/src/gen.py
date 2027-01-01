@@ -15,7 +15,7 @@ VARS = [('gs',2),('ge',2),('top',2),('hs',2),('curln',2),('goal',2),('curcell',2
  ('fcflag',1),('dwcl',3),('dwsec',1),('dwptr',2),('dwlba',3),('seg1p',2),('seg1l',2),('seg2p',2),
  ('seg2l',2),('wcrlf',1),('wdir',3),('outlen',2),('wncl',1),('wci',1),('wsec',1),('wpos',2),
  ('wfirst',3),('ldcl',3),('ldsz',3),('lddst',2),('ldrem',2),('ldcur',3),('lsec',1),('trunc',1),
- ('plugmode',1),('cfgcl',3),('cfghave',1),('cfg_ds',1),('cfg_caps',1),('cfg_ins',1),
+ ('plugmode',1),('syscl',3),('ovdir',3),('cfgcl',3),('cfghave',1),('cfg_ds',1),('cfg_caps',1),('cfg_ins',1),
  # 0.2
  ('wrap',1),('selon',1),('anchor',2),('dsel',1),('clipbank',1),('clipbase',2),('clipmax',2),('cliplen',2),
  ('askall',1),('clhome',1),

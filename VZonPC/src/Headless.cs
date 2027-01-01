@@ -403,6 +403,7 @@ public sealed class Headless
             case "rom": m.UseRom = a1.ToLowerInvariant() != "none"; if (m.UseRom && a1.ToLowerInvariant() != "auto") VzMachine.RomDir = Path.GetFullPath(a1); booted = false; break;
             case "ramstick": { var q = a; m.StickAt = a1 == "off" ? -1 : Convert.ToInt32(a1, 16); if (q.Length > 3) { m.StickBit = Num(q[2]); m.StickVal = Num(q[3]); } m.StickBank = q.Length > 4 ? Num(q[4]) : -1; break; }   // ramstick HEX BIT 0|1 [BANK]
             case "ramline": m.DeadLine = a1 == "off" ? 0 : 1 << Num(a1); break;
+            case "bankbit": m.XPort = a1 == "off" ? -1 : Convert.ToInt32(a1, 16); if (a.Length > 3) { m.XBit = Num(a[2]); m.XKind = Array.IndexOf(new[] { "", "hidden", "moved", "open" }, a[3]); } break;
             case "joyshake": m.JoyShake = Num(a1); break;
             case "joyif": m.JoySd = a1 == "sd"; m.JoyFloat = Math.Max(0, Array.IndexOf(new[] { "off", "bus", "noise", "zeros" }, a1.ToLowerInvariant())); m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off" && m.JoyFloat == 0; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
             case "sd": m.SdDir = Path.GetFullPath(a1); break;

@@ -1,11 +1,11 @@
-"""Make the VZ-ED 1.0 release folder and zip."""
+"""Make the VZ-ED 1.1 release folder and zip."""
 import os, shutil, zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 S = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'testout','')
-D = os.path.join(ROOT, 'dist', 'VZ-ED-1.0')
-shutil.rmtree(os.path.join(ROOT, 'dist'), ignore_errors=True)
-os.makedirs(os.path.join(D, 'SD')); os.makedirs(os.path.join(D, 'screenshots'))
-for f in ('VZED.VZ', 'PLAYTXT.VZ', 'VZED.OVL'): shutil.copy(os.path.join(ROOT, 'out', f), os.path.join(D, 'SD', f))
+D = os.path.join(ROOT, 'dist', 'VZ-ED-1.1')
+shutil.rmtree(D, ignore_errors=True)
+os.makedirs(os.path.join(D, 'SD', 'SYS')); os.makedirs(os.path.join(D, 'screenshots'))
+for f in ('VZED.VZ', 'PLAYTXT.VZ', 'VZED.OVL'): shutil.copy(os.path.join(ROOT, 'out', f), os.path.join(D, 'SD', f if f == 'VZED.VZ' else 'SYS/' + f))
 shutil.copy(os.path.join(ROOT, 'README.md'), D)
 shutil.copy(os.path.join(ROOT, 'tools', 'styletest', 'STYLETST.VZ'), D)      # the colour-split test screen
 shots = {'s_text0': '1-text-capitals-inverse', 's_text1': '2-text-lowercase-inverse', 's_gfx': '3-graphics',
@@ -25,7 +25,7 @@ for f in os.listdir(os.path.join(ROOT, 'src')):
     if f.endswith(('.asm', '.py', '.inc')): shutil.copy(os.path.join(ROOT, 'src', f), os.path.join(src, 'src', f))
 for f in os.listdir(os.path.join(ROOT, 'tools')):
     if f.endswith('.py') and f != 'package.py': shutil.copy(os.path.join(ROOT, 'tools', f), os.path.join(src, 'tools', f))
-z = os.path.join(ROOT, 'dist', 'VZ-ED-1.0.zip')
+z = os.path.join(ROOT, 'dist', 'VZ-ED-1.1.zip')
 with zipfile.ZipFile(z, 'w', zipfile.ZIP_DEFLATED) as zf:
     for base, _, files in os.walk(D):
         for f in files:

@@ -1,6 +1,6 @@
 ; ===========================================================================
 ;  ovl.asm - overlays (0.3).  Help and the sheet view are not in VZED.VZ: they
-;  are 3K slots in VZED.OVL (root folder of the card, next to VZED.CFG), loaded
+;  are 3K slots in VZED.OVL (folder SYS of the card, or its root), loaded
 ;  into OVLA when used.  OVLA is the fallback clipboard's RAM: if that holds a
 ;  block it is parked in the gap (free part of the text buffer) meanwhile, and
 ;  the overlay must not move the gap.  An overlay returns NC with A = a key
@@ -25,9 +25,9 @@ ovl_run:                    ; A = slot
         jp z,ov_bad
         ld hl,s_ovlname
         call setname
-        ld hl,0
-        ld e,l
-        call dir_find       ; root folder
+        ld hl,ovdir         ; (1.1) SYS, or 0 = the root folder
+        call ld24
+        call dir_find
         jp c,ov_bad
         ld hl,(dwptr)       ; first cluster
         ld bc,26

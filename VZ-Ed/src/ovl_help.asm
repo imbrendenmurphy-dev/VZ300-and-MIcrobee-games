@@ -47,7 +47,7 @@ zh_x:   ld a,1
         xor a               ; NC, no key: the cursor stays
         ret
 
-zh_hdr: db "VZ-ED 1.0 HELP  ^Q=DONE",0
+zh_hdr: db "VZ-ED 1.1 HELP  ^Q=DONE",0
 zh_text:
         db "CTRL + KEY:",0
         db " M , . SPC  CURSOR",0
@@ -121,13 +121,13 @@ zh_text:
         db " CURSOR KEYS, R C T B, THEN",0
         db " RETURN = GO THERE, Q = BACK",0
         db "HELP AND SHEET VIEW NEED",0
-        db " VZED.OVL IN THE ROOT FOLDER",0
+        db " VZED.OVL IN THE SYS FOLDER",0
         db " ",0
         db "MENUS (^I): CURSOR KEYS PICK,",0
         db " RETURN DOES IT, A LETTER DOES",0
         db " ITS ^ KEY, ^Q OR ^I CLOSES",0
         db " ",0
-        db "VZ-ED 1.0  VIBED BY BPM 2026",0
+        db "VZ-ED 1.1  VIBED BY BPM 2027",0
         db $FF
 zh_last:
         assert zh_last <= OVLA+OVLSEC*512
