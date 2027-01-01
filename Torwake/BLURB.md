@@ -133,7 +133,7 @@ Walk up into a door to go in. Fire ends a film. There's a one-page [guide](GUIDE
 
 **Updating?** Your saved games live inside TORWAKE.DAT. To keep them, drag the old TORWAKE.DAT on to KEEPBOOK.BAT on a Windows PC, with the new files beside it, before you copy the new ones to the card.
 
-**Real hardware:** version 1.22 runs on a real VZ300, bird rides and hourglass included. It runs as a VZ200 in the emulator too, but no real VZ200 has tried it yet.
+**Real hardware:** version 1.22 runs on a real VZ300, bird rides, hourglass and cassette sound included. It runs as a VZ200 in the emulator too, but no real VZ200 has tried it yet.
 
 **Photosensitivity:** the films change colours quickly, and in play the colours of the whole screen can flip for a moment when you're hit or turn the glass.
 
