@@ -1,0 +1,19 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspc 64
+sdlat 6000 500
+crash
+vz release/REDBACK.VZ
+frames 30
+screen build/t/l1.png 1
+frames 30
+screen build/t/l2.png 1
+frames 30
+screen build/t/l3.png 1
+frames 30
+screen build/t/l4.png 1
+frames 30
+screen build/t/l5.png 1
+snow

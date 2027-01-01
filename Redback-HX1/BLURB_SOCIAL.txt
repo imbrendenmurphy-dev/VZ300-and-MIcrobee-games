@@ -1,0 +1,36 @@
+🚁 REDBACK : HX-1 🕷️
+A gun for hire, a prototype and eleven flights, for the Dick Smith VZ300 and VZ200
+VIBED BY BPM 2026-27
+
+The war ended. Vulcan Arms kept building.
+
+An army that needs no soldiers, and takes no orders. Today it took the coast. The real army would not go in, so they hired someone who would. Flag, none. Price, high. Half now, half when it is done.
+
+Fly the HX-1 over a desert coast, a jungle, a drowned city and the foundry where the machines are made. Smash the radars, stop the convoy, lift people off the rooftops, and watch your shadow: it's the only thing that tells you how high you are.
+
+🎯 FEATURES
+▪ Eleven flights: two open worlds and three flying stages
+▪ Real height: your shadow climbs walls and lies on roofs
+▪ Gun, rockets, sparks, smoke, wrecks, and spray under the rotor
+▪ A crash worth watching: the tail goes, it spins, it burns
+▪ A map with three views, two ways to steer, three levels
+▪ Films with streamed music, and a briefing for every flight
+▪ Speaker, cassette socket or both. Joystick or keyboard
+▪ Progress kept on the SD card
+
+💾 TECH SPECS
+▪ Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ Ground streamed off the SD card for every picture: up to 25 a second, 21 on average
+▪ 247 MB of worlds, cut into ribbons one screen wide, one for every dot across
+▪ Film sound: 31,000 steps a second
+▪ 64 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 7,800 lines
+▪ Two files, 268 MB (a 71 MB download)
+
+Version 1.0 has been tested on a real VZ300.
+
+⚠️ Explosions flash, and the opening film cuts to a bright magenta scene.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Redback-HX1

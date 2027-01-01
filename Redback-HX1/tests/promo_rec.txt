@@ -1,0 +1,37 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspc 64
+sdlat 6000 500
+joyif split
+crash
+wav build/promo/rec.wav
+video build/promo/rec.vid border
+vz release/REDBACK.VZ
+until new_demo 6000
+frames 3820
+tap SPACE 6
+frames 230
+tap SPACE 6
+frames 200
+until ovl 3000
+frame
+frames 110
+tap SPACE 6
+frames 130
+tap SPACE 6
+until new_game 900
+frame
+frames 110
+down J1UP
+frames 30
+down J1LEFT
+frames 34
+up J1LEFT
+frames 520
+up J1UP
+videoend
+wavend
+snow
+peek errors

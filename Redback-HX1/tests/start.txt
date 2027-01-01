@@ -1,0 +1,31 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+joyif split
+crash
+sdspc 64
+sdlat 6000 500
+vz release/REDBACK.VZ
+until film 2500
+frames 200
+screen build/t/s1.png 2
+frames 120
+screen build/t/s2.png 2
+tap SPACE 6
+frames 30
+screen build/t/s3.png 2
+tap SPACE 6
+frames 150
+screen build/t/s4.png 2
+frames 300
+tap SPACE 6
+frames 60
+screen build/t/s5.png 2
+down Q
+frames 100
+screen build/t/s6.png 2
+peek errors
+peek todo
+snow

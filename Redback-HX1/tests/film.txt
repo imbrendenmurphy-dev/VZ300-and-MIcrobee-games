@@ -1,0 +1,39 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspc 64
+sdlat 6000 500
+joyif split
+crash
+vz release/REDBACK.VZ
+frames 90
+wav build/t/film.wav
+video build/t/film.vid border
+until reel 1500
+frames 2420
+tap SPACE 6
+until menu 300
+frames 60
+tap SPACE 6
+until film 1900
+frames 50
+tap SPACE 6
+until new_game 300
+frames 20
+poke robot 1
+frames 230
+poke step 4
+poke leave 1
+until film_done 900
+until film_done 900
+until new_game 900
+frames 130
+poke step 7
+poke leave 1
+until film_done 900
+until film_done 900
+frames 20
+videoend
+wavend
+peek errors

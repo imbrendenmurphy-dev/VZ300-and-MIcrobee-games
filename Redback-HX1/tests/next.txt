@@ -1,0 +1,39 @@
+sd build/t/card3
+sdstrict on
+sym build/main.sym
+sdspc 64
+sdlat 6000 500
+joyif split
+crash
+vz release/REDBACK.VZ
+until reel 1500
+frames 140
+tap SPACE 6
+until menu 300
+frames 60
+screen build/t/s2.png 1
+tap C 6
+frames 60
+screen build/t/s3.png 1
+tap C 6
+frames 60
+screen build/t/s4.png 1
+tap SPACE 6
+until reel 100
+frames 140
+tap SPACE 6
+until new_game 2500
+poke robot 1
+until done 9000
+until reel 50
+frames 190
+screen build/t/s5.png 1
+until film_done 200
+until new_game 2500
+peek reached
+peek outp
+peek lives
+peek errors
+snow
+sdhits
+sdwrites

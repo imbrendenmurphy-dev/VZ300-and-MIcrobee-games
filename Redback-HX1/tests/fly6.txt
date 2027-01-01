@@ -1,0 +1,41 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+joyif split
+crash
+sdspc 64
+sdlat 6000 500
+vz release/REDBACK.VZ
+until reel 2500
+frames 140
+poke reached 6
+tap SPACE 6
+until menu 300
+frames 50
+tap SPACE 6
+until film 400
+frames 40
+tap SPACE 6
+until new_game 2500
+frames 10
+poke robot 1
+frames 300
+screen build/t/f6_a.png 1
+tmark nfields
+tbusy new.good present
+until done 15000
+screen build/t/f6_z.png 1
+peek todo
+peek lives
+peek fuel
+peek armour
+peek wayn
+peekw px
+peekw py
+tstats
+tbusystats
+peek errors
+sdhits
+snow

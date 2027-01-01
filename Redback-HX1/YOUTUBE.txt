@@ -1,0 +1,52 @@
+TITLE
+REDBACK : HX-1 - an isometric helicopter game for the Dick Smith VZ300 (2027)
+
+DESCRIPTION
+The war ended. Vulcan Arms kept building. An army that takes no orders has taken the coast, and the real army would not go in. So they hired someone who would. REDBACK : HX-1 is a big isometric helicopter game for a 3.5 MHz home computer with four colours, and the ground under you is streamed off an SD card, a whole screen of it for every picture.
+
+This is the whole attract sequence, straight from starting the game: the opening film and the demonstration flight. Then somebody presses fire, chooses the first flight, hears how it all began, and takes off across the water. It's all one take, with no editing but the fades. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker.
+
+⚠ PHOTOSENSITIVITY WARNING: explosions flash, and the opening film cuts to a bright magenta scene and back (0:27 to 0:31).
+
+0:00 Loading from the SD card, and the strike computer
+0:12 Terrain scan, and the HX-1
+0:27 Infra red
+0:39 The title
+0:53 The demonstration flight
+2:10 Fire! The map of the flights, and how it began
+2:47 Controls, and the briefing: RED COAST
+3:05 Take-off, across the water
+
+THE GAME
+• Eleven flights over a desert coast, a jungle, a drowned city and a foundry
+• Two open worlds to fly anywhere in, and three flying stages with walls that hit back
+• Radars, convoys, bunkers, people to lift off rooftops, and a commander who calls for help
+• Your shadow shows your height: it climbs walls and lies on roofs
+• Gun, rockets, sparks, smoke and wrecks. When the HX-1 goes down, it goes down properly
+• A map with three views, two ways to steer, and Easy, Normal and Hard
+• Films with streamed music, and a briefing for every flight
+• Sound from the speaker, the cassette socket or both
+• Joystick or keyboard. Your progress is kept on the SD card
+
+HOW IT WORKS
+The world never goes into memory. Each painting is cut into ribbons exactly one screen wide, with a ribbon for every single dot across, so any view is four sectors in a row on the card: one read, always the same time. The Z80 draws everything that moves on top. It wastes the card to save the Z80: a 2,048 x 1,024 painting takes 126 MB.
+
+TECH SPECS
+• Machine: Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• Up to 25 pictures a second in flight, 21 on average
+• Five worlds, 247 MB on the card
+• Films: full screen, 25 pictures a second
+• Film sound: 31,000 steps a second, two pulse voices that add up exactly to the speaker's three levels
+• 64 KB of RAM, including video RAM
+• 100% Z80 assembly, about 7,800 lines
+• Two files, 268 MB (a 71 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Redback-HX1
+
+Version 1.0, tested on a real VZ300. This video was recorded in the VZonPC emulator.
+
+VIBED BY BPM 2026-27
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #homebrew #helicopter

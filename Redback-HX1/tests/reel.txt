@@ -1,0 +1,35 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspc 64
+sdlat 6000 500
+joyif split
+crash
+vz release/REDBACK.VZ
+until reel 1500
+frames 40
+frames 30
+wav build/t/open.wav
+frames 290
+screen build/t/r0.png 1
+frames 290
+screen build/t/r1.png 1
+frames 290
+screen build/t/r2.png 1
+frames 290
+screen build/t/r3.png 1
+frames 290
+screen build/t/r4.png 1
+frames 290
+screen build/t/r5.png 1
+frames 290
+screen build/t/r6.png 1
+frames 290
+screen build/t/r7.png 1
+wavend
+until new_demo 900
+frames 100
+screen build/t/r8.png 1
+peek errors
+snow

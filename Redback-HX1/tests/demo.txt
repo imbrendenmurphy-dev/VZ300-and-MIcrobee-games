@@ -1,0 +1,21 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+crash
+sdspc 64
+sdlat 6000 500
+vz release/REDBACK.VZ
+until new_demo 2500
+frames 500
+screen build/t/demo.png 1
+until title 5000
+until new_demo 2500
+frames 100
+tap SPACE 6
+frames 1
+frames 50
+screen build/t/demo2.png 1
+peek errors
+snow

@@ -1,0 +1,22 @@
+sd release
+sdsave off
+sdspi 15
+sdstrict on
+sym build/main.sym
+sdspc 64
+sdlat 6000 500
+joyif split
+crash
+vz release/REDBACK.VZ
+until film 2500
+frames 100
+screen build/t/s1.png 1
+tap SPACE 6
+until menu 300
+frames 60
+tap SPACE 6
+until new_game 2500
+frames 60
+peek rmode
+peek errors
+snow

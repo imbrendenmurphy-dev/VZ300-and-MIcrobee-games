@@ -1,0 +1,42 @@
+sd release
+sdsave off
+sdstrict on
+sym build/main.sym
+sdspi 13
+joyif split
+crash
+sdspc 64
+sdwbusy 200000
+sdlat 6000 500
+vz release/REDBACK.VZ
+until film 2500
+frames 20
+poke reached 0
+tap SPACE 6
+frames 40
+tap SPACE 6
+until new_game 2500
+frames 10
+poke robot 1
+frames 300
+tmark nfields
+tbusy new.good present
+until done 15000
+until play 400
+peek reached
+peek step
+sdwrites
+frames 300
+screen build/t/save.png 1
+reset
+vz release/REDBACK.VZ
+until film 2500
+peek reached
+tap SPACE 6
+frames 40
+screen build/t/save2.png 1
+tap Q 6
+frames 20
+tap A 6
+frames 30
+peek step
