@@ -22,7 +22,11 @@ public sealed class SdCard
     public static int GapClusters;
     bool gapDone;
     const int ROOTSECS = 32;
-    const int SPARE = 4096;   // free clusters, so the DOS can save (16 MB)
+    /// <summary>Free clusters, so the DOS can save (16 MB at 4K a cluster). Test aid (vzemu `sdfree N`): fewer, for a nearly full card.</summary>
+    public static int SPARE = 4096;
+    /// <summary>Test aid (vzemu `sdfill N`): N clusters in use before the free space, so what the DOS saves lands deep in a big card.
+    /// Nothing is written back to the PC folder then.</summary>
+    public static int Fill;
     /// <summary>Test aid: give files their PC archive and read-only flags, as on a real card (off: every file is $20).</summary>
     public static bool RealAttributes;
     const int MAXFILES = 20000; const long MAXBYTES = 7L << 30;   // (VZDOS 2.32 cannot read past 8 GB)
@@ -60,6 +64,11 @@ public sealed class SdCard
         dirs.Add(rootDir);
         // the free space comes first: VZDOS looks for a free cluster from the start of the FAT, one sector at a time,
         // which took minutes to SAVE a file when it lay behind gigabytes of files
+        for (int k = 0, left = Fill; left > 0; k++)
+        {   // dummy files of under 4 GB each, which read as zeros: the free space then lies deep in the card
+            int n = (int)Math.Min(left, 0xFFFFFFFFL / (SPC * SEC)); left -= n;
+            rootDir.Ents.Add(Ent(("FILL" + k).PadRight(8) + "BIN", 0x20, Alloc(n), (long)n * SPC * SEC, new DateTime(2026, 1, 1)));
+        }
         for (int i = 0; i < SPARE; i++) fat.Add(0);
         if (Directory.Exists(root)) foreach (var f in Directory.GetFiles(root)) rootBytes += new FileInfo(f).Length;
         if (Directory.Exists(root)) AddDir(rootDir, root, 0, 0);
@@ -99,6 +108,21 @@ public sealed class SdCard
             if (string.Equals(paths[i], path, StringComparison.OrdinalIgnoreCase))
                 return n / SPC < fileClus[i].Count ? Part + ClusLba(fileClus[i][(int)(n / SPC)]) + n % SPC : -1;
         return -1;
+    }
+
+    /// <summary>The long-name entries in front of a file's 8.3 one, as a PC writes them (vzemu `sdlfn on`).</summary>
+    public static bool LongNames;
+    static void AddLfn(Dir d, string name, string n11)
+    {
+        if (!LongNames || n11.Substring(0, 8).TrimEnd() + (n11.Substring(8).Trim() == "" ? "" : "." + n11.Substring(8).TrimEnd()) == name) return;
+        int sum = 0; foreach (char c in n11) sum = (((sum & 1) << 7) + (sum >> 1) + c) & 255;
+        int n = (name.Length + 12) / 13; int[] at = { 1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30 };
+        for (int i = n; i >= 1; i--)
+        {
+            var b = new byte[32]; b[0] = (byte)(i | (i == n ? 0x40 : 0)); b[11] = 0x0F; b[13] = (byte)sum;
+            for (int k = 0; k < 13; k++) { int p = (i - 1) * 13 + k, v = p < name.Length ? name[p] : p == name.Length ? 0 : 0xFFFF; b[at[k]] = (byte)v; b[at[k] + 1] = (byte)(v >> 8); }
+            d.Ents.Add(b);
+        }
     }
 
     static byte[] Ent(string name11, int attr, int clus, long size, DateTime t)
@@ -173,6 +197,7 @@ public sealed class SdCard
                     var sd = new Dir { Clus = Alloc(1) };
                     dirs.Add(sd);
                     string sn = ShortName(fi.Name, true, used);
+                    AddLfn(d, fi.Name, sn);
                     d.Ents.Add(Ent(sn, 0x10, sd.Clus, 0, fi.LastWriteTime));
                     AddNode(new Node { IsDir = true, Clus = sd.Clus, Parent = d.Clus, Name11 = sn, PcPath = s });
                     AddDir(sd, s, depth == 0 ? 0 : d.Clus, depth + 1);
@@ -196,6 +221,7 @@ public sealed class SdCard
                     // Windows has them: VZDOS 2.32 only opens a file whose attribute byte is exactly $20, so a file without
                     // the archive flag (7-Zip can leave it off) is listed by VZ-DECK but NOT FOUND by the DOS.
                     int fattr = !RealAttributes ? 0x20 : ((fi.Attributes & FileAttributes.Archive) != 0 ? 0x20 : 0) | ((fi.Attributes & FileAttributes.ReadOnly) != 0 ? 0x01 : 0);
+                    AddLfn(d, fi.Name, fn);
                     d.Ents.Add(Ent(fn, fattr, c, fi.Length, fi.LastWriteTime));
                     var node = new Node { Clus = c, Parent = d.Clus, Name11 = fn, PcPath = f, Size = fi.Length, File = n > 0 ? paths.Count - 1 : -1 };
                     node.Chain.AddRange(chain);
@@ -277,11 +303,12 @@ public sealed class SdCard
     public byte[] ReadSector(long lba)
     {
         Reads++;
+        if (lba >= Part + totalSec) offReads++;
         if (readLog) Console.WriteLine("SD read {0} ({1})", lba, Where(Part > 0 && lba >= Part ? lba - Part : lba));
         if (Part > 0)
         {
             if (lba == 0) return Mbr();
-            if (lba < Part) return new byte[SEC];
+            if (lba < Part) { byte[] g; return gap.TryGetValue(lba, out g) ? g : new byte[SEC]; }
             lba -= Part;
         }
         return Sector(lba);
@@ -331,10 +358,84 @@ public sealed class SdCard
         return r;
     }
 
+    readonly Dictionary<long, byte[]> gap = new Dictionary<long, byte[]>();   // sectors written in front of the partition
+    long offReads, offWrites;
+
+    /// <summary>Checks the FAT32 volume as it stands now, as CHKDSK would (vzemu `sdcheck`). Returns what is wrong with it.</summary>
+    public List<string> Check()
+    {
+        var bad = new List<string>();
+        if (Fat16) { bad.Add("sdcheck: FAT32 only"); return bad; }
+        int max = (int)((totalSec - data0) / SPC) + 2;    // one past the last cluster
+        var f = new uint[max];
+        for (int i = 0; i < max; i++) { var s = Sector(RES + i / 128); int o = i % 128 * 4; f[i] = (uint)(s[o] | s[o + 1] << 8 | s[o + 2] << 16 | s[o + 3] << 24) & 0x0FFFFFFF; }
+        if (gap.Count > 0) bad.Add(gap.Count + " sector(s) written in front of the partition");
+        if (offWrites > 0) bad.Add(offWrites + " write(s) past the end of the card");
+        if (offReads > 0) bad.Add(offReads + " read(s) past the end of the card (a real card answers with an error)");
+        if (f[0] != 0x0FFFFFF8) bad.Add("FAT entry 0 changed");
+        int mism = 0;
+        foreach (var kv in written) if (kv.Key >= RES && kv.Key < RES + fatSz)
+        {
+            byte[] t; if (!written.TryGetValue(kv.Key + fatSz, out t)) { mism++; continue; }
+            for (int i = 0; i < SEC; i++) if (t[i] != kv.Value[i]) { mism++; break; }
+        }
+        if (mism > 0) bad.Add("the second FAT was not kept in step (" + mism + " sector(s))");
+        var use = new Dictionary<int, string>();
+        CheckDir(2, "/", f, use, bad, 0);
+        int lost = 0; for (int i = 2; i < max; i++) if (f[i] != 0 && !use.ContainsKey(i)) lost++;
+        if (lost > 0) bad.Add(lost + " lost cluster(s)");
+        for (long l = RES + (max - 1) / 128; l < RES + fatSz; l++)
+        {
+            var s = Sector(l); for (int i = 0; i < 128; i++) if ((l - RES) * 128 + i >= max && (s[i * 4] | s[i * 4 + 1] | s[i * 4 + 2] | s[i * 4 + 3]) != 0) { bad.Add("FAT entry " + ((l - RES) * 128 + i) + " used, past the last cluster"); break; }
+        }
+        return bad;
+    }
+
+    List<int> CheckChain(int c, string who, uint[] f, Dictionary<int, string> use, List<string> bad)
+    {
+        var r = new List<int>();
+        while (true)
+        {
+            if (c < 2 || c >= f.Length) { bad.Add(who + ": chain runs to cluster " + c); return r; }
+            string o; if (use.TryGetValue(c, out o)) { bad.Add(who + ": shares cluster " + c + " with " + o); return r; }
+            use[c] = who; r.Add(c);
+            uint n = f[c]; if (n >= 0x0FFFFFF8) return r;
+            if (n == 0) { bad.Add(who + ": cluster " + c + " is marked free"); return r; }
+            c = (int)n;
+        }
+    }
+
+    void CheckDir(int c, string path, uint[] f, Dictionary<int, string> use, List<string> bad, int depth)
+    {
+        if (depth > 16) return;
+        var names = new HashSet<string>(); bool end = false;
+        foreach (int cl in CheckChain(c, path, f, use, bad))
+            for (int s = 0; s < SPC && !end; s++)
+            {
+                var d = (byte[])Sector(ClusLba(cl) + s).Clone();
+                for (int o = 0; o < SEC; o += 32)
+                {
+                    if (d[o] == 0) { end = true; break; }
+                    if (d[o] == 0xE5 || d[o] == '.' || (d[o + 11] & 8) != 0) continue;
+                    string n = Encoding.ASCII.GetString(d, o, 11), who = path + n;
+                    foreach (char ch in n) if (ch < 32 || ch > 126) { bad.Add(path + ": an entry with a bad name"); break; }
+                    if (!names.Add(n)) bad.Add(who + ": there twice");
+                    int fc = d[o + 26] | d[o + 27] << 8 | d[o + 20] << 16 | d[o + 21] << 24;
+                    long size = BitConverter.ToUInt32(d, o + 28);
+                    if ((d[o + 11] & 0x10) != 0) { CheckDir(fc, who.TrimEnd() + "/", f, use, bad, depth + 1); continue; }
+                    if (size == 0 && fc == 0) continue;
+                    int len = CheckChain(fc, who, f, use, bad).Count;
+                    long need = (size + SPC * SEC - 1) / (SPC * SEC);
+                    if (len != need) bad.Add(who + ": " + size + " bytes need " + need + " cluster(s), it has " + len);
+                }
+            }
+    }
+
     public void WriteSector(long lba, byte[] d)
     {
         Writes++;
-        if (Part > 0) { if (lba < Part) return; lba -= Part; }
+        if (Part > 0) { if (lba < Part) { gap[lba] = d; return; } lba -= Part; }
+        if (lba >= totalSec) offWrites++;
         written[lba] = d;
         dirty.Add(lba);
         if (lba >= RES && lba < RES + 2 * fatSz)
@@ -448,7 +549,7 @@ public sealed class SdCard
     /// <summary>Writes the DOS's changes back to the PC folder. Returns the number of files and folders changed.</summary>
     public int Flush(Action<string> log)
     {
-        if (dirty.Count == 0) return 0;
+        if (dirty.Count == 0 || Fill > 0) return 0;   // (the dummy files must never reach the PC)
         var now = new List<Node>();
         Walk(2, Root, now, 0, new HashSet<int>());
         var nowKeys = new Dictionary<string, Node>();

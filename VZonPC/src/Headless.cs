@@ -401,7 +401,8 @@ public sealed class Headless
                 }
                 break;
             case "rom": m.UseRom = a1.ToLowerInvariant() != "none"; if (m.UseRom && a1.ToLowerInvariant() != "auto") VzMachine.RomDir = Path.GetFullPath(a1); booted = false; break;
-            case "joyif": m.JoyFloat = Math.Max(0, Array.IndexOf(new[] { "off", "bus", "noise", "zeros" }, a1.ToLowerInvariant())); m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off" && m.JoyFloat == 0; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
+            case "joyshake": m.JoyShake = Num(a1); break;
+            case "joyif": m.JoySd = a1 == "sd"; m.JoyFloat = Math.Max(0, Array.IndexOf(new[] { "off", "bus", "noise", "zeros" }, a1.ToLowerInvariant())); m.JoyInterface = a1 != "0" && a1.ToLowerInvariant() != "off" && m.JoyFloat == 0; m.JoySplit = a1.ToLowerInvariant() == "split"; m.JoyCross = a1.ToLowerInvariant() == "cross"; break;
             case "sd": m.SdDir = Path.GetFullPath(a1); break;
             case "sdlat": SdCard.Latency = Num(a1); SdCard.BlockGap = a2 != "" ? Num(a2) : 0; break;
             case "fieldt": VzMachine.FieldT = Num(a1); break;
@@ -419,12 +420,21 @@ public sealed class Headless
                     wl.Clear();
                 }
                 break;
+            case "sdcheck":     // the FAT32 volume as it is now, checked as CHKDSK would
+                {
+                    var cl = m.Card != null ? m.Card.Check() : new List<string> { "no card" };
+                    Console.WriteLine(cl.Count == 0 ? "sdcheck: OK" : "sdcheck: " + cl.Count + " problem(s)"); foreach (var x in cl) Console.WriteLine("  " + x);
+                }
+                break;
+            case "sdfill": SdCard.Fill = Num(a1); break;    // clusters in use before the free ones (before "sd"); turns saving to the PC folder off
+            case "sdfree": SdCard.SPARE = Num(a1); break;   // free clusters on the card (before "sd")
             case "sdfrag": SdCard.FragEvery = Num(a1); break;
             case "sdfileat": SdCard.FileAt = Num(a1); SdCard.FileAtName = a2 != "" ? a2 : null; break;
             case "sdspc": SdCard.SPC = Num(a1); break;      // sectors per cluster of the emulated card (before "sd")
             case "sdpart": SdCard.Part = Num(a1); break;    // the volume starts at this sector, behind an MBR (before "sd")
             case "sdfat": SdCard.Fat16 = Num(a1) == 16; break; // "sdfat 16": a FAT16 card (before "sd")
             case "sdgap": SdCard.GapClusters = Num(a1); break; // free clusters before the first file in a folder: puts it deep in the card (before "sd")
+            case "sdlfn": SdCard.LongNames = a1 == "on"; break;   // write long-name entries too (before "sd")
             case "sdattr": SdCard.RealAttributes = a1.ToLowerInvariant() == "real"; break;   // real: the PC files' own archive/read-only flags (before "sd")
             case "sym":
                 foreach (var sl in File.ReadAllLines(a1))

@@ -440,6 +440,8 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `gfx none` / `aus` / `ger` | |
 | `rom auto` / `rom DIR` / `rom none` | `auto` uses `VZonPC\roms`. With a ROM, the BennVenn and a `VZDOS.VZ`, power-on boots the real VZDOS (and VZ-DECK) from the `sd` folder |
 | `joyif off` | remove the joystick interface: its ports read `$FF` |
+| `joyif sd`, `joyshake N` | `sd`: the BennVenn's own SNES / NES pad socket, which answers only while port `$4A` is 1 (BASIC's `JOY`, the default; `NOJOY` writes 0). `joyshake N`: one joystick read in N is wrong, like bad wiring (0 = off) |
+| `sdlfn on` | also write long-name entries, as a PC does (before `sd`) |
 | `joyif bus`, `noise`, `zeros` | no interface either, but its ports read as they may on a real VZ, where nothing drives the data bus: the port's own number (the last byte fetched), anything at all, or zeros. **A game that reads a joystick must still answer the keyboard with all three** |
 | `joyif split` | joysticks as on BPM's real VZ300: `$2E` / `$2B` alone miss a plain up or down (they see it only with left or right). Games must read directions on `$2C` (joystick 1) and `$29` AND `$23` (joystick 2), fire on `$2E` / `$2B`, arm on `$2D` / `$27`. **Never take fire (bit 4) from `$2C`: it shows both buttons in one, so the arm button would fire too** (three games did this). **Test every game's joystick with this** |
 | `joyif cross` | stricter, a guess at the wiring: up and down are on the arm button's line, so `$2D` and `$29` show joystick 1's up and down, and `$27` joystick 2's. Catches a stick that moves the other player or sets off the arm button |
@@ -454,6 +456,8 @@ Paths in a script are relative to the current directory. Screenshots are PNG, 25
 | `sdwbusy T` | T-states the card answers "busy" after each block written over SPI (real cards: up to 250 ms, 900000; default 0) |
 | `sdwfail N` | the card refuses the next N blocks written over SPI |
 | `sdwrites` | list the sectors written over SPI since the last `sdwrites`, with the file and sector each belongs to (or FAT, folder, free space): shows that a program writes only where it should |
+| `sdcheck` | check the FAT32 volume as it is now, as CHKDSK would: chains, shared, lost and freed clusters, sizes, double names, both FATs alike, writes in front of the partition or past the end. Use it after anything that saves. VZDOS 2.32's own `SAVE` fails it |
+| `sdfree N`, `sdfill N` | free clusters on the card (default 4096), and clusters in use in front of them, so a save lands deep in a big card (`sdfill` turns saving to the PC folder off). Before `sd` |
 | `sdfrag N` | put a gap after every N clusters of each file, like a well-used card (before the first run command; 0 = off) |
 | `sdfileat N [NAME]` | give the files (or only those whose names start with NAME) clusters from N on, the rest staying at the start, as Windows puts newly copied files far into a big card (before `sd`). `sdspc 32` + `sdfileat 0x1C0000` puts them 28 GB in, past sector 2^24 |
 | `sdspc N` | sectors per cluster of the emulated card (default 8; real SDHC cards often 64). Before `sd` |

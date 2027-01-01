@@ -428,9 +428,12 @@ public sealed class VzMachine
         return v;
     }
 
+    public bool JoySd, SdPads = true; public int JoyShake; int shakeSeed = 1;   // vzemu `joyif sd`: the loader's own pad socket, on while port $4A = 1; `joyshake N`: 1 read in N is wrong
     public int In(int port)
     {
         int lo = port & 0xFF;
+        if (JoySd && !SdPads && lo >= 0x20 && lo <= 0x2F) return 0xFF;
+        if (JoyShake > 0 && lo >= 0x20 && lo <= 0x2F) { shakeSeed = shakeSeed * 1664525 + 1013904223; if (((shakeSeed >> 8) & 0xFFFF) % JoyShake == 0) return 0xFF ^ (1 << ((shakeSeed >> 4) & 3)); }
         if (JoyInterface && lo >= 0x20 && lo <= 0x2F)
         {
             int r = 0xFF;
@@ -481,6 +484,7 @@ public sealed class VzMachine
     public void Out(int port, int v)
     {
         int lo = port & 0xFF;
+        if (lo == 0x4A) SdPads = (v & 1) != 0;
         if (Tr != null) Tr.Port(lo, v, true);
         if (DiskOn && lo == 0x10) { Fdc.Out(lo, v, Cpu.Cyc - 1); if (Tr != null) Tr.DosLed = 255; }
         if (Printer.Enabled && lo <= 0x0F) Printer.Out(lo, v, Frames);
