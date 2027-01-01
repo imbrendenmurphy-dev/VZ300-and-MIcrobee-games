@@ -339,7 +339,10 @@ public sealed class VzMachine
 
     // ---------------------------------------------------------------- memory
     int VBank { get { return Gfx == GfxMod.Australian ? (ShrgPort & 3) : (Gfx == GfxMod.German ? GerBank : 0); } }
-    int DosOff(int a) { return ((Mapper & 2) != 0 ? 0x8000 : 0) + (a - 0x4000); }
+    // vzemu `ramstick`: a stuck bit; `ramline`: a dead address line to the DOS RAM
+    public int StickAt = -1, StickBit, StickVal, StickBank = -1, DeadLine;
+    int Stick(int a, int v, int bank) { return a != StickAt || (StickBank >= 0 && bank != StickBank) ? v : StickVal != 0 ? v | (1 << StickBit) : v & ~(1 << StickBit); }
+    int DosOff(int a) { return ~DeadLine & (((Mapper & 2) != 0 ? 0x8000 : 0) + (a - 0x4000)); }
     int ExpOff(int a) { return ((Mapper & 4) != 0 ? 0x18000 : 0x10000) + (a & 0x7FFF); }
 
     public int Line { get { return (int)((Cpu.Cyc - FrameStart) / LINET); } }
@@ -380,7 +383,7 @@ public sealed class VzMachine
                     return a < 0x6000 ? (Fdc.Rom != null ? Fdc.Rom[a - 0x4000] : 0xFF) : (WordProRom != null ? WordProRom[a - 0x6000] : 0xFF);
                 return 0xFF;
             }
-            if ((Mapper & 1) != 0) return Bv[DosOff(a)];
+            if ((Mapper & 1) != 0) return Stick(a, Bv[DosOff(a)], (Mapper >> 1) & 1);
             return DosRom[a - 0x4000];
         }
         if (a < 0x7000)
@@ -392,10 +395,10 @@ public sealed class VzMachine
             return r;
         }
         if (a < 0x7800) { if (!peek) VideoAccess(a, -1); return Vram[(VBank << 11) + (a - 0x7000)]; }
-        if (a < ramTop) return Ram[a];
+        if (a < ramTop) return Stick(a, Ram[a], StickBank);
         if (a >= 0xD000 && WordProRom != null && WordProOn) return WordProRom[a - 0xD000];
         if (Exp == MemExp.Ram16K) return (a >= packLo && a < packHi) ? Ram[a] : 0xFF;
-        if (Exp == MemExp.BennVenn && a >= 0x9000 && (!Vz300Mode || a >= 0xB800)) return Bv[ExpOff(a)];
+        if (Exp == MemExp.BennVenn && a >= 0x9000 && (!Vz300Mode || a >= 0xB800)) return Stick(a, Bv[ExpOff(a)], (Mapper >> 2) & 1);
         return 0xFF;
     }
 
