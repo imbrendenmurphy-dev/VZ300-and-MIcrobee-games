@@ -8,6 +8,9 @@ the SD card, so games that need DAT files can live in folders of their own, and 
 `.VZ` file you pick. It also plays music through the VZ's 1-bit speaker: MIDI and MOD files
 are built in, and PT3, PSG, S3M, XM and VGM files play through plug-in players.
 
+**Want to help test the next one?** VZ-DECK 2.0, with a split-screen icon display, favourites and a joystick / NES pad
+tester, is in [`2.0-test/`](2.0-test/README.md). It has only been run in an emulator so far.
+
 ```
 VZ-DECK 1.0    VIBED BY BPM 2026
 /GAMES/                    5/ 12
