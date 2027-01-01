@@ -1,0 +1,74 @@
+joyif split
+sdspc 64
+sd build/promo/sd
+rom auto
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+sdsave off
+quiet
+wav build/promo/rec.wav
+video build/promo/rec.vid border
+frames 200
+type L
+frames 8
+type O
+frames 8
+type A
+frames 8
+type D
+frames 8
+type "
+frames 8
+type T
+frames 8
+type O
+frames 8
+type R
+frames 8
+type W
+frames 8
+type A
+frames 8
+type K
+frames 8
+type E
+frames 8
+type "
+frames 8
+frames 25
+type \r
+until OV_TITLE 3000
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+until $D16E 2500
+peek fclip
+frames 20
+frames 1400
+videoend
+wavend
+snow
+sdhits
+peek errors

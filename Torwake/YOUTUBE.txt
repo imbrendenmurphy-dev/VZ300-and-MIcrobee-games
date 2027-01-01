@@ -1,0 +1,51 @@
+TITLE
+TORWAKE - a painted adventure in four ages, for the Dick Smith VZ300 (2026)
+
+DESCRIPTION
+Everybody calls it a hill. Nobody ever asked the hill. TORWAKE is a big top-down adventure for a 3.5 MHz home computer with four colours: one huge painted land, and an hourglass that turns it into the same land a hundred years on.
+
+This is the whole attract sequence, from switching the machine on, round to the title again. It's all one take, with no editing but a short fade in and the fade at the end. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker, played by the same loop that streams the pictures off the SD card.
+
+⚠ PHOTOSENSITIVITY WARNING: quick cuts and quick changes of colour throughout.
+
+0:00 Switching on, and an eye opens
+0:11 Everybody calls it a hill
+0:28 The title
+0:38 Over the Green Age: it sleeps
+0:59 One old man knew better
+1:23 Over the Grey Age: it is awake
+1:43 His glass turns the ages
+2:05 Over the Crown Age: men dig
+2:26 The king built on warm ground
+2:46 Over the Gone Age: only its shape
+3:07 The hill again, and the title
+
+THE GAME
+• 16 by 16 screens of painted land, with no tiles and no loading, in four ages
+• Turn the hourglass anywhere in the land: one second, and it's another century
+• What you do now changes later: plant an acorn, climb the oak
+• Treasure maps that are paintings of real places. Find the spot, and dig
+• A bird to ride: 64 flights in the round, one for every route in every age
+• Five deep places, and somebody living in each
+• A story told in film, with three endings
+• Three saved games on the SD card. Joystick or keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• The land: 1,024 screens, streamed off the SD card in pieces of 64×32 dots as you walk
+• Films: 25 pictures a second at about 90 KB a second, with both of the VZ's colour sets on screen at once
+• The flights: a real camera over the same painting you walk on, rendered on a PC and stored as film
+• Film sound: about 31,000 speaker levels a second: tune, second voice, chord, bass and drums
+• 62 KB of RAM, including video RAM
+• 100% Z80 assembly, about 13,300 lines
+• Two files, 75 MB (a 25 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Torwake
+
+Version 1.22, played on a real VZ300. This video was recorded in the VZonPC emulator.
+
+VIBED BY BPM 2026
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #homebrew #adventuregame

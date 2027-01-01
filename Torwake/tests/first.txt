@@ -1,0 +1,48 @@
+sdsave off
+sdspc 64
+sdstrict on
+sd release
+sym build/main.sym
+sdlat 6000 500
+sdspi 13
+joyif split
+crash
+vz release/TORWAKE.VZ
+until OV_TITLE 3000
+frames 60
+screen build/t/a1.png 2
+frames 300
+screen build/t/a2.png 2
+tap SPACE 6
+frames 60
+tap SPACE 8
+until play 200
+frames 20
+screen build/t/a3.png 2
+tap SPACE 6
+frames 20
+screen build/t/a4.png 2
+down COMMA
+frames 60
+up COMMA
+screen build/t/a5.png 2
+snowreset
+tmark nfields
+tbusy play.frame present
+down A
+frames 200
+up A
+screen build/t/a6.png 2
+down M
+frames 300
+up M
+screen build/t/a7.png 2
+down Q
+frames 200
+screen build/t/a8.png 2
+tstats
+tbusystats
+peek errors
+peek misses
+snow
+sdhits

@@ -1,0 +1,88 @@
+TORWAKE
+=======
+An adventure for the VZ300 / VZ200
+with the BennVenn SD loader and 128K.
+
+THE STORY SO FAR
+You are Wren, apprentice to the land's
+last mapmaker. You own one spade.
+Last night the ground shook. In the
+morning your master was gone, and a
+chest stood beside the door.
+Somewhere in this land is a hill that
+is not a hill. He knew. He tore up the
+map that says so, and hid the scraps.
+
+TO START
+Keep TORWAKE.VZ and TORWAKE.DAT
+together in one folder on the card,
+and run TORWAKE.VZ.
+Fire ends a film. At WHOSE STORY?
+choose one of three books and press
+fire.
+
+KEYS                      JOYSTICK 1
+Walk        Q A M ,       stick
+Spade       SPACE         fire
+Hourglass   RETURN        2nd button, tap
+Pause       W             2nd button, hold
+Music       T
+
+The spade does everything: it hits,
+digs, opens chests, talks to people,
+and puts you to bed. Walk up into a
+door to go in, down to come out.
+Pause has your map and notes, your
+satchel, and EXIT GAME. (Exit does not
+save: see SAVING.)
+You will find the hourglass. The rest
+is better found than told.
+
+GOOD TO KNOW
+* A scrap is a painting of a real
+  place. Look at the trees and rocks,
+  find the spot, and dig on the cross.
+  Its colours are a clue too.
+* Forgot what you were doing? Pause,
+  and look at MAP AND NOTES: they are
+  your own, on what to do next. You see
+  them, too, whenever you open your
+  book again.
+* Talk to everybody.
+* Climb the lookouts. From the top you
+  can look about over the whole land,
+  and you can rest there.
+* When you lose your last heart, watch
+  the light: it flies to where you
+  will wake.
+* The hearts at the top right of a
+  fight are not yours.
+* If the way is shut, perhaps it is
+  not always shut.
+
+SAVING
+The game saves by itself: when you
+sleep, when you rest at a lookout, and
+going in and out of the deep places.
+RETURN at the books tears one up (it
+asks first). W there goes back to the
+title and its opening film.
+Your books live in TORWAKE.DAT, so a
+new version's TORWAKE.DAT has none. To
+keep them: unpack the new version on a
+Windows PC, and drag the old
+TORWAKE.DAT, from the card, on to the
+new KEEPBOOK.BAT. Then copy the new
+files to the card.
+
+SOUND
+Press S at the books to choose where
+the sound comes out: the VZ's speaker,
+the cassette socket, or both. RETURN
+keeps your choice. To hear the opening
+films that way, press W at the books.
+The cassette socket needs an amplifier
+or powered speakers. Fire opens a test
+screen, to hear if it works.
+With the music off (T) most films are
+left out.

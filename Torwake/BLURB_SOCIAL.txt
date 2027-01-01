@@ -1,0 +1,36 @@
+⏳ TORWAKE ⏳
+A painted adventure in four ages for the Dick Smith VZ300
+VIBED BY BPM 2026
+
+Everybody calls it a hill. Nobody ever asked the hill.
+
+You are Wren, apprentice to the land's last mapmaker. Last night the ground shook, and this morning your master is gone. He tore up a map, hid the pieces and left you his spade. Dig where the scraps show you. And when the way is shut, turn his hourglass: a whirl of sand, and you're standing on the same spot a hundred years on.
+
+It's the big top-down adventure the VZ never had: one huge land, painted from corner to corner with no tiles, on a 3.5 MHz computer with four colours and a beeper.
+
+🗺️ FEATURES
+▪ 16 by 16 screens of painted land, in four ages, with no loading
+▪ Turn the hourglass anywhere in the land: one second, and it's another century
+▪ What you do now changes later: plant an acorn, climb the oak
+▪ Treasure maps that are paintings of real places
+▪ A bird to ride: 64 flights in the round
+▪ Five deep places, and somebody living in each
+▪ A story told in film, with music and three endings
+▪ Three saved games. Joystick or keyboard
+
+💾 TECH SPECS
+▪ Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ 25 pictures a second
+▪ 1,024 screens of land, streamed off the SD card as you walk
+▪ Over 11 minutes of film with sound, both colour sets on screen at once
+▪ 62 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 13,300 lines
+▪ Two files, 75 MB (a 25 MB download)
+
+Played on a real VZ300.
+
+⚠️ Quick colour changes in the films, and the whole screen can flip colour in play.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Torwake

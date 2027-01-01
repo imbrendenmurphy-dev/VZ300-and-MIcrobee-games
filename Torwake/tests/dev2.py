@@ -1,0 +1,21 @@
+"""Out of the hidden menu, does the test itself go on?  The guardians wake, a won part has its film and leads outside, a dig digs, falling wakes us, an ending leads back to the menu.   py tests/dev2.py"""
+import sys, re, subprocess; sys.path[:0] = ['tools', 'tests']; import dev as T
+from concurrent.futures import ThreadPoolExecutor
+exec(open('tests/dev.py', encoding='utf8').read().split('def job(')[0]); FIRE = ['tap SPACE 8', 'frames 50']
+def go(p, i): return HEAD + ['tap COMMA 6', 'frames 8'] * p + ['tap A 6', 'frames 8'] * i + ['down SPACE', 'until play.frame 600', 'up SPACE', 'frames 30']
+J = {}
+for i, k in enumerate(['COMMA', 'M', 'COMMA', 'M', 'COMMA']):
+    J['guardian %d wakes' % (i + 1)] = (HEAD + ['tap COMMA 6', 'frames 8', 'tap RETURN 6', 'frames 8'] + ['tap A 6', 'frames 8'] * i + ['down SPACE', 'until play.frame 600', 'up SPACE', 'frames 10', 'down ' + k, 'frames 150', 'up ' + k, 'frames 30', 'peek bon', 'peek hlife', 'screen build/t/f/d2_%d.png' % i, 'frames 600', 'peek hlife', 'peek dung'], lambda g, i=i: g('bon')[0] and g('dung')[-1] == i + 1 and g('hlife')[-1] == (6, 7, 8, 8, 8)[i])
+    J['part %d, film, outside' % (i + 1)] = (go(1, i) + ['poke newpart %d' % (i + 1), 'poke goto 255', 'until $8006 500', 'until resume 1500', 'until message 500', 'frames 30', *FIRE, 'peek dung', 'peek inside', 'peek slot', 'peek age', 'down X', MENU, 'up X', 'frames 10', 'peek devline'], lambda g, i=i: g('dung') == [0] and g('inside') == [0] and g('slot') == [3] and g('age') == [(1, 2, 2, 3, 0)[i]] and g('devline') == [i])
+for i, q, f in ((1, 2, 5), (2, 4, None), (3, 6, None)): J['dig %d' % i] = (go(2, i)[:-1] + ['poke hinv 60', 'until play.frame 20', 'tap SPACE 8', *(['frames 120', 'tap SPACE 8', 'until $8006 700', 'peek fclip', 'until resume 1500'] if f else []), 'frames 300', *FIRE, 'peek quest', 'peek slot'], lambda g, q=q, f=f: g('quest') == [q] and g('slot') == [3] and (not f or g('fclip') == [f]))
+for i, k in ((1, 'M'), (2, 'COMMA'), (3, 'M')): J['fall %d, and wake' % (i + 1)] = (go(1, i) + ['poke honey 0', 'poke hlife 1', 'down ' + k, 'frames 150', 'up ' + k] + ['frames 300', 'peek ovcur'] * 4 + ['tap SPACE 8', 'frames 90'] * 3 + ['peek hlife', 'peek slot', 'peek dung'], lambda g, i=i: 7 in g('ovcur') and g('slot') == [3] and g('dung') == [i + 1])
+J['an ending'] = (go(2, 5) + ['down Q', 'frames 120', 'up Q', 'frames 60', 'tap SPACE 8', 'frames 90', 'tap SPACE 8', 'frames 90', 'tap SPACE 8', 'until $8006 500', 'until resume 3000', 'until message 400', 'frames 40', *FIRE, 'frames 20', 'down SPACE', MENU, 'up SPACE', 'frames 10', 'peek devline', 'peek devpage 1'], lambda g: g('devline') == [5] and g('devpage') == [2])
+J['X during words, map, lookout'] = (go(4, 3) + ['tap W 8', 'frames 60', 'down X', MENU, 'up X', 'frames 20', 'down SPACE', 'until play.frame 600', 'up SPACE', 'frames 20', 'down Q', 'frames 30', 'up Q', 'tap SPACE 8', 'frames 100', 'peek ovcur', 'down X', MENU, 'up X', 'frames 20', 'peek devline'], lambda g: g('devline') == [3] and g('ovcur') == [7])
+J['a real book after a test'] = (go(3, 3) + ['down X', MENU, 'up X', 'frames 20', 'down W', 'until OV_TITLE 400', 'until $8006 400', 'up W', 'frames 60', 'down SPACE', 'until OV_TITLE 400', 'up SPACE', 'frames 60', 'poke muson 0', *FIRE, *FIRE, *FIRE, 'peek slot', 'peek quest', 'peek ages', 'tap X 8', 'frames 60', 'peek ovcur', 'peek slot'], lambda g: g('slot') == [0, 0] and g('quest') == [0] and g('ages') == [0] and g('ovcur') == [1])
+def run(n):
+    s, ok = J[n]; L = 'build/t/f/d2_' + re.sub(r'\W', '', n); open(L + '.txt', 'w').write('\n'.join(s + ['peek errors', 'snow']) + '\n'); r = subprocess.run(['../VZonPC/vzemu.exe', L + '.txt'], stdout=-1, stderr=-2, text=True).stdout; open(L + '.log', 'w').write(r)
+    V = [(m[1], int(m[2], 16)) for m in re.finditer(r'^(\S+)(?: \d+ ->)? [0-9A-F]{4}: ([0-9A-F]{2})', r, re.M)]; g = lambda k: [v for a, v in V if a == k]; bad = [l for l in r.split('\n') if 'NOT' in l or 'CRASH' in l or re.match('snow: [1-9]', l)]
+    try: k = bool(ok(g))
+    except IndexError: k = False
+    return '%-32s %s' % (n, 'OK' if k and not bad and g('errors') == [0] else 'BAD %s %s' % (bad, V[-9:]))
+with ThreadPoolExecutor(6) as e: [print(o, flush=True) for o in e.map(run, J)]
