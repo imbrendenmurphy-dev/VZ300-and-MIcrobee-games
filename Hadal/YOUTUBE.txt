@@ -1,0 +1,65 @@
+TITLE
+HADAL - a shoot-'em-up six miles down, for the Dick Smith VZ300 (2027)
+
+DESCRIPTION
+The sea is six miles deep. Nobody has seen the floor. HADAL is a side-scrolling shoot-'em-up for a 3.5 MHz home computer with four colours, where the scenery is a film: six miles of it, streamed off the SD card and scrolling past with no cuts and no loading, with everything you fight drawn live on top.
+
+First, the whole attract sequence in one take: the dive, the title, the story, how to play, and who's waiting at the end of each mile. Then short excerpts from all six miles. The picture is the raw 4:3 screen with the VZ's own borders, and the sound is what comes out of its speaker.
+
+⚠ PHOTOSENSITIVITY WARNING: fast rushing light in the opening dive (0:12 to 0:22), quick cuts between colour sets, and flashes when bosses are hit.
+
+0:00 The sea is six miles deep
+0:34 The title
+0:53 Every harbour had its lights
+1:18 A look at the game: the underground and the wrecks
+1:39 How to play
+2:11 The log
+2:28 The bells rang
+2:50 Take what floats down
+3:09 A look at the game: chimneys and glass
+3:31 The title again
+3:46 They built it a boat
+4:06 Who keeps the lights
+4:31 The log
+4:48 Six miles, one after the other
+5:19 A look at the game: saws and jellyfish
+5:40 Mile one: The Drowned Quarter
+6:05 Mile two: The Iron Grave
+6:26 Mile three: The Chimneys
+6:47 Mile four: The Glass Forest
+7:08 Mile five: The Works
+7:29 Mile six: Hadal
+
+THE GAME
+• Six miles, each with its own country, creatures, sounds and somebody at the end of it: about 18 minutes from the surface to the bottom
+• Two screens high, and the view follows you up and down
+• A fork in every mile, without a cut
+• Six bosses that change shape. Hit them where it glows
+• 25 kinds of enemy, and most of them shoot
+• Get swallowed, and leave by the other end
+• Flying in the dark, by sonar
+• Six lost lanterns. Listen for a ship's bell
+• Carry on as often as you like, from any mile you've reached
+• Sound from the speaker, the cassette socket or both
+• Joystick or keyboard
+
+TECH SPECS
+• Machine: Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+• Display: standard MC6847, 128×64 in 4 colours, no hardware mods
+• Made for 25 pictures a second, scrolling one dot at a time
+• The whole game is one strip of 42,156 pictures of 2 KB. Each brings its scenery, what is solid, who appears, their drawings, and what the sea sounds like
+• Drawn live: your sub, every enemy, every shot and explosion
+• Film sound: three voices and drums, 17,129 speaker levels a second, made by the same loop that streams the picture
+• In play the speaker is set about 6,900 times a second, whatever else is going on
+• 46 KB of RAM, including video RAM
+• 100% Z80 assembly, about 8,600 lines
+• Two files, 162 MB (a 29 MB download)
+
+DOWNLOAD (free)
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Hadal
+
+Version 0.24, played on a real VZ300. This video was recorded in the VZonPC emulator, with a test pilot at the keys.
+
+VIBED BY BPM 2026-2027
+
+#VZ300 #VZ200 #DickSmith #retrogaming #retrocomputing #8bit #Z80 #homebrew #shmup

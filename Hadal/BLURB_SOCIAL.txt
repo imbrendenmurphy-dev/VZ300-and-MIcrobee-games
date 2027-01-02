@@ -1,0 +1,42 @@
+🌊 HADAL 🏮
+Six miles down. A side-scrolling shoot-'em-up for the Dick Smith VZ300 and VZ200
+VIBED BY BPM 2026-2027
+
+The sea is six miles deep. Nobody has seen the floor.
+
+Every harbour had its lights. Then came a night without. They did not burn down, they went down, and something keeps them. One lamp is left. So they built it a boat.
+
+You are in the boat.
+
+The scenery is a film: six miles of drowned arches, rolling hulls and turning cogs, streamed off the SD card and scrolling past in one piece, two screens high, with no cuts and no loading. Everything you fight is drawn live on top. On a 3.5 MHz computer with four colours and a beeper.
+
+🔦 FEATURES
+▪ Six miles, each a country of its own. About 18 minutes from the surface to the bottom
+▪ Every mile has a fork, and nothing jumps when you take it
+▪ Six bosses that fill half the screen and change shape
+▪ 25 kinds of enemy, and most of them shoot
+▪ Get swallowed. Leave by the other end
+▪ Flying in the dark, by sonar
+▪ Six lost lanterns to find, and more down there than can be seen
+▪ An attract sequence nearly six minutes long, with funk straight off the card
+▪ Out of subs? Carry on, as often as you like
+▪ Joystick or keyboard
+
+💾 TECH SPECS
+▪ Dick Smith VZ300 or VZ200, Z80A at about 3.55 MHz, with a BennVenn SD loader and 128K SRAM
+▪ Standard MC6847 display: 128 × 64, 4 colours, no hardware mods
+▪ Made for 25 pictures a second, scrolling a dot at a time
+▪ One strip of 42,156 pictures. Each brings its own scenery, enemies, rocks and sounds
+▪ Film sound: three voices and drums, 17,129 speaker levels a second, from the loop that streams the picture
+▪ In play the speaker is set about 6,900 times a second, whatever else is going on
+▪ Speaker, cassette socket or both
+▪ 46 KB of RAM, including video RAM
+▪ 100% Z80 assembly, about 8,600 lines
+▪ Two files, 162 MB (a 29 MB download)
+
+Played on a real VZ300.
+
+⚠️ Some flashes and quick changes of colour.
+
+Free download:
+https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Hadal

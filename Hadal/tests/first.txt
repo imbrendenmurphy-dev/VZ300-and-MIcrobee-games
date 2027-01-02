@@ -1,0 +1,29 @@
+sdsave off
+sdstrict on
+sdlat 6000 500
+sdspi 13
+sdspc 64
+sd release
+sym build/main.sym
+crash
+vz release/HADAL.VZ
+frames 240
+screen build/t/a0.png 1
+tap SPACE 4
+frames 30
+down SPACE
+frames 110
+screen build/t/a1.png 1
+frames 120
+screen build/t/a2.png 1
+frames 60
+screen build/t/a3.png 1
+snowreset
+tmark LATCH
+frames 200
+tstats
+snow
+screen build/t/a4.png 1
+peek errors
+sdhits
+regs
