@@ -43,7 +43,7 @@ TECH SPECS
 DOWNLOAD (free)
 https://github.com/imbrendenmurphy-dev/VZ300-and-MIcrobee-games/tree/main/Upshot
 
-Version 1.0, played on a real VZ300. This video was recorded in the VZonPC emulator.
+Version 1.0.1, played on a real VZ300. This video was recorded in the VZonPC emulator.
 
 VIBED BY BPM 2026-27
 

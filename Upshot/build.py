@@ -135,7 +135,7 @@ def main():
         NROW=round((CAMX[1]-CAMX[0])*NEARX)+1,GRAV=round(18*6.5536),U_CAP=U(42),U_BUMP=round(U(20)*256/126),U_SL1=U(13),U_SL2=U(8),U_KICK=U(36),U_SAVE=U(40),U_PUL0=U(26),U_PULL=round(U(18)/44),U_NINE=U(9))
     open('build/const.inc','w').write(''.join('%s equ %d\n'%(k,v) for k,v in C.items()))
     S=dict(s_panel='000000 BALL 3 ',s_pull='PULL THE STICK DOWN, LET GO',s_pick='LEFT, RIGHT: ANOTHER TABLE')
-    S.update({k:fit(v) for k,v in dict(s_demo='DEMO: PRESS FIRE',s_over='GAME OVER',s_kick='KICKBACK',s_save='SAVED',s_tilt='TILT',s_last='LAST BALL',s_jackpot='JACKPOT! 50,000',s_again='AGAIN, FOR MORE').items()})
+    S.update({k:fit(v) for k,v in dict(s_demo='DEMO: PRESS FIRE',s_over='GAME OVER',s_kick='KICKBACK',s_save='SAVED',s_tilt='TILT',s_last='LAST BALL',s_jackpot='JACKPOT!',s_again='AGAIN, FOR MORE').items()})
     open('build/data.inc','w').write('font: db %s\n'%','.join(str(x) for ch in GL for x in glyph(ch))+''.join('%s: %s\n'%(k,text(v)) for k,v in S.items())+effects.fxv())
     m=zasm('src/main.asm','main'); print('program %d of %d bytes'%(len(m),0x2400)); assert len(m)<=0x2400; f=[n*n//4 for n in range(512)]; m=m.ljust(0x2400,b'\0')+bytes(v&255 for v in f)+bytes(v>>8 for v in f); assert len(m)==MAINN*UNIT
     def part(src,inc,syms,at,size,extra=''):

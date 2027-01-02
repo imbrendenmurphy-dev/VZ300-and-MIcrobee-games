@@ -563,6 +563,17 @@ jackreel:   xor a
             and $10
             ld (cssnow),a
             call hush
+            ld c,4                      ; the line below first, all of it, score and words: the film leaves it as it is.  Four times four turns, in the blanking
+.f:         push bc
+            call waitfs
+            ld b,4
+.p:         push bc
+            call panel
+            pop bc
+            djnz .p
+            pop bc
+            dec c
+            jr nz,.f
             ld hl,nohook
             ld (rhook),hl
             ld hl,JACKU

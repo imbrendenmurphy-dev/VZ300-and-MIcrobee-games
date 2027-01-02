@@ -1,6 +1,6 @@
 # UPSHOT
 ### Three pinball tables in 3D, seen from right behind the ball, for the Dick Smith VZ300 and VZ200
-*VIBED BY BPM 2026–27 · version 1.0*
+*VIBED BY BPM 2026–27 · version 1.0.1*
 
 ![UPSHOT showcase](showcase/showcase.gif)
 
@@ -138,7 +138,7 @@ There's a one-page [guide](GUIDE.TXT) in the zip, and every rule and score is in
 
 **Updating?** Your best scores live inside UPSHOT.DAT, so copying a new one over it starts them again.
 
-**Real hardware:** version 1.0 has been played on a real VZ300, and it runs beautifully. It runs as a VZ200 in the emulator too, a little slower, but no real VZ200 has tried it yet.
+**Real hardware:** version 1.0.1 has been played on a real VZ300, and it runs beautifully. It runs as a VZ200 in the emulator too, a little slower, but no real VZ200 has tried it yet.
 
 **Photosensitivity:** the show and the jackpots flash and change colours quickly, and in play the colours of the whole screen can flip.
 
